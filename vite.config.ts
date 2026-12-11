@@ -20,7 +20,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#002D5C',
-        background_color: '#FFFFFF',
+        // Manifest chỉ nhận một màu: màn chờ dùng nền tối của app (xem docs/ui.md).
+        background_color: '#0b1726',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
