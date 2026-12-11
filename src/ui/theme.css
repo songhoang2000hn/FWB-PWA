@@ -114,6 +114,11 @@ body {
   height: 100%;
 }
 
+/* Nền cả trang (kể cả phần dưới nội dung ngắn) theo giao diện đang chọn. */
+html {
+  background: var(--bg);
+}
+
 body {
   margin: 0;
   background: var(--bg);
