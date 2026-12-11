@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Button, IconButton } from './Button'
+import { usePresence } from './presence'
 
 export interface SheetProps {
   open: boolean
@@ -12,23 +13,38 @@ export interface SheetProps {
 
 /**
  * Bottom sheet, dựng trên `<dialog>` modal: có sẵn khoá focus, phím Esc, nằm trên mọi lớp.
- * Bấm ra nền tối hoặc nút đóng để đóng.
+ * Bấm ra nền tối hoặc nút đóng để đóng. Trượt lên khi mở, trượt xuống khi đóng (`usePresence`).
  */
 export function Sheet({ open, title, onClose, children, footer }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const present = usePresence(open)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
-  }, [open])
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // showModal() tự focus nút đầu tiên (nút Đóng) và hiện viền focus trên iOS. Không có ô nào
+      // tự focus (`autoFocus`) thì focus vào chính sheet.
+      if (document.activeElement?.closest('.sheet-header')) dialog.focus()
+    }
+  }, [open, present])
 
-  if (!open) return null
+  // Đóng hẳn <dialog> trước khi gỡ khỏi trang, để trình duyệt trả focus về chỗ cũ.
+  useLayoutEffect(() => {
+    if (!present) return
+    const dialog = ref.current
+    return () => {
+      if (dialog?.open) dialog.close()
+    }
+  }, [present])
+
+  if (!present) return null
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={open ? 'sheet' : 'sheet closing'}
+      tabIndex={-1}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault()
@@ -71,7 +87,9 @@ export function ConfirmSheet({ open, title, message, confirmLabel, onConfirm, on
       onClose={onCancel}
       footer={
         <>
-          <Button onClick={onCancel}>Huỷ</Button>
+          <Button variant="cancel" onClick={onCancel}>
+            Huỷ
+          </Button>
           <Button variant={danger ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>

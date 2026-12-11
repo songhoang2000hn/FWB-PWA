@@ -35,7 +35,7 @@ import {
   formatVnd,
   useToast,
 } from '../../ui'
-import { participantStatusText } from '../roster'
+import { participantStatusShortText, participantStatusText } from '../roster'
 import { AddParticipantSheet } from './AddParticipantSheet'
 import { useSessionPreview } from './sessionPreview'
 import { sessionWarningText } from './sessionText'
@@ -201,11 +201,14 @@ function SessionForm({ session }: { session?: Session }) {
     toast(`Đã bỏ ${nameOf(playerId)} khỏi Buổi chơi`)
   }
 
-  function addParticipant(playerId: string) {
+  function addParticipants(playerIds: string[]) {
     setTouched((t) => ({ ...t, participants: true }))
     setDraft((d) => ({
       ...d,
-      participants: [...d.participants, { playerId, status: 'present', personalCosts: [], paid: false }],
+      participants: [
+        ...d.participants,
+        ...playerIds.map((playerId): ParticipantDraft => ({ playerId, status: 'present', personalCosts: [], paid: false })),
+      ],
     }))
   }
 
@@ -289,7 +292,7 @@ function SessionForm({ session }: { session?: Session }) {
           + Chi phí chung
         </LinkButton>
 
-        <SectionTitle>Người tham gia · Mẫu số chia {result.splitCount}</SectionTitle>
+        <SectionTitle>Người tham gia ({draft.participants.length})</SectionTitle>
         <div role="list" aria-label="Người tham gia">
           {[...members, ...guests].map((p) => (
             <ParticipantCard
@@ -344,7 +347,7 @@ function SessionForm({ session }: { session?: Session }) {
         open={addingParticipant}
         month={month}
         excluded={draft.participants.map((p) => p.playerId)}
-        onAdd={addParticipant}
+        onAdd={addParticipants}
         onClose={() => setAddingParticipant(false)}
       />
       <ConfirmSheet
@@ -384,13 +387,17 @@ function ParticipantCard({
       <div className="head">
         <b>{name}</b>
         <Tag tone={role === 'member' ? 'member' : 'guest'}>{role === 'member' ? 'Cố định' : 'Khách'}</Tag>
-        <IconButton icon="close" label={`Bỏ ${name} khỏi Buổi chơi`} onClick={onRemove} />
+        <IconButton icon="trash" tone="danger" label={`Bỏ ${name} khỏi Buổi chơi`} onClick={onRemove} />
       </div>
       <Segmented
         label={`Trạng thái của ${name}`}
         value={participant.status}
         onChange={(status) => onChange({ status })}
-        options={STATUSES.map((status) => ({ value: status, label: participantStatusText(status, role) }))}
+        options={STATUSES.map((status) => ({
+          value: status,
+          label: participantStatusShortText(status),
+          ariaLabel: participantStatusText(status, role),
+        }))}
       />
       <CostRows
         kind={`Chi phí riêng của ${name}`}
@@ -470,7 +477,7 @@ function CostRows({
           value={cost.amount}
           onChange={(amount) => set(cost.id, { amount })}
         />
-        <IconButton icon="close" label={`Xoá ${kind} ${i + 1}`} onClick={() => onChange(costs.filter((c) => c.id !== cost.id))} />
+        <IconButton icon="trash" tone="danger" label={`Xoá ${kind} ${i + 1}`} onClick={() => onChange(costs.filter((c) => c.id !== cost.id))} />
       </div>
     )
   })

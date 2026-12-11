@@ -43,6 +43,16 @@ export function participantStatusText(status: ParticipantStatus, role: 'member' 
   return role === 'member' ? 'Vắng, không tính' : 'Vắng, không trả'
 }
 
+/**
+ * Tên rút gọn của trạng thái, cho nút chọn trạng thái (đủ ngắn để 3 nút nằm trên một dòng). Tên đầy
+ * đủ (`participantStatusText`) vẫn là nhãn cho trình đọc màn hình.
+ */
+export function participantStatusShortText(status: ParticipantStatus): string {
+  if (status === 'present') return 'Có mặt'
+  if (status === 'absentCounted') return 'Vắng, tính'
+  return 'Vắng, miễn'
+}
+
 /** Tên một khoản Công nợ. */
 export function debtItemText(item: DebtItem): string {
   switch (item.kind) {

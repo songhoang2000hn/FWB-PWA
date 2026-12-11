@@ -69,6 +69,7 @@ test.describe('smoke', () => {
     const guestSheet = page.getByRole('dialog', { name: 'Thêm Khách' })
     await guestSheet.getByLabel('Tên Khách').fill('Bình')
     await guestSheet.getByRole('button', { name: /Thêm “Bình”/ }).click()
+    await guestSheet.getByRole('button', { name: 'Thêm 1 người' }).click()
     await expect(guestSheet).toBeHidden()
     await expect(page.getByRole('list', { name: 'Người tham gia' }).getByRole('listitem')).toHaveCount(2)
     await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()

@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { useLocation, useParams } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { shareMessage, type Session, type SessionResult, type ShareLine } from '../../domain'
+import { shareMessage, type ParticipantStatus, type Session, type SessionResult, type ShareLine } from '../../domain'
 import {
   Button,
   ConfirmDelete,
   Dock,
   Icon,
   IconButton,
+  LinkButton,
   ListRow,
   NumberStepperField,
   OptionRow,
@@ -21,6 +22,7 @@ import {
   formatDayMonth,
   formatNumber,
   formatVnd,
+  usePresence,
   useToast,
 } from '../../ui'
 import { participantStatusText } from '../roster'
@@ -55,6 +57,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
   const writes = useSessionWrites()
   const toast = useToast()
   const [settling, setSettling] = useState(false)
+  const [statusFor, setStatusFor] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const back = paths.sessions(group.id, session.date.slice(0, 7))
   const nameOf = (playerId: string) => data.players.find((p) => p.id === playerId)?.name ?? '…'
@@ -64,6 +67,13 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
     writes.updateParticipants(
       session.id,
       session.participants.map((p) => (p.playerId === playerId ? { ...p, paid } : p)),
+    )
+  }
+
+  function setStatus(playerId: string, status: ParticipantStatus) {
+    writes.updateParticipants(
+      session.id,
+      session.participants.map((p) => (p.playerId === playerId ? { ...p, status } : p)),
     )
   }
 
@@ -91,6 +101,14 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         <div className="label">
           {formatVnd(result.totalCost)} chia {result.splitCount} người
           {result.unsettled ? ' · chưa nhập số cầu' : ` · ${formatNumber(result.shuttlesUsed ?? 0)} quả cầu`}
+          {!result.unsettled && (
+            <>
+              {' '}
+              <LinkButton className="on-hero" onClick={() => setSettling(true)}>
+                Sửa số cầu
+              </LinkButton>
+            </>
+          )}
         </div>
       </section>
 
@@ -105,32 +123,15 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         <SectionTitle>Người tham gia ({result.shares.length})</SectionTitle>
         <div role="list" aria-label="Phần chia từng người">
           {result.shares.map((line) => (
-            <div role="listitem" key={line.playerId} aria-label={nameOf(line.playerId)}>
-              <ListRow
-                title={
-                  <>
-                    <b>{nameOf(line.playerId)}</b>{' '}
-                    <Tag tone={line.role === 'member' ? 'member' : 'guest'}>{line.role === 'member' ? 'Cố định' : 'Khách'}</Tag>
-                  </>
-                }
-                subtitle={shareSubtitle(line, session, result.unsettled)}
-                trailing={
-                  <>
-                    <span className={line.role === 'guest' && line.amountDue > 0 && !line.paid && !result.unsettled ? 'amount owed' : 'amount'}>
-                      {formatVnd(line.role === 'guest' ? line.amountDue : line.share)}
-                    </span>
-                    {line.amountDue > 0 && (
-                      <Toggle
-                        label={`${nameOf(line.playerId)}: ${paidLabel(line)}`}
-                        pressed={!result.unsettled && line.paid}
-                        disabled={result.unsettled}
-                        onChange={(paid) => setPaid(line.playerId, paid)}
-                      />
-                    )}
-                  </>
-                }
-              />
-            </div>
+            <ShareRow
+              key={line.playerId}
+              line={line}
+              name={nameOf(line.playerId)}
+              session={session}
+              unsettled={result.unsettled}
+              onStatus={() => setStatusFor(line.playerId)}
+              onPaid={(paid) => setPaid(line.playerId, paid)}
+            />
           ))}
         </div>
         {result.shares.length === 0 && <p className="empty">Buổi chơi chưa có Người tham gia.</p>}
@@ -146,7 +147,17 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
                 : `Tiền cầu · ${formatNumber(result.shuttlesUsed ?? 0)} quả × ${result.unitCost === null ? '—' : formatVnd(result.unitCost)}`
             }
             subtitle={result.unsettled ? undefined : 'Theo Giá bình quân của Kho cầu'}
-            trailing={<span className="amount">{result.unsettled ? 'Chưa nhập' : formatVnd(result.shuttleCost)}</span>}
+            trailing={
+              <>
+                <span className="amount">{result.unsettled ? 'Chưa nhập' : formatVnd(result.shuttleCost)}</span>
+                <IconButton
+                  icon="edit"
+                  className="compact"
+                  label={result.unsettled ? 'Nhập số cầu' : 'Sửa số cầu'}
+                  onClick={() => setSettling(true)}
+                />
+              </>
+            }
           />
           {result.sharedCosts.map((c) => (
             <ListRow key={c.id} title={c.description} subtitle="Chi phí chung" trailing={<span className="amount">{formatVnd(c.amount)}</span>} />
@@ -189,6 +200,15 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
       </Dock>
 
       <SettleSheet open={settling} session={session} onClose={() => setSettling(false)} />
+      <StatusSheet
+        line={result.shares.find((line) => line.playerId === statusFor) ?? null}
+        name={statusFor ? nameOf(statusFor) : ''}
+        onPick={(status) => {
+          if (statusFor) setStatus(statusFor, status)
+          setStatusFor(null)
+        }}
+        onClose={() => setStatusFor(null)}
+      />
       <ConfirmDelete
         open={confirmingDelete}
         what={`Buổi chơi ${formatDayMonth(session.date)}`}
@@ -204,48 +224,136 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
   )
 }
 
-function shareSubtitle(line: ShareLine, session: Session, unsettled: boolean): string {
-  const parts = [participantStatusText(line.status, line.role)]
-  if (line.role === 'member' && line.inSplitCount) parts.push('Quỹ gánh Phần chia')
+const STATUSES: ParticipantStatus[] = ['present', 'absentCounted', 'absentNotCounted']
+
+/**
+ * Một dòng Phần chia: tên, nút đổi trạng thái (bấm để đổi nhanh), nhãn đã trả/chưa trả nổi bật, số
+ * tiền và công tắc đã trả.
+ */
+function ShareRow({
+  line,
+  name,
+  session,
+  unsettled,
+  onStatus,
+  onPaid,
+}: {
+  line: ShareLine
+  name: string
+  session: Session
+  unsettled: boolean
+  onStatus: () => void
+  onPaid: (paid: boolean) => void
+}) {
+  const details: string[] = []
+  if (line.role === 'member' && line.inSplitCount) details.push('Quỹ gánh Phần chia')
   const personal = session.participants.find((p) => p.playerId === line.playerId)?.personalCosts ?? []
   if (personal.length > 0) {
-    parts.push(`Chi phí riêng: ${personal.map((c) => `${c.description} ${formatVnd(c.amount)}`).join(', ')}`)
+    details.push(`Chi phí riêng: ${personal.map((c) => `${c.description} ${formatVnd(c.amount)}`).join(', ')}`)
   }
-  if (line.role === 'guest' && line.inSplitCount && unsettled) parts.push('tạm tính')
-  if (!unsettled && line.amountDue > 0) {
-    if (line.role === 'guest' && line.inSplitCount) parts.push(line.paid ? 'Đã trả' : 'Chưa trả')
-    else parts.push(line.paid ? 'Đã hoàn lại Chi phí riêng' : `Chưa hoàn lại ${formatVnd(line.amountDue)}`)
-  }
-  return parts.join(' · ')
+  if (line.role === 'guest' && line.inSplitCount && unsettled) details.push('tạm tính')
+
+  const guestShare = line.role === 'guest' && line.inSplitCount
+  const paidTag =
+    unsettled || line.amountDue === 0 ? null : line.paid ? (
+      <Tag tone="good">{guestShare ? 'Đã trả' : 'Đã hoàn lại Chi phí riêng'}</Tag>
+    ) : (
+      <Tag tone="warn">{guestShare ? 'Chưa trả' : `Chưa hoàn lại ${formatVnd(line.amountDue)}`}</Tag>
+    )
+
+  return (
+    <div role="listitem" aria-label={name} className="list-row share-row">
+      <div className="grow">
+        <b>{name}</b> <Tag tone={line.role === 'member' ? 'member' : 'guest'}>{line.role === 'member' ? 'Cố định' : 'Khách'}</Tag>
+        <div className="share-row-status">
+          <button type="button" className="status-chip" aria-label={`Đổi trạng thái của ${name}`} onClick={onStatus}>
+            {participantStatusText(line.status, line.role)}
+            <Icon name="down" />
+          </button>
+          {paidTag}
+        </div>
+        {details.length > 0 && <small>{details.join(' · ')}</small>}
+      </div>
+      <span className={line.role === 'guest' && line.amountDue > 0 && !line.paid && !unsettled ? 'amount owed' : 'amount'}>
+        {formatVnd(line.role === 'guest' ? line.amountDue : line.share)}
+      </span>
+      {line.amountDue > 0 && (
+        <Toggle label={`${name}: ${paidLabel(line)}`} pressed={!unsettled && line.paid} disabled={unsettled} onChange={onPaid} />
+      )}
+    </div>
+  )
 }
 
-/** Sheet Chốt cầu: nhập số quả cầu đã dùng (user story 45). */
+/** Sheet đổi nhanh trạng thái của một Người tham gia ngay trên màn chi tiết. */
+function StatusSheet({
+  line,
+  name,
+  onPick,
+  onClose,
+}: {
+  line: ShareLine | null
+  name: string
+  onPick: (status: ParticipantStatus) => void
+  onClose: () => void
+}) {
+  // Giữ dòng đang đổi trong lúc sheet trượt xuống.
+  const [shown, setShown] = useState<{ line: ShareLine; name: string } | null>(null)
+  if (line && (shown?.line !== line || shown.name !== name)) setShown({ line, name })
+  const present = usePresence(line !== null)
+  if (!present || !shown) return null
+  return (
+    <Sheet open={line !== null} title={`Trạng thái của ${shown.name}`} onClose={onClose}>
+      <div role="list" aria-label="Trạng thái">
+        {STATUSES.map((status) => (
+          <div role="listitem" key={status}>
+            <OptionRow
+              title={participantStatusText(status, shown.line.role)}
+              subtitle={statusHint(status, shown.line.role)}
+              trailing={status === shown.line.status ? <Icon name="check" /> : null}
+              onClick={() => (status === shown.line.status ? onClose() : onPick(status))}
+            />
+          </div>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
+function statusHint(status: ParticipantStatus, role: 'member' | 'guest'): string {
+  if (status === 'present') return role === 'member' ? 'Tính vào Mẫu số chia, Quỹ gánh phần' : 'Tính vào Mẫu số chia, trả Phần chia'
+  if (status === 'absentCounted') return role === 'member' ? 'Vẫn tính vào Mẫu số chia' : 'Vẫn trả Phần chia'
+  return 'Không tính vào Mẫu số chia'
+}
+
+/** Sheet Chốt cầu (user story 45), hoặc sửa nhanh số quả cầu của Buổi chơi đã Chốt cầu. */
 function SettleSheet({ open, session, onClose }: { open: boolean; session: Session; onClose: () => void }) {
-  return open ? <Settle session={session} onClose={onClose} /> : null
+  const present = usePresence(open)
+  return present ? <Settle open={open} session={session} onClose={onClose} /> : null
 }
 
-function Settle({ session, onClose }: { session: Session; onClose: () => void }) {
+function Settle({ open, session, onClose }: { open: boolean; session: Session; onClose: () => void }) {
   const writes = useSessionWrites()
   const toast = useToast()
-  const [shuttlesUsed, setShuttlesUsed] = useState(0)
+  const editing = session.shuttlesUsed !== null
+  const [shuttlesUsed, setShuttlesUsed] = useState(session.shuttlesUsed ?? 0)
   const draft = useMemo(() => ({ ...session, shuttlesUsed }), [session, shuttlesUsed])
   const { result, stockAfter } = useSessionPreview(draft)
   const exceed = result.warnings.find((w) => w.kind === 'shuttlesExceedStock')
 
   function settle() {
     writes.settleSession(session.id, shuttlesUsed)
-    toast(`Đã Chốt cầu: ${shuttlesUsed} quả`)
+    toast(editing ? `Đã sửa số cầu: ${shuttlesUsed} quả` : `Đã Chốt cầu: ${shuttlesUsed} quả`)
     onClose()
   }
 
   return (
     <Sheet
-      open
-      title="Chốt cầu"
+      open={open}
+      title={editing ? 'Sửa số cầu' : 'Chốt cầu'}
       onClose={onClose}
       footer={
-        <Button variant="primary" full onClick={settle}>
-          Chốt {shuttlesUsed} quả
+        <Button variant="primary" full disabled={editing && shuttlesUsed === session.shuttlesUsed} onClick={settle}>
+          {editing ? `Lưu ${shuttlesUsed} quả` : `Chốt ${shuttlesUsed} quả`}
         </Button>
       }
     >
@@ -259,11 +367,11 @@ function Settle({ session, onClose }: { session: Session; onClose: () => void })
       {exceed && (
         <p className="warning" role="status">
           <Icon name="alert" />
-          <span>Kho cầu sẽ bị âm. Vẫn Chốt cầu được.</span>
+          <span>Kho cầu sẽ bị âm. Vẫn {editing ? 'lưu' : 'Chốt cầu'} được.</span>
         </p>
       )}
       <p className="note">
-        Phần chia mỗi người sau khi Chốt cầu: <b data-testid="settle-share">{formatVnd(result.baseShare)}</b>
+        Phần chia mỗi người {editing ? 'sau khi sửa' : 'sau khi Chốt cầu'}: <b data-testid="settle-share">{formatVnd(result.baseShare)}</b>
       </p>
     </Sheet>
   )

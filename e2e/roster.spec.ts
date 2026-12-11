@@ -38,7 +38,7 @@ test('Danh bạ: thêm Người chơi, thêm Thành viên cố định, sửa t�
   let sheet = page.getByRole('dialog', { name: 'Thêm Người chơi' })
   await sheet.getByLabel('Tên', { exact: true }).fill('Minh')
   await sheet.getByLabel('Ghi chú (tuỳ chọn)').fill('bạn của Hiếu')
-  await sheet.getByRole('button', { name: 'Thêm vào Danh bạ' }).click()
+  await sheet.getByRole('button', { name: 'Thêm', exact: true }).click()
   await expect(sheet).toBeHidden()
   await expect(othersList(page).getByRole('listitem').filter({ hasText: 'Minh' })).toContainText('bạn của Hiếu')
 
@@ -46,7 +46,7 @@ test('Danh bạ: thêm Người chơi, thêm Thành viên cố định, sửa t�
   await page.getByRole('button', { name: 'Thêm Người chơi' }).click()
   sheet = page.getByRole('dialog', { name: 'Thêm Người chơi' })
   await sheet.getByLabel('Tên', { exact: true }).fill(' minh ')
-  await sheet.getByRole('button', { name: 'Thêm vào Danh bạ' }).click()
+  await sheet.getByRole('button', { name: 'Thêm', exact: true }).click()
   await expect(sheet.getByRole('alert')).toContainText('Danh bạ đã có Người chơi tên này')
   await sheet.getByRole('button', { name: 'Huỷ' }).click()
 

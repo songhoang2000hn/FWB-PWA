@@ -55,15 +55,14 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(page.getByRole('list', { name: 'Người tham gia' }).getByRole('listitem')).toHaveCount(2)
   await expect(page.getByTestId('draft-share')).toHaveText('~120.000đ')
 
-  // Thêm Khách từ Danh bạ và thêm nhanh Khách mới.
+  // Chọn một lần: Khách từ Danh bạ và Khách mới gõ tên.
   await page.getByRole('button', { name: 'Thêm Khách' }).click()
   let sheet = page.getByRole('dialog', { name: 'Thêm Khách' })
   await sheet.getByRole('button', { name: /^Dũng/ }).click()
-  await expect(sheet).toBeHidden()
-  await page.getByRole('button', { name: 'Thêm Khách' }).click()
-  sheet = page.getByRole('dialog', { name: 'Thêm Khách' })
+  await expect(sheet.getByRole('button', { name: /^Dũng/ })).toHaveAttribute('aria-pressed', 'true')
   await sheet.getByLabel('Tên Khách').fill('Em')
   await sheet.getByRole('button', { name: /Thêm “Em”/ }).click()
+  await sheet.getByRole('button', { name: 'Thêm 2 người' }).click()
   await expect(sheet).toBeHidden()
   await expect(participant(page, 'Em')).toContainText('Khách')
 
