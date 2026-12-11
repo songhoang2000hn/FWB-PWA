@@ -31,3 +31,22 @@ test('Firebase emulator đang chạy cho E2E', async ({ request }) => {
   const firestore = await request.get('http://127.0.0.1:8080/')
   expect(firestore.ok()).toBe(true)
 })
+
+test.describe('điện thoại để chế độ tối', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('chọn giao diện Sáng: nền cả trang và thanh trạng thái theo Sáng; Hệ thống thì theo tối', async ({ page }) => {
+    const pageBackground = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+    const statusBarColors = () =>
+      page.locator('meta[name="theme-color"]').evaluateAll((metas) => metas.map((m) => (m as HTMLMetaElement).content))
+
+    await page.goto('/')
+    await expect.poll(pageBackground).toBe('rgb(11, 23, 38)')
+    expect(await statusBarColors()).toEqual(['#002D5C', '#0b1726'])
+
+    await page.evaluate(() => localStorage.setItem('fwb.theme', 'light'))
+    await page.reload()
+    await expect.poll(pageBackground).toBe('rgb(255, 255, 255)')
+    expect(await statusBarColors()).toEqual(['#002D5C', '#002D5C'])
+  })
+})
