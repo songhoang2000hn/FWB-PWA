@@ -2024,6 +2024,164 @@ dialog.sheet:focus {
   font: 600 13px/1.5 var(--font-text);
 }
 
+/* ---------- QR Quỹ ---------- */
+/* Nút chọn file: <label class="btn"> bọc ô file ẩn. */
+.btn.file-button {
+  cursor: pointer;
+  position: relative;
+}
+
+.btn.file-button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.btn.file-button:focus-within {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+
+.btn.file-button.busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.button-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.button-row > .btn {
+  flex: 1;
+}
+
+/* QR luôn đen trên nền trắng, kể cả chế độ tối, để camera đọc chắc chắn. */
+.qr-code {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qr-card {
+  background: #fff;
+  color: #10223a;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  padding: 18px;
+  margin: var(--space-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.qr-card .qr-box {
+  width: min(220px, 100%);
+}
+
+.qr-card small {
+  color: #5a6b7d;
+}
+
+.qr-section {
+  margin: var(--space-3) 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.qr-section .button-row {
+  margin-top: 0;
+}
+
+.qr-field {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 10px;
+}
+
+.qr-field small {
+  display: block;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.qr-thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.qr-error {
+  margin-top: var(--space-3);
+}
+
+.qr-note {
+  margin-top: var(--space-4);
+}
+
+/* QR toàn màn hình (<dialog> modal phủ kín màn hình). */
+dialog.qr-full {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  color: #10223a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  outline: none;
+}
+
+dialog.qr-full:not([open]) {
+  display: none;
+}
+
+dialog.qr-full .close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  color: #10223a;
+}
+
+dialog.qr-full .qr-box {
+  width: min(78vw, 60vh, 360px);
+}
+
+dialog.qr-full h2 {
+  font-size: 20px;
+}
+
+dialog.qr-full p {
+  color: #5a6b7d;
+  font-size: 14px;
+}
+
+dialog.qr-full[open] {
+  animation: fade-in var(--motion-sheet-in) ease;
+}
+
 /* ---------- Chuyển động ---------- */
 /*
  * Mở trang: trượt nhẹ từ phải. Đổi tab: hiện dần. Bottom sheet: trượt lên khi mở, xuống khi đóng, nền tối

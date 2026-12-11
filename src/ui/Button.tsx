@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ChangeEvent, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
 type ButtonVariant = 'default' | 'primary' | 'danger' | 'cancel' | 'dashed'
@@ -35,6 +35,41 @@ export function Button({
       {busy ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
+  )
+}
+
+export interface FileButtonProps {
+  variant?: ButtonVariant
+  size?: 'md' | 'sm'
+  full?: boolean
+  icon?: IconName
+  /** Đang xử lý file vừa chọn: hiện vòng quay và khoá nút. */
+  busy?: boolean
+  /** Loại file nhận, ví dụ `image/*`. */
+  accept?: string
+  className?: string
+  /** Gọi với file vừa chọn. Chọn lại đúng file đó lần nữa vẫn gọi. */
+  onFile: (file: File) => void
+  children: ReactNode
+}
+
+/**
+ * Nút mở hộp chọn file, trông như `Button`: `<label>` bọc ô `<input type="file">` ẩn, nên chữ trên nút
+ * cũng là nhãn của ô chọn file.
+ */
+export function FileButton({ variant = 'default', size = 'md', full, icon, busy, accept, className, onFile, children }: FileButtonProps) {
+  const classes = ['btn', 'file-button', variant !== 'default' && variant, size === 'sm' && 'sm', full && 'full', busy && 'busy', className]
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) onFile(file)
+  }
+  return (
+    <label className={classes.filter(Boolean).join(' ')}>
+      {busy ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+      {children}
+      <input type="file" accept={accept} disabled={busy} onChange={change} />
+    </label>
   )
 }
 

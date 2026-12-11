@@ -5,6 +5,7 @@
 export { deriveLedger } from './deriveLedger'
 export { nextMonth, previousMonth, todayInVietnam } from './dates'
 export { cashCountAdjustment } from './fund'
+export { FUND_QR_MAX_LENGTH, fundQrProblem, type FundQrProblem } from './fundQr'
 export { SHUTTLES_PER_TUBE, splitIntoTubes } from './shuttleStock'
 export {
   defaultParticipants,

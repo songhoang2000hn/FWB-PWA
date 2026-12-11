@@ -68,6 +68,8 @@ export interface Group {
   name: string
   ownerId: string
   opening: Opening
+  /** QR Quỹ: chuỗi thanh toán đã giải mã từ ảnh QR (ADR 0009); không có là Nhóm chưa có QR Quỹ. */
+  fundQr?: string
   createdAt: CreatedAt
 }
 
@@ -117,10 +119,10 @@ export interface DataLayer {
 
   /** Theo dõi danh sách Nhóm mà `ownerId` là chủ, sắp theo thời điểm tạo. */
   subscribeGroups(ownerId: string, onNext: (groups: Group[]) => void, onError?: (error: Error) => void): Unsubscribe
-  /** Tạo Nhóm kèm Mở sổ, chủ là người đang đăng nhập. Ném lỗi nếu chưa đăng nhập. */
-  createGroup(input: { name: string; opening: Opening }): Created
-  /** Sửa tên Nhóm và/hoặc Mở sổ (thay cả khối Mở sổ). */
-  updateGroup(groupId: string, patch: { name?: string; opening?: Opening }): Promise<void>
+  /** Tạo Nhóm kèm Mở sổ (và QR Quỹ nếu có), chủ là người đang đăng nhập. Ném lỗi nếu chưa đăng nhập. */
+  createGroup(input: { name: string; opening: Opening; fundQr?: string }): Created
+  /** Sửa tên Nhóm, Mở sổ (thay cả khối Mở sổ) và/hoặc QR Quỹ (`fundQr: null` là xoá QR Quỹ). */
+  updateGroup(groupId: string, patch: { name?: string; opening?: Opening; fundQr?: string | null }): Promise<void>
   /**
    * Theo dõi toàn bộ dữ liệu gốc của một Nhóm. Chỉ phát lần đầu khi tài liệu Nhóm và mọi
    * subcollection đều đã có dữ liệu, sau đó phát lại mỗi khi có thay đổi. Gặp lỗi (ví dụ không có
@@ -208,15 +210,16 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
         onError,
       )
     },
-    createGroup({ name, opening }) {
+    createGroup({ name, opening, fundQr }) {
       const ownerId = auth.currentUser?.uid
       if (!ownerId) throw new Error('Cần đăng nhập trước khi tạo Nhóm.')
       const ref = doc(collection(db, 'groups'))
-      const committed = setDoc(ref, { name, ownerId, roles: {}, opening, createdAt: Timestamp.now() })
+      const committed = setDoc(ref, withoutUndefined({ name, ownerId, roles: {}, opening, fundQr, createdAt: Timestamp.now() }))
       return { id: ref.id, committed }
     },
-    updateGroup(groupId, patch) {
-      return updateDoc(groupRef(groupId), withoutUndefined(patch))
+    updateGroup(groupId, { fundQr, ...rest }) {
+      const qr = fundQr === undefined ? {} : { fundQr: fundQr ?? deleteField() }
+      return updateDoc(groupRef(groupId), { ...withoutUndefined(rest), ...qr })
     },
     subscribeGroup(groupId, onNext, onError) {
       let group: Group | undefined
@@ -313,7 +316,9 @@ function toMillis(value: unknown): CreatedAt {
 
 function toGroup(snap: DocumentSnapshot): Group {
   const data = snap.data()!
-  return { id: snap.id, name: data.name, ownerId: data.ownerId, opening: data.opening, createdAt: toMillis(data.createdAt) }
+  const group: Group = { id: snap.id, name: data.name, ownerId: data.ownerId, opening: data.opening, createdAt: toMillis(data.createdAt) }
+  if (typeof data.fundQr === 'string' && data.fundQr) group.fundQr = data.fundQr
+  return group
 }
 
 function toRecord(snap: DocumentSnapshot): SourceRecord {

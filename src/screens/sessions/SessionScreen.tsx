@@ -28,6 +28,7 @@ import {
   useGoBack,
   Empty,
 } from '../../ui'
+import { FundQrFullscreen } from '../fundQr'
 import { participantStatusText } from '../roster'
 import { useSessionPreview } from './sessionPreview'
 import { paidLabel, playTimeText, sessionTitle, sessionWarningText } from './sessionText'
@@ -35,7 +36,7 @@ import { useSessionWrites } from './sessionWrites'
 
 /**
  * Chi tiết một Buổi chơi: Phần chia (tạm tính khi Chưa chốt cầu), Mẫu số chia, tổng chi phí, cảnh
- * báo; Chốt cầu, đánh dấu đã trả, sao chép văn bản Phần chia, sửa, xoá (user stories 44–57).
+ * báo; Chốt cầu, đánh dấu đã trả, sao chép văn bản gửi nhóm chat, mở QR Quỹ, sửa, xoá (user stories 44–57).
  */
 export function SessionScreen() {
   const { sessionId } = useParams<{ sessionId: string }>()
@@ -63,6 +64,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
   const [settling, setSettling] = useState(false)
   const [statusFor, setStatusFor] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [showingQr, setShowingQr] = useState(false)
   const back = paths.sessions(group.id, session.date.slice(0, 7))
   const nameOf = (playerId: string) => data.players.find((p) => p.id === playerId)?.name ?? '…'
   const message = shareMessage(result, data.players)
@@ -84,9 +86,16 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
   function copyMessage() {
     navigator.clipboard
       .writeText(message)
-      .then(() => toast('Đã sao chép văn bản Phần chia'))
+      .then(() => toast('Đã sao chép nội dung'))
       .catch(() => toast('Không sao chép được. Hãy chọn và sao chép văn bản bên dưới.'))
   }
+
+  // Nút mở QR Quỹ toàn màn hình, để Người chơi quét trả Phần chia; Nhóm chưa có QR Quỹ thì ẩn.
+  const qrButton = group.fundQr && (
+    <Button icon="qr" aria-label="Mở QR Quỹ" onClick={() => setShowingQr(true)}>
+      QR
+    </Button>
+  )
 
   return (
     <Screen withDock>
@@ -210,17 +219,24 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
       <Dock>
         {result.unsettled ? (
           <>
-            <Button onClick={copyMessage}>Sao chép</Button>
+            <Button icon="copy" onClick={copyMessage}>
+              Sao chép
+            </Button>
+            {qrButton}
             <Button variant="primary" full onClick={() => setSettling(true)}>
               Chốt cầu
             </Button>
           </>
         ) : (
-          <Button variant="primary" full onClick={copyMessage}>
-            Sao chép văn bản Phần chia
-          </Button>
+          <>
+            <Button variant="primary" icon="copy" full onClick={copyMessage}>
+              Sao chép nội dung
+            </Button>
+            {qrButton}
+          </>
         )}
       </Dock>
+      <FundQrFullscreen open={showingQr} onClose={() => setShowingQr(false)} />
 
       <SettleSheet open={settling} session={session} onClose={() => setSettling(false)} />
       <StatusSheet

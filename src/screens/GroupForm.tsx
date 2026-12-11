@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import type { Opening, Vnd } from '../domain'
 import { Button, DateField, Dock, MoneyField, NumberStepperField, SectionTitle, TextField } from '../ui'
+import { FundQrField } from './fundQr'
 
 export interface GroupFormValues {
   name: string
   opening: Opening
+  /** QR Quỹ (chuỗi thanh toán); không có là Nhóm chưa có QR Quỹ. */
+  fundQr?: string
 }
 
 interface Draft {
@@ -13,6 +16,7 @@ interface Draft {
   balance: Vnd | null
   shuttleCount: number
   shuttleValue: Vnd | null
+  fundQr: string | undefined
 }
 
 type Errors = Partial<Record<keyof Draft, string>>
@@ -35,9 +39,9 @@ export interface GroupFormProps {
   onSubmit: (values: GroupFormValues) => void
 }
 
-/** Form tên Nhóm và Mở sổ, dùng cho cả tạo Nhóm và sửa Nhóm. */
+/** Form tên Nhóm, QR Quỹ (không bắt buộc) và Mở sổ, dùng cho cả tạo Nhóm và sửa Nhóm. */
 export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupFormProps) {
-  const [draft, setDraft] = useState<Draft>({ name: initial.name, ...initial.opening })
+  const [draft, setDraft] = useState<Draft>({ name: initial.name, ...initial.opening, fundQr: initial.fundQr })
   const [showErrors, setShowErrors] = useState(false)
   const errors = showErrors ? validate(draft) : {}
   const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
@@ -56,6 +60,7 @@ export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupF
         shuttleCount: draft.shuttleCount,
         shuttleValue: draft.shuttleCount > 0 ? (draft.shuttleValue ?? 0) : 0,
       },
+      fundQr: draft.fundQr,
     })
   }
 
@@ -70,6 +75,8 @@ export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupF
         autoComplete="off"
         maxLength={80}
       />
+      <SectionTitle>QR Quỹ</SectionTitle>
+      <FundQrField value={draft.fundQr} onChange={set('fundQr')} />
       <SectionTitle>Mở sổ</SectionTitle>
       <p className="note">Số liệu tại thời điểm bắt đầu ghi chép. Không tính là thu hay chi.</p>
       <DateField label="Ngày Mở sổ" value={draft.date} onChange={set('date')} error={errors.date} required />

@@ -1,6 +1,7 @@
 // Các tính năng của một Nhóm (trang Tính năng) và quy tắc ghim lối tắt lên Tổng quan.
 // Thêm một tính năng: thêm một dòng vào `FEATURES`, đúng vị trí muốn hiện trong danh sách.
 import { paths } from '../../app/routes'
+import type { Group } from '../../data'
 import type { IconName } from '../../ui'
 
 export interface Feature {
@@ -10,9 +11,13 @@ export interface Feature {
   title: string
   /** Nhãn ngắn trên chip lối tắt của Tổng quan. */
   short: string
-  subtitle: string
+  /** Dòng phụ trên trang Tính năng; có thể theo dữ liệu của Nhóm (ví dụ QR Quỹ: Đã có / Chưa có). */
+  subtitle: string | ((group: Group) => string)
   path: (groupId: string) => string
 }
+
+/** Id của QR Quỹ: chip lối tắt của nó mở thẳng QR toàn màn hình khi Nhóm đã có QR. */
+export const FUND_QR_FEATURE = 'fundQr'
 
 /** Theo thứ tự hiện trên trang Tính năng; lối tắt trên Tổng quan cũng theo thứ tự này. */
 export const FEATURES: readonly Feature[] = [
@@ -23,6 +28,14 @@ export const FEATURES: readonly Feature[] = [
     short: 'Sửa Nhóm',
     subtitle: 'Tên Nhóm, ngày Mở sổ, Số dư mở sổ, cầu ban đầu',
     path: paths.groupSettings,
+  },
+  {
+    id: FUND_QR_FEATURE,
+    icon: 'qr',
+    title: 'QR Quỹ',
+    short: 'QR Quỹ',
+    subtitle: (group) => (group.fundQr ? 'Đã có · xem, đổi hoặc xoá' : 'Chưa có · tải ảnh QR chuyển khoản lên'),
+    path: paths.fundQr,
   },
   { id: 'roster', icon: 'users', title: 'Danh bạ', short: 'Danh bạ', subtitle: 'Thành viên cố định và Khách', path: paths.roster },
   { id: 'ledger', icon: 'list', title: 'Sổ', short: 'Sổ', subtitle: 'Toàn bộ khoản thu và chi của Quỹ', path: (id) => paths.ledger(id) },
@@ -42,7 +55,12 @@ export const FEATURES: readonly Feature[] = [
 export const MAX_PINNED = 4
 
 /** Ghim sẵn khi máy chưa lưu lựa chọn nào (hoặc đọc lỗi). */
-export const DEFAULT_PINNED: readonly string[] = ['roster', 'otherTransactions']
+export const DEFAULT_PINNED: readonly string[] = ['roster', 'otherTransactions', FUND_QR_FEATURE]
+
+/** Dòng phụ của một tính năng với Nhóm đang mở. */
+export function featureSubtitle(feature: Feature, group: Group): string {
+  return typeof feature.subtitle === 'string' ? feature.subtitle : feature.subtitle(group)
+}
 
 /**
  * Chuẩn hoá danh sách ghim: bỏ id không có (tính năng đã bỏ, dữ liệu hỏng), bỏ trùng, xếp theo thứ tự

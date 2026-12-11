@@ -2,7 +2,7 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { Icon, IconButton, Screen, SectionTitle, TopBar } from '../../ui'
-import { FEATURES, MAX_PINNED, pinnedFeatures } from './featureList'
+import { FEATURES, MAX_PINNED, featureSubtitle, pinnedFeatures } from './featureList'
 import { usePinnedFeatures } from './usePinnedFeatures'
 
 /**
@@ -46,7 +46,7 @@ export function FeaturesScreen() {
                 </span>
                 <button type="button" className="row-button" onClick={() => navigate(feature.path(group.id))}>
                   <b>{feature.title}</b>
-                  <small>{feature.subtitle}</small>
+                  <small>{featureSubtitle(feature, group)}</small>
                 </button>
                 <IconButton
                   icon="star"

@@ -4,7 +4,7 @@ import { dataLayer } from '../data'
 import { Screen, TopBar, useToast, useGoBack } from '../ui'
 import { GroupForm, type GroupFormValues } from './GroupForm'
 
-/** Sửa tên Nhóm và Mở sổ; mọi con số tự tính lại từ dữ liệu gốc. */
+/** Sửa tên Nhóm, QR Quỹ và Mở sổ; mọi con số tự tính lại từ dữ liệu gốc. */
 export function GroupSettingsScreen() {
   const { group } = useCurrentGroup()
   const goBack = useGoBack()
@@ -13,7 +13,7 @@ export function GroupSettingsScreen() {
 
   function save(values: GroupFormValues) {
     // Không chờ server (có thể đang offline): thay đổi hiện ngay từ bộ nhớ đệm.
-    dataLayer.updateGroup(group.id, values).catch(() => toast('Không lưu được thay đổi lên máy chủ.'))
+    dataLayer.updateGroup(group.id, { ...values, fundQr: values.fundQr ?? null }).catch(() => toast('Không lưu được thay đổi lên máy chủ.'))
     toast('Đã lưu')
     goBack(back)
   }
@@ -21,7 +21,7 @@ export function GroupSettingsScreen() {
   return (
     <Screen withDock>
       <TopBar title="Sửa Nhóm và Mở sổ" backTo={back} />
-      <GroupForm initial={{ name: group.name, opening: group.opening }} submitLabel="Lưu" onSubmit={save} />
+      <GroupForm initial={{ name: group.name, opening: group.opening, fundQr: group.fundQr }} submitLabel="Lưu" onSubmit={save} />
     </Screen>
   )
 }

@@ -119,9 +119,10 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await shareLine(page, 'An').getByRole('button', { name: 'An: Đã hoàn lại Chi phí riêng' }).click()
   await expect(shareLine(page, 'An')).toContainText('Đã hoàn lại Chi phí riêng')
 
-  // Sao chép văn bản Phần chia.
-  await page.getByRole('button', { name: 'Sao chép văn bản Phần chia' }).click()
-  await expect(page.getByText('Đã sao chép văn bản Phần chia')).toBeVisible()
+  // Sao chép văn bản gửi nhóm chat. Nhóm chưa có QR Quỹ thì không có nút QR.
+  await expect(page.getByRole('button', { name: 'Mở QR Quỹ' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Sao chép nội dung' }).click()
+  await expect(page.getByText('Đã sao chép nội dung')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Khách: Dũng 150k, Em 150k.')
 
   // Danh sách theo tháng: còn Em chưa trả.

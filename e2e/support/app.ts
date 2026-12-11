@@ -135,7 +135,7 @@ export function featureList(page: Page) {
  */
 export async function openFeature(
   page: Page,
-  title: 'Sửa Nhóm và Mở sổ' | 'Sổ' | 'Công nợ' | 'Giao dịch khác' | 'Kiểm quỹ' | 'Danh bạ',
+  title: 'Sửa Nhóm và Mở sổ' | 'QR Quỹ' | 'Sổ' | 'Công nợ' | 'Giao dịch khác' | 'Kiểm quỹ' | 'Danh bạ',
 ) {
   await openFeatures(page)
   await featureList(page).getByRole('listitem', { name: title, exact: true }).getByRole('button', { name: new RegExp(`^${title}`) }).click()

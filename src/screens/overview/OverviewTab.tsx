@@ -68,7 +68,7 @@ export function OverviewTab() {
           </LinkButton>
         </div>
       </section>
-      <ShortcutStrip groupId={group.id} />
+      <ShortcutStrip />
 
       {overdue.length > 0 && (
         <OverviewSection tone="warn" icon="alert" title="Chưa chốt cầu" aside={<span>{overdue.length} buổi đã qua ngày</span>}>

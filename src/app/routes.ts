@@ -27,6 +27,10 @@ export const paths = {
   groupSettings(groupId: string): string {
     return paths.group(groupId, 'settings')
   },
+  /** QR Quỹ của Nhóm: xem, đổi, xoá QR. */
+  fundQr(groupId: string): string {
+    return paths.group(groupId, 'qr')
+  },
   /** Danh bạ của Nhóm. */
   roster(groupId: string): string {
     return paths.group(groupId, 'roster')

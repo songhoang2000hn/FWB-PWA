@@ -8,9 +8,10 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Lối tắt trên Tổng quan**:
   - Ngay dưới thẻ Số dư Quỹ có một dải chip cuộn ngang (`ShortcutStrip`, kiểu C trong prototype nhánh `prototype/qr-time-groups`); thẻ Số dư giữ căn trái. Mỗi chip gồm icon và nhãn ngắn ("Giao dịch" cho Giao dịch khác, "Sửa Nhóm" cho Sửa Nhóm và Mở sổ). Chip cuối luôn là **"Tất cả"** với icon lưới 4 ô, mở trang Tính năng.
   - Thủ quỹ chọn chip ở trang Tính năng bằng nút ☆ trên mỗi dòng (☆ đặc khi đã ghim, `aria-pressed`). Tối đa **4** mục; ghim mục thứ 5 thì toast "Tối đa 4 lối tắt. Bỏ ghim một mục trước." Chip xếp theo thứ tự danh sách trên trang Tính năng, không kéo thả.
-  - Mặc định ghim Danh bạ, Giao dịch khác. Lựa chọn lưu trên máy (localStorage `fwb.pinnedFeatures`), dùng chung cho mọi Nhóm; đọc lỗi hoặc dữ liệu hỏng thì dùng mặc định, id không còn thì bỏ qua (`src/screens/features/featureList.ts`).
+  - Mặc định ghim Danh bạ, Giao dịch khác, QR Quỹ (chip vẫn theo thứ tự danh sách nên QR Quỹ đứng đầu). Ai đã lưu lựa chọn từ trước thì giữ nguyên lựa chọn đó, không tự thêm QR Quỹ. Lựa chọn lưu trên máy (localStorage `fwb.pinnedFeatures`), dùng chung cho mọi Nhóm; đọc lỗi hoặc dữ liệu hỏng thì dùng mặc định, id không còn thì bỏ qua (`src/screens/features/featureList.ts`).
+  - Chip QR Quỹ: Nhóm đã có QR Quỹ thì mở thẳng QR toàn màn hình; chưa có thì mở màn QR Quỹ để tải ảnh lên.
   - Đầu mỗi khối của Tổng quan có mũi tên sang màn đầy đủ: Công nợ → Công nợ, Tháng → Sổ của tháng đó, Kho cầu → tab Kho cầu, Thu chi gần đây → Sổ. Lối tắt là icon, không dùng link chữ.
-- **Trang Tính năng của Nhóm** (`/groups/:id/features`, không có thanh tab): đầu trang là mục "Lối tắt trên Tổng quan" (các chip đang ghim và ô "Còn trống"), rồi phần mang tên Nhóm liệt kê các màn ngoài tab: Sửa Nhóm và Mở sổ, Danh bạ, Sổ, Công nợ, Giao dịch khác, Kiểm quỹ. Bấm cả dòng mở màn tương ứng; nút ☆ bên phải bấm riêng. Thêm một tính năng mới là thêm một dòng vào `FEATURES`. Mở từ tab Thêm (dòng "Tính năng của Nhóm") hoặc chip "Tất cả". Các màn này lấy trang Tính năng làm trang dự phòng của nút quay lại.
+- **Trang Tính năng của Nhóm** (`/groups/:id/features`, không có thanh tab): đầu trang là mục "Lối tắt trên Tổng quan" (các chip đang ghim và ô "Còn trống"), rồi phần mang tên Nhóm liệt kê các màn ngoài tab: Sửa Nhóm và Mở sổ, QR Quỹ, Danh bạ, Sổ, Công nợ, Giao dịch khác, Kiểm quỹ. Dòng phụ có thể theo dữ liệu của Nhóm (QR Quỹ ghi "Đã có…" hoặc "Chưa có…"). Bấm cả dòng mở màn tương ứng; nút ☆ bên phải bấm riêng. Thêm một tính năng mới là thêm một dòng vào `FEATURES`. Mở từ tab Thêm (dòng "Tính năng của Nhóm") hoặc chip "Tất cả". Các màn này lấy trang Tính năng làm trang dự phòng của nút quay lại.
 - **Tab Thêm** chỉ còn: tài khoản; mục "Nhóm" (danh sách Nhóm, "+ Tạo Nhóm mới", dòng "Tính năng của Nhóm"); Giao diện; Đăng xuất.
 - **Về đầu trang khi chuyển trang** (`ScrollToTop` trong `src/ui/viewport.ts`): mỗi lần đường dẫn đổi (mở trang mới, đổi tab, kể cả bấm quay lại) thì cuộn về đầu trang; trình duyệt không tự khôi phục vị trí cuộn (`history.scrollRestoration = 'manual'`). Chỉ đổi tham số trên URL trong cùng trang (`?month=`) thì giữ nguyên vị trí cuộn.
 - **Header dính đổ bóng khi cuộn** (`installScrollShadow` ghi `data-scrolled` lên `<html>`), để header tách khỏi nội dung.
@@ -40,6 +41,7 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
   - Bấm nút trạng thái mở sheet để đổi nhanh, không cần vào màn Sửa.
   - Sửa nhanh số cầu bằng cách bấm chữ "N quả" trên khung xanh, hoặc icon bút đứng trước số tiền ở dòng Tiền cầu. Cả hai mở sheet Chốt cầu, hoặc sheet Sửa số cầu nếu buổi đã Chốt cầu.
   - Nút Sửa Buổi chơi chỉ có trên header.
+  - Thanh dưới: [**Sao chép nội dung** (icon copy, chiếm phần rộng)] [**QR**]. Nút QR mở QR Quỹ toàn màn hình để Người chơi quét trả Phần chia; Nhóm chưa có QR Quỹ thì ẩn. Khi Chưa chốt cầu: [Sao chép] [QR] [Chốt cầu]. Sao chép xong toast "Đã sao chép nội dung".
 - **Lịch sử Kho cầu**: mỗi loại dòng có icon riêng: Lần nhập cầu là mũi tên vào (xanh lá), Buổi chơi là quả cầu, Mở sổ là cuốn sổ. Ngày (`T6 11/12`) hiện thành nhãn nổi, cách tên dòng một khoảng.
 - **Tổng quan**: không ai nợ Quỹ thì ẩn hẳn khối Công nợ.
 - **Chi tiết Người chơi**: mỗi phần (Công nợ hiện tại, Kỳ thành viên, Buổi chơi đã tham gia, Phí tháng đã đóng) là một khối `Panel`: đầu khối nền nhạt có icon, tiêu đề, số đếm hoặc tổng nợ ở góc phải; nội dung nằm trong thân khối viền bo góc. Buổi chơi trong khối dùng avatar thứ như danh sách Buổi chơi.
@@ -48,6 +50,17 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Thanh trạng thái của PWA** (`meta theme-color`): xanh thương hiệu `#002D5C` ở chế độ sáng, trùng màu nền `#0b1726` ở chế độ tối. Màu theo lựa chọn Giao diện (sáng, tối, theo hệ thống), xem `src/ui/theme.ts`. Màn chờ khi mở PWA (`background_color` của manifest) dùng nền tối `#0b1726`, vì manifest chỉ nhận một màu, không theo sáng/tối. `index.html` đặt sẵn nền theo `prefers-color-scheme` để không chớp trắng trước khi CSS tải xong.
 - **Màn chờ** (`SplashScreen`, khi đang đọc phiên đăng nhập hoặc tải danh sách Nhóm): logo 108px như màn Đăng nhập, dưới là chữ "Friends with Badminton". Logo nảy lên xuống như quả cầu được tâng, bóng mờ bên dưới co lại khi logo lên cao (kiểu A trong prototype nhánh `prototype/qr-time-groups`); khi bật Giảm chuyển động thì logo chỉ nhấp nháy nhẹ. Spinner lớn "Đang tải sổ của Nhóm" trong `GroupShell` giữ nguyên. Tên đầy đủ của PWA trong manifest cũng là "Friends with Badminton", tên ngắn vẫn là "FWB".
 - **Trạng thái trống** (`Empty`): icon khay trống trong ô tròn và lời nhắn, dùng cho mọi danh sách chưa có dữ liệu hoặc không tìm thấy; trong sheet thì nhỏ hơn. Trong một `Panel` thì chỉ ghi một dòng chữ.
+
+## QR Quỹ
+
+QR Quỹ lưu dạng chuỗi thanh toán, không lưu ảnh (ADR 0009).
+
+- **Đọc ảnh** (`readQrImage` trong `src/ui`): đọc ngay trên máy bằng `jsqr` (chỉ tải thư viện khi chọn ảnh), thu ảnh về cạnh dài tối đa 1000px, thử cả ảnh đảo màu. Chỉ nhận chuỗi bắt đầu bằng `000201` (`fundQrProblem` trong domain). Ảnh không đọc được: "Không đọc được QR thanh toán, thử ảnh rõ hơn."; có QR nhưng không phải mã thanh toán: "Ảnh có QR nhưng không phải QR thanh toán. Chọn ảnh QR chuyển khoản." Lỗi hiện ngay dưới nút chọn ảnh, không lưu gì.
+- **Vẽ QR** (`QrCode`): vẽ lại từ chuỗi bằng `qrcode-generator`, mức sửa lỗi M, đen trên nền trắng, không logo, lề trắng 4 ô. Ở mọi chỗ (thẻ, ảnh thu nhỏ, toàn màn hình) QR luôn nằm trên nền trắng, kể cả chế độ tối.
+- **Màn QR Quỹ** (`/groups/:id/qr`, mở từ trang Tính năng hoặc chip khi chưa có QR): đã có QR thì thẻ trắng (QR, tên Nhóm, "Quét để chuyển tiền vào Quỹ"), nút "Mở toàn màn hình", rồi "Đổi QR" và "Xoá QR" (Xoá hỏi lại bằng ConfirmSheet); chưa có thì trạng thái trống và nút "Chọn ảnh QR". Đổi hay xoá lưu ngay, kèm toast.
+- **Form Tạo Nhóm và Sửa Nhóm**: mục "QR Quỹ" (không bắt buộc) giữa Tên Nhóm và Mở sổ. Chưa có QR: nút viền đứt "Tải ảnh QR lên (không bắt buộc)". Đã có: ảnh QR thu nhỏ, rồi hai nút Đổi và Xoá. QR chỉ lưu khi bấm nút gửi form.
+- **QR toàn màn hình** (`QrFullscreen`, `<dialog>` modal): nền trắng phủ kín màn hình, QR lớn, tên Nhóm, "Quét để chuyển tiền vào Quỹ", nút X ở góc; Esc cũng đóng. Mở từ nút "Mở toàn màn hình", chip QR Quỹ và nút QR ở chi tiết Buổi chơi.
+- **Nút chọn file** (`FileButton`): `<label class="btn">` bọc ô `<input type="file">` ẩn, nên chữ trên nút là nhãn của ô chọn file.
 
 ## Màu và thao tác
 

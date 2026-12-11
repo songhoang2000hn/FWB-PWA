@@ -112,6 +112,24 @@ const PATHS = {
       <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
     </>
   ),
+  /** Mã QR (QR Quỹ). */
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4" />
+    </>
+  ),
+  /** Sao chép. */
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 012-2h8" />
+    </>
+  ),
+  /** Tải lên (chọn ảnh). */
+  upload: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
   calendar: (
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />

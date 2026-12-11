@@ -2,20 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_PINNED, FEATURES, MAX_PINNED, normalizePinned, parsePinned, pinnedFeatures, togglePinned } from './featureList'
 
 describe('ghim lối tắt Tổng quan', () => {
-  it('mặc định ghim Danh bạ và Giao dịch khác', () => {
-    expect(DEFAULT_PINNED).toEqual(['roster', 'otherTransactions'])
-    expect(parsePinned(null)).toEqual(['roster', 'otherTransactions'])
+  const defaults = ['fundQr', 'roster', 'otherTransactions']
+
+  it('mặc định ghim Danh bạ, Giao dịch khác và QR Quỹ', () => {
+    expect(DEFAULT_PINNED).toEqual(['roster', 'otherTransactions', 'fundQr'])
+    expect(parsePinned(null)).toEqual(defaults)
   })
 
   it('dữ liệu đã lưu hỏng hoặc không phải mảng thì dùng mặc định', () => {
-    expect(parsePinned('{not json')).toEqual(['roster', 'otherTransactions'])
-    expect(parsePinned('"roster"')).toEqual(['roster', 'otherTransactions'])
-    expect(parsePinned('null')).toEqual(['roster', 'otherTransactions'])
+    expect(parsePinned('{not json')).toEqual(defaults)
+    expect(parsePinned('"roster"')).toEqual(defaults)
+    expect(parsePinned('null')).toEqual(defaults)
   })
 
   it('giữ lựa chọn đã lưu, kể cả khi bỏ ghim hết', () => {
     expect(parsePinned('["debts"]')).toEqual(['debts'])
     expect(parsePinned('[]')).toEqual([])
+    // Lựa chọn lưu trước khi có QR Quỹ vẫn đọc được như cũ, không tự thêm QR Quỹ.
+    expect(parsePinned('["roster","otherTransactions"]')).toEqual(['roster', 'otherTransactions'])
   })
 
   it('bỏ id không có, bỏ trùng, xếp theo thứ tự danh sách, tối đa 4 mục', () => {
@@ -35,6 +39,6 @@ describe('ghim lối tắt Tổng quan', () => {
   })
 
   it('lối tắt theo thứ tự danh sách', () => {
-    expect(pinnedFeatures(['otherTransactions', 'groupSettings']).map((f) => f.short)).toEqual(['Sửa Nhóm', 'Giao dịch'])
+    expect(pinnedFeatures(['otherTransactions', 'fundQr', 'groupSettings']).map((f) => f.short)).toEqual(['Sửa Nhóm', 'QR Quỹ', 'Giao dịch'])
   })
 })
