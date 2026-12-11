@@ -1113,6 +1113,17 @@ dialog.sheet:focus {
   border-width: 3px;
 }
 
+/* Phần tử canh cuối danh sách hiện dần (`MoreLoader`). */
+.more-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  color: var(--mute);
+  font-size: 13px;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

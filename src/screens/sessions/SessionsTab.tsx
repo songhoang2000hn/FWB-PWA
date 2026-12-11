@@ -2,7 +2,21 @@ import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { Session, SessionResult, YearMonth } from '../../domain'
-import { Button, Dock, Initials, MonthField, Tag, TopBar, formatDayMonth, formatNumber, formatVnd, formatWeekday, Empty } from '../../ui'
+import {
+  Button,
+  Dock,
+  Initials,
+  MonthField,
+  MoreLoader,
+  Tag,
+  TopBar,
+  formatDayMonth,
+  formatNumber,
+  formatVnd,
+  formatWeekday,
+  Empty,
+  useIncrementalList,
+} from '../../ui'
 import { unpaidLines } from './sessionText'
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -17,6 +31,7 @@ export function SessionsTab() {
   const sessions = data.sessions
     .filter((s) => s.date.startsWith(month))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
+  const list = useIncrementalList(sessions, month)
 
   return (
     <>
@@ -24,7 +39,7 @@ export function SessionsTab() {
       <div className="pad">
         <MonthField label="Tháng" value={month} onChange={(m) => navigate(paths.sessions(group.id, m), { replace: true })} />
         <div role="list" aria-label="Buổi chơi trong tháng">
-          {sessions.map((session) => (
+          {list.shown.map((session) => (
             <SessionRow
               key={session.id}
               session={session}
@@ -33,6 +48,7 @@ export function SessionsTab() {
             />
           ))}
         </div>
+        {list.loader && <MoreLoader {...list.loader} />}
         {sessions.length === 0 && <Empty>Tháng này chưa có Buổi chơi nào.</Empty>}
       </div>
       <Dock aboveTabs>

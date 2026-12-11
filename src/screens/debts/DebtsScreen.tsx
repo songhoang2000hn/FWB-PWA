@@ -3,7 +3,19 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { DebtItem, IsoDate, PlayerDebt } from '../../domain'
-import { Button, DateField, Screen, Sheet, TopBar, formatVnd, useToast, Initials, Empty } from '../../ui'
+import {
+  Button,
+  DateField,
+  MoreLoader,
+  Screen,
+  Sheet,
+  TopBar,
+  formatVnd,
+  useToast,
+  Initials,
+  Empty,
+  useIncrementalList,
+} from '../../ui'
 import { playerName } from '../fund'
 import { debtItemText } from '../roster'
 import { useCollectDebts } from './debtWrites'
@@ -35,6 +47,7 @@ export function DebtsScreen() {
   const toast = useToast()
   const [collectingAllOf, setCollectingAllOf] = useState<string | null>(null)
   const debts = ledger.debts
+  const list = useIncrementalList(debts)
   const total = debts.reduce((sum, d) => sum + d.total, 0)
   const collectingDebt = collectingAllOf ? debts.find((d) => d.playerId === collectingAllOf) : undefined
 
@@ -60,7 +73,7 @@ export function DebtsScreen() {
           Tính đến hôm nay: Phí tháng đến hết tháng này, và các Buổi chơi đã Chốt cầu. Buổi chơi Chưa chốt cầu chưa sinh
           Công nợ.
         </p>
-        {debts.map((debt) => (
+        {list.shown.map((debt) => (
           <section key={debt.playerId} className="card" aria-label={`Công nợ của ${playerName(data, debt.playerId)}`}>
             <div className="list-row row-link" style={{ paddingTop: 0 }}>
               <Initials name={playerName(data, debt.playerId)} />
@@ -94,6 +107,7 @@ export function DebtsScreen() {
             </Button>
           </section>
         ))}
+        {list.loader && <MoreLoader {...list.loader} />}
         {debts.length === 0 && <Empty>Không ai nợ Quỹ.</Empty>}
       </div>
 

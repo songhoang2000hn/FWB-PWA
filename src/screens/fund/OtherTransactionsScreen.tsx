@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { Button, Dock, Screen, TopBar, formatDate, formatSignedVnd, Empty } from '../../ui'
+import { Button, Dock, MoreLoader, Screen, TopBar, formatDate, formatSignedVnd, Empty, useIncrementalList } from '../../ui'
 
 /** Danh sách Giao dịch khác, mới nhất trước (user stories 62–63); bấm vào để sửa hoặc xoá. */
 export function OtherTransactionsScreen() {
@@ -10,6 +10,7 @@ export function OtherTransactionsScreen() {
   const transactions = [...data.otherTransactions].sort((a, b) =>
     a.date !== b.date ? (a.date < b.date ? 1 : -1) : b.createdAt - a.createdAt,
   )
+  const list = useIncrementalList(transactions)
 
   return (
     <Screen withDock>
@@ -17,7 +18,7 @@ export function OtherTransactionsScreen() {
       <div className="pad">
         <p className="note">Khoản thu hoặc chi của Quỹ không thuộc Buổi chơi, Phí tháng hay Lần nhập cầu (mua lưới, tài trợ…).</p>
         <div role="list" aria-label="Giao dịch khác">
-          {transactions.map((t) => (
+          {list.shown.map((t) => (
             <div role="listitem" key={t.id} aria-label={t.description} className="list-row row-link">
               <button type="button" className="row-button" onClick={() => navigate(paths.otherTransaction(group.id, t.id))}>
                 <b>{t.description}</b>
@@ -31,6 +32,7 @@ export function OtherTransactionsScreen() {
             </div>
           ))}
         </div>
+        {list.loader && <MoreLoader {...list.loader} />}
         {transactions.length === 0 && <Empty>Chưa có Giao dịch khác nào.</Empty>}
       </div>
       <Dock>

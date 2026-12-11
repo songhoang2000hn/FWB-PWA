@@ -3,7 +3,22 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
-import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth, Initials, Empty } from '../../ui'
+import {
+  Button,
+  Dock,
+  Icon,
+  IconButton,
+  MoreLoader,
+  Screen,
+  SearchInput,
+  SectionTitle,
+  Tag,
+  TopBar,
+  formatMonth,
+  Initials,
+  Empty,
+  useIncrementalList,
+} from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
 import { membershipStatusText } from './rosterText'
@@ -28,6 +43,12 @@ export function RosterScreen() {
     .map((player) => ({ player, status: membershipStatus(data.memberships, player.id, month) }))
   const members = rows.filter((r) => r.status.kind === 'member')
   const others = rows.filter((r) => r.status.kind !== 'member')
+  // Hiện dần cả trang như một danh sách: hết Thành viên cố định mới tới Người chơi khác. Đổi ô tìm thì bắt
+  // đầu lại từ 20 dòng đầu.
+  const list = useIncrementalList([...members, ...others], q)
+  const shownMembers = list.shown.slice(0, members.length)
+  const shownOthers = list.shown.slice(members.length)
+  const membersCut = shownMembers.length < members.length
 
   const open = (player: Player) => navigate(paths.player(group.id, player.id))
 
@@ -43,18 +64,20 @@ export function RosterScreen() {
           Thành viên cố định · {formatMonth(month)} ({members.length})
         </SectionTitle>
         <div role="list" aria-label="Thành viên cố định">
-          {members.map(({ player, status }) => (
+          {shownMembers.map(({ player, status }) => (
             <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
+        {membersCut && list.loader && <MoreLoader {...list.loader} />}
         {members.length === 0 && <Empty>{q ? 'Không có ai tên như vậy.' : 'Tháng này chưa có Thành viên cố định.'}</Empty>}
 
         <SectionTitle>Người chơi khác ({others.length})</SectionTitle>
         <div role="list" aria-label="Người chơi khác">
-          {others.map(({ player, status }) => (
+          {shownOthers.map(({ player, status }) => (
             <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
+        {!membersCut && list.loader && <MoreLoader {...list.loader} />}
         {others.length === 0 && <Empty>{q ? 'Không có ai tên như vậy.' : 'Chưa có Khách nào trong Danh bạ.'}</Empty>}
       </div>
 
