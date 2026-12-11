@@ -20,13 +20,12 @@ import {
 } from '../ui'
 import { GroupList } from './GroupSwitcher'
 
-/** Các mục của Nhóm do issue sau làm (#9 Danh bạ, #13 Sổ, Công nợ, Giao dịch khác, Kiểm quỹ). */
+/** Các mục của Nhóm do issue sau làm (#13 Sổ, Công nợ, Giao dịch khác, Kiểm quỹ). */
 const UPCOMING: { title: string; subtitle: string; icon: IconName }[] = [
   { title: 'Sổ', subtitle: 'Toàn bộ khoản thu và chi của Quỹ', icon: 'list' },
   { title: 'Công nợ', subtitle: 'Ai còn nợ Quỹ, nợ khoản gì', icon: 'alert' },
   { title: 'Giao dịch khác', subtitle: 'Mua lưới, tài trợ…', icon: 'swap' },
   { title: 'Kiểm quỹ', subtitle: 'Đối chiếu tiền mặt thực tế', icon: 'cash' },
-  { title: 'Danh bạ', subtitle: 'Thành viên cố định và Khách', icon: 'users' },
 ]
 
 const THEME_OPTIONS: { value: ThemePreference; label: ReactNode }[] = [
@@ -82,6 +81,12 @@ export function MoreTab() {
           title="Sửa Nhóm và Mở sổ"
           subtitle="Tên Nhóm, ngày Mở sổ, Số dư mở sổ, cầu ban đầu"
           onClick={() => navigate(paths.groupSettings(group.id))}
+        />
+        <OptionRow
+          icon="users"
+          title="Danh bạ"
+          subtitle="Thành viên cố định và Khách"
+          onClick={() => navigate(paths.roster(group.id))}
         />
         {UPCOMING.map((item) => (
           <OptionRow key={item.title} icon={item.icon} title={item.title} subtitle={item.subtitle} disabled trailing={<Tag>Sắp có</Tag>} />

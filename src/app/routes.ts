@@ -23,6 +23,14 @@ export const paths = {
   groupSettings(groupId: string): string {
     return paths.group(groupId, 'settings')
   },
+  /** Danh bạ của Nhóm. */
+  roster(groupId: string): string {
+    return paths.group(groupId, 'roster')
+  },
+  /** Chi tiết một Người chơi trong Danh bạ. */
+  player(groupId: string, playerId: string): string {
+    return paths.group(groupId, 'roster', encodeURIComponent(playerId))
+  },
 } as const
 
 /** Mẫu route cho wouter. */

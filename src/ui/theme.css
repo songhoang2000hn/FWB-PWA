@@ -378,6 +378,10 @@ svg.icon {
   text-align: left;
 }
 
+.link-button.danger {
+  color: var(--danger);
+}
+
 .google-mark {
   width: 22px;
   height: 22px;
@@ -485,6 +489,54 @@ svg.icon {
   display: block;
   color: var(--mute);
   font-size: 13px;
+}
+
+/* Dòng Người chơi: phần chữ bấm được để mở chi tiết, nút thao tác bên phải. */
+.row-button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  font: inherit;
+}
+
+.row-button b {
+  font-weight: 600;
+}
+
+/* Ô tìm kiếm trong danh sách. */
+.search-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  color: var(--mute);
+}
+
+.search-input:focus-within {
+  outline: 2px solid var(--sky);
+}
+
+.search-input input {
+  flex: 1;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  min-height: 46px;
+  color: var(--ink);
+  width: 100%;
+}
+
+.search-input input:focus {
+  outline: none;
 }
 
 /* Dòng bấm được (mục chọn, mục menu). */
@@ -712,6 +764,21 @@ svg.icon {
 
 .stepper input:focus {
   outline: none;
+}
+
+.stepper button:disabled {
+  color: var(--line);
+}
+
+/* Chọn tháng: tên tháng ở giữa. */
+.stepper.month output {
+  flex: 1;
+  text-align: center;
+  font: 600 17px var(--font-text);
+}
+
+.stepper.month[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 
 .stepper:focus-within {

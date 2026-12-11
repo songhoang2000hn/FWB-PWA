@@ -100,3 +100,82 @@ export async function seedGroup(
   const { name: path } = (await response.json()) as { name: string }
   return path.split('/').pop()!
 }
+
+/** Đổi giá trị JS sang dạng giá trị của Firestore REST (số nguyên, chuỗi, null, mảng, map). */
+function toFirestoreValue(value: unknown): unknown {
+  if (value === null) return { nullValue: null }
+  if (typeof value === 'string') return { stringValue: value }
+  if (typeof value === 'boolean') return { booleanValue: value }
+  if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value }
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toFirestoreValue) } }
+  if (typeof value === 'object') return { mapValue: { fields: toFirestoreFields(value as Record<string, unknown>) } }
+  throw new Error(`Không đổi được giá trị ${String(value)} sang Firestore.`)
+}
+
+function toFirestoreFields(record: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).filter(([, v]) => v !== undefined).map(([k, v]) => [k, toFirestoreValue(v)]))
+}
+
+/**
+ * Ghi thẳng một bản ghi gốc vào subcollection `collection` của Nhóm (players, memberships, sessions...),
+ * kèm `createdAt`; `id` cho trước thì dùng làm id tài liệu. Trả về id tài liệu.
+ */
+export async function seedRecord(
+  groupId: string,
+  collection: string,
+  fields: Record<string, unknown>,
+  id?: string,
+): Promise<string> {
+  const base = `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/groups/${groupId}/${collection}`
+  const response = await call(id ? `${base}?documentId=${encodeURIComponent(id)}` : base, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...OWNER },
+    body: JSON.stringify({
+      fields: { ...toFirestoreFields(fields), createdAt: { timestampValue: new Date().toISOString() } },
+    }),
+  })
+  const { name: path } = (await response.json()) as { name: string }
+  return path.split('/').pop()!
+}
+
+/** Thêm Người chơi vào Danh bạ; trả về id. */
+export function seedPlayer(groupId: string, name: string, note?: string): Promise<string> {
+  return seedRecord(groupId, 'players', { name, note })
+}
+
+/** Thêm Kỳ thành viên (`endMonth` null là còn mở); trả về id. */
+export function seedMembership(groupId: string, playerId: string, startMonth: string, endMonth: string | null = null): Promise<string> {
+  return seedRecord(groupId, 'memberships', { playerId, startMonth, endMonth })
+}
+
+/** Phí tháng của một tháng: mức (null là theo tháng trước) và ai đã đóng ngày nào. */
+export function seedMonthlyFee(groupId: string, month: string, amount: number | null, paidOn: Record<string, string> = {}): Promise<string> {
+  return seedRecord(groupId, 'monthlyFees', { month, amount, paidOn }, month)
+}
+
+/** Người tham gia khi seed Buổi chơi. */
+export interface SeedParticipant {
+  playerId: string
+  status?: 'present' | 'absentCounted' | 'absentNotCounted'
+  paid?: boolean
+  personalCosts?: { id: string; description: string; amount: number }[]
+}
+
+/** Thêm Buổi chơi; `shuttlesUsed` bỏ trống là Chưa chốt cầu. Trả về id. */
+export function seedSession(
+  groupId: string,
+  input: { date: string; courtFee: number; shuttlesUsed?: number | null; participants: SeedParticipant[] },
+): Promise<string> {
+  return seedRecord(groupId, 'sessions', {
+    date: input.date,
+    courtFee: input.courtFee,
+    shuttlesUsed: input.shuttlesUsed ?? null,
+    sharedCosts: [],
+    participants: input.participants.map((p) => ({
+      playerId: p.playerId,
+      status: p.status ?? 'present',
+      personalCosts: p.personalCosts ?? [],
+      paid: p.paid ?? false,
+    })),
+  })
+}

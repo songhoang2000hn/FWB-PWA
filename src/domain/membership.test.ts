@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultParticipants, isMember, overlappingMemberships } from './index'
+import { defaultParticipants, isMember, membershipProblem, membershipStatus, nextMonth, overlappingMemberships, previousMonth } from './index'
 import { aGroup } from './testing/groupBuilder'
 
 describe('Tư cách theo tháng', () => {
@@ -88,5 +88,91 @@ describe('Người tham gia mặc định khi tạo Buổi chơi', () => {
 
   it('không có Thành viên cố định nào thì danh sách rỗng', () => {
     expect(defaultParticipants(group, '2025-12-31')).toEqual([])
+  })
+})
+
+describe('Tư cách của Người chơi trong Danh bạ theo một tháng', () => {
+  const { memberships } = aGroup()
+    .player('An')
+    .membership('An', '2026-01', null, { id: 'an-1' })
+    .player('Bình')
+    .membership('Bình', '2026-01', '2026-02', { id: 'binh-1' })
+    .membership('Bình', '2026-03', '2026-06', { id: 'binh-2' })
+    .membership('Bình', '2026-09', null, { id: 'binh-3' })
+    .player('Khách')
+    .build()
+
+  const status = (playerId: string, month: string) => {
+    const s = membershipStatus(memberships, playerId, month)
+    return 'membership' in s ? { kind: s.kind, id: s.membership.id } : { kind: s.kind }
+  }
+
+  it('đang trong Kỳ thành viên là Thành viên cố định của tháng đó (kể cả đã hẹn Rời nhóm)', () => {
+    expect(status('An', '2026-04')).toEqual({ kind: 'member', id: 'an-1' })
+    expect(status('Bình', '2026-06')).toEqual({ kind: 'member', id: 'binh-2' })
+  })
+
+  it('chưa đến Kỳ thành viên sắp tới: sắp vào, theo Kỳ thành viên gần nhất', () => {
+    expect(status('Bình', '2026-07')).toEqual({ kind: 'upcoming', id: 'binh-3' })
+    expect(status('An', '2025-12')).toEqual({ kind: 'upcoming', id: 'an-1' })
+  })
+
+  it('đã Rời nhóm và chưa có Kỳ thành viên mới: theo Kỳ thành viên kết thúc gần nhất', () => {
+    const { memberships: left } = aGroup()
+      .player('Cường')
+      .membership('Cường', '2026-01', '2026-02', { id: 'c-1' })
+      .membership('Cường', '2026-04', '2026-05', { id: 'c-2' })
+      .build()
+    const s = membershipStatus(left, 'Cường', '2026-08')
+    expect(s.kind).toBe('left')
+    expect('membership' in s && s.membership.id).toBe('c-2')
+  })
+
+  it('chưa từng có Kỳ thành viên là Khách', () => {
+    expect(status('Khách', '2026-04')).toEqual({ kind: 'guest' })
+  })
+})
+
+describe('Kiểm tra Kỳ thành viên trước khi lưu', () => {
+  const { memberships } = aGroup()
+    .player('An')
+    .membership('An', '2026-01', '2026-04', { id: 'an-1' })
+    .membership('An', '2026-08', null, { id: 'an-2' })
+    .build()
+
+  it('hợp lệ thì không có vấn đề', () => {
+    expect(membershipProblem(memberships, { playerId: 'An', startMonth: '2026-05', endMonth: '2026-07' })).toBeNull()
+  })
+
+  it('tháng kết thúc trước tháng bắt đầu', () => {
+    expect(membershipProblem(memberships, { playerId: 'An', startMonth: '2026-06', endMonth: '2026-05' })).toEqual({
+      kind: 'endBeforeStart',
+    })
+  })
+
+  it('chồng lấn Kỳ thành viên khác của cùng Người chơi', () => {
+    expect(membershipProblem(memberships, { playerId: 'An', startMonth: '2026-05', endMonth: null })).toEqual({
+      kind: 'overlap',
+      memberships: [memberships[1]],
+    })
+  })
+
+  it('Huỷ Rời nhóm (bỏ tháng kết thúc) chồng lấn Kỳ thành viên về sau', () => {
+    expect(membershipProblem(memberships, { id: 'an-1', playerId: 'An', startMonth: '2026-01', endMonth: null })).toEqual({
+      kind: 'overlap',
+      memberships: [memberships[1]],
+    })
+  })
+})
+
+describe('Tháng liền trước và liền sau', () => {
+  it('qua năm mới', () => {
+    expect(nextMonth('2026-12')).toBe('2027-01')
+    expect(previousMonth('2027-01')).toBe('2026-12')
+  })
+
+  it('trong năm', () => {
+    expect(nextMonth('2026-03')).toBe('2026-04')
+    expect(previousMonth('2026-10')).toBe('2026-09')
   })
 })

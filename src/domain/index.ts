@@ -3,12 +3,30 @@
 // Lint chặn import sai chỗ — xem .oxlintrc.json.
 // Điểm vào công khai duy nhất của module: lớp dữ liệu và UI chỉ import từ đây.
 export { deriveLedger } from './deriveLedger'
-export { todayInVietnam } from './dates'
+export { nextMonth, previousMonth, todayInVietnam } from './dates'
 export { cashCountAdjustment } from './fund'
 export { SHUTTLES_PER_TUBE } from './shuttleStock'
-export { defaultParticipants, isMember, membersInMonth, overlappingMemberships, type MembershipCandidate } from './membership'
+export {
+  defaultParticipants,
+  isMember,
+  membershipProblem,
+  membershipStatus,
+  membersInMonth,
+  overlappingMemberships,
+  type MembershipCandidate,
+  type MembershipProblem,
+  type MembershipStatus,
+} from './membership'
 export { effectiveMonthlyFee } from './monthlyFees'
 export { defaultCourtFee } from './sessions'
 export { shareMessage } from './shareMessage'
+export {
+  isPlayerReferenced,
+  playerHistory,
+  playerNameTaken,
+  type PaidMonthlyFee,
+  type PlayerHistory,
+  type PlayerSessionLine,
+} from './roster'
 export type * from './types'
 export type * from './ledger'

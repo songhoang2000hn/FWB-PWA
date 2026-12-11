@@ -24,3 +24,9 @@ export function monthsBetween(from: YearMonth, to: YearMonth): YearMonth[] {
   for (let m = from; m <= to; m = nextMonth(m)) months.push(m)
   return months
 }
+
+/** Tháng ngay trước `month` (`YYYY-MM`). */
+export function previousMonth(month: YearMonth): YearMonth {
+  const [year, m] = month.split('-').map(Number) as [number, number]
+  return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, '0')}`
+}
