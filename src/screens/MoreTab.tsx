@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { useCurrentUser } from '../app/authContext'
 import { useCurrentGroup } from '../app/groupLedger'
+import { useGroups } from '../app/groupsContext'
 import { paths } from '../app/routes'
 import { dataLayer } from '../data'
 import {
   ConfirmSheet,
   Icon,
-  LinkButton,
   OptionRow,
   SectionTitle,
   Segmented,
@@ -16,7 +16,7 @@ import {
   useToast,
   type ThemePreference,
 } from '../ui'
-import { GroupList } from './GroupSwitcher'
+import { splitGroups } from './groups'
 
 const THEME_OPTIONS: { value: ThemePreference; label: ReactNode }[] = [
   { value: 'light', label: <><Icon name="sun" />Sáng</> },
@@ -24,10 +24,12 @@ const THEME_OPTIONS: { value: ThemePreference; label: ReactNode }[] = [
   { value: 'system', label: <><Icon name="auto" />Hệ thống</> },
 ]
 
-/** Tab Thêm: tài khoản, chuyển Nhóm, mở trang Tính năng của Nhóm, giao diện, đăng xuất. */
+/** Tab Thêm: tài khoản, mở màn Các Nhóm, mở trang Tính năng của Nhóm, giao diện, đăng xuất. */
 export function MoreTab() {
   const user = useCurrentUser()
   const { group } = useCurrentGroup()
+  const groups = useGroups()
+  const groupCount = groups.status === 'ready' ? splitGroups(groups.groups).active.length : null
   const [, navigate] = useLocation()
   const toast = useToast()
   const [theme, setTheme] = useThemePreference()
@@ -62,8 +64,12 @@ export function MoreTab() {
         </div>
 
         <SectionTitle>Nhóm</SectionTitle>
-        <GroupList currentGroupId={group.id} />
-        <LinkButton onClick={() => navigate(paths.newGroup)}>+ Tạo Nhóm mới</LinkButton>
+        <OptionRow
+          icon="users"
+          title="Các Nhóm"
+          subtitle={groupCount === null ? `Đang xem ${group.name}` : `${groupCount} Nhóm · đang xem ${group.name}`}
+          onClick={() => navigate(paths.groups(group.id))}
+        />
         <OptionRow
           icon="grid"
           title="Tính năng của Nhóm"

@@ -2324,3 +2324,20 @@ dialog.sheet.closing::backdrop {
     animation: splash-breathe 1.6s ease-in-out infinite !important;
   }
 }
+
+/* ---------- Màn Các Nhóm, sheet Chọn Nhóm ---------- */
+.group-filter {
+  margin-top: 10px;
+}
+
+.group-list {
+  margin-top: 6px;
+}
+
+/* Icon cuốn sổ nhỏ trước "Mở sổ dd/mm/yyyy". */
+.group-opening svg.icon {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  margin-right: 3px;
+}
