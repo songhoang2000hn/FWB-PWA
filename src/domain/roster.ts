@@ -2,7 +2,8 @@
 
 import type { LedgerState, PlayerDebt, ShareLine } from './ledger'
 import { effectiveMonthlyFee } from './monthlyFees'
-import type { GroupData, IsoDate, Membership, Player, Vnd, YearMonth } from './types'
+import { compareSessions } from './playTime'
+import type { GroupData, IsoDate, Membership, Player, PlayTime, Vnd, YearMonth } from './types'
 
 /**
  * Người chơi đã có trong một bản ghi gốc nào chưa: Kỳ thành viên, Người tham gia của Buổi chơi,
@@ -46,6 +47,7 @@ export interface PlayerHistory {
 export interface PlayerSessionLine {
   sessionId: string
   date: IsoDate
+  playTime: PlayTime
   unsettled: boolean
   /** Phần chia, tư cách và trạng thái của người này ở Buổi chơi đó. */
   share: ShareLine
@@ -69,9 +71,9 @@ export function playerHistory(group: GroupData, ledger: LedgerState, playerId: s
   const sessions: PlayerSessionLine[] = []
   for (const result of Object.values(ledger.sessions)) {
     const share = result.shares.find((line) => line.playerId === playerId)
-    if (share) sessions.push({ sessionId: result.sessionId, date: result.date, unsettled: result.unsettled, share })
+    if (share) sessions.push({ sessionId: result.sessionId, date: result.date, playTime: result.playTime, unsettled: result.unsettled, share })
   }
-  sessions.sort((a, b) => newestFirst(a.date, b.date))
+  sessions.sort((a, b) => compareSessions(b, a))
 
   const monthlyFeesPaid: PaidMonthlyFee[] = group.monthlyFees
     .filter((f) => Object.hasOwn(f.paidOn, playerId))

@@ -192,3 +192,65 @@ test('Buổi chơi: cảnh báo, sửa, xoá, mở từ chi tiết Người chơ
   await page.getByRole('list', { name: 'Buổi chơi đã tham gia' }).getByRole('button').click()
   await expect(page.getByTestId('session-share')).toHaveText('150.000đ')
 })
+
+test('Buổi chơi: chọn Giờ chơi bằng sheet, báo lỗi khi giờ kết thúc không sau giờ bắt đầu', async ({ page }) => {
+  const { user, groupId } = await seedUserWithGroup()
+  const today = todayInVietnam()
+  // Buổi chơi trước: Giờ chơi 19:00–21:00 là mặc định cho Buổi chơi mới.
+  await seedSession(groupId, { date: '2026-01-06', playTime: { start: '19:00', end: '21:00' }, courtFee: 240_000, participants: [] })
+  // Buổi chơi cùng ngày hôm nay, tạo trước nhưng bắt đầu muộn hơn.
+  await seedSession(groupId, { date: today, playTime: { start: '20:00', end: '22:00' }, courtFee: 100_000, participants: [] })
+
+  await page.goto('/')
+  await signIn(page, user)
+  await openTab(page, 'Buổi chơi')
+  await page.getByRole('button', { name: 'Thêm Buổi chơi' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Thêm Buổi chơi' })).toBeVisible()
+  // Đổi sang hôm nay thì mặc định theo Buổi chơi gần nhất trước hôm nay (06/01): 19:00–21:00.
+  await expect(page.getByRole('button', { name: 'Giờ bắt đầu: 19:00' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Giờ kết thúc: 21:00' })).toBeVisible()
+
+  // Giờ kết thúc 18:45, trước giờ bắt đầu: báo lỗi ngay dưới ô, không lưu được.
+  await page.getByRole('button', { name: 'Giờ kết thúc: 21:00' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Giờ kết thúc' })
+  await sheet.getByRole('group', { name: 'Giờ' }).getByRole('button', { name: '18', exact: true }).click()
+  await sheet.getByRole('group', { name: 'Phút' }).getByRole('button', { name: ':45' }).click()
+  await expect(sheet.getByRole('button', { name: '18', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await sheet.getByRole('button', { name: 'Xong · 18:45' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeVisible()
+  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Thêm Buổi chơi' })).toBeVisible()
+
+  // Bằng giờ bắt đầu cũng là lỗi.
+  await page.getByRole('button', { name: 'Giờ kết thúc: 18:45' }).click()
+  await sheet.getByRole('button', { name: '19', exact: true }).click()
+  await sheet.getByRole('button', { name: ':00' }).click()
+  await sheet.getByRole('button', { name: 'Xong · 19:00' }).click()
+  await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeVisible()
+
+  // Sửa lại 21:15 thì hết lỗi, lưu được.
+  await page.getByRole('button', { name: 'Giờ kết thúc: 19:00' }).click()
+  await sheet.getByRole('button', { name: '21', exact: true }).click()
+  await sheet.getByRole('button', { name: ':15' }).click()
+  await sheet.getByRole('button', { name: 'Xong · 21:15' }).click()
+  await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeHidden()
+  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+
+  // Chi tiết: Giờ chơi trên khung xanh.
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(dayMonthText(today)) })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Phần chia mỗi người' })).toContainText('19:00–21:15')
+
+  // Danh sách: cùng ngày xếp theo giờ bắt đầu (mới nhất trước), không theo thời điểm tạo.
+  await page.getByRole('button', { name: 'Quay lại' }).click()
+  const rows = page.getByRole('list', { name: 'Buổi chơi trong tháng' }).getByRole('listitem')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0)).toContainText(`${dayMonthText(today)} · 20:00–22:00`)
+  await expect(rows.nth(1)).toContainText(`${dayMonthText(today)} · 19:00–21:15`)
+
+  // Sửa Buổi chơi giữ Giờ chơi đã lưu.
+  await rows.nth(1).getByRole('button').click()
+  await page.getByRole('button', { name: 'Sửa Buổi chơi' }).click()
+  await expect(page.getByRole('button', { name: 'Giờ bắt đầu: 19:00' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Giờ kết thúc: 21:15' })).toBeVisible()
+})

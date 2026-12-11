@@ -1,7 +1,7 @@
 import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import type { Session, SessionResult, YearMonth } from '../../domain'
+import { compareSessions, type Session, type SessionResult, type YearMonth } from '../../domain'
 import {
   Button,
   Dock,
@@ -17,11 +17,11 @@ import {
   Empty,
   useIncrementalList,
 } from '../../ui'
-import { unpaidLines } from './sessionText'
+import { playTimeText, unpaidLines } from './sessionText'
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
-/** Tab Buổi chơi: danh sách theo tháng, mới nhất trước, nhãn Chưa chốt cầu (user story 54). */
+/** Tab Buổi chơi: danh sách theo tháng, mới nhất trước (cùng ngày theo giờ bắt đầu), nhãn Chưa chốt cầu (user story 54). */
 export function SessionsTab() {
   const { group, data, ledger, today } = useCurrentGroup()
   const [, navigate] = useLocation()
@@ -30,7 +30,7 @@ export function SessionsTab() {
 
   const sessions = data.sessions
     .filter((s) => s.date.startsWith(month))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt)
+    .sort((a, b) => compareSessions(b, a))
   const list = useIncrementalList(sessions, month)
 
   return (
@@ -69,7 +69,9 @@ function SessionRow({ session, result, onOpen }: { session: Session; result: Ses
     <div role="listitem" className="list-row row-link">
       <Initials text={weekday} tone={weekend ? 'weekend' : 'weekday'} shape="square" />
       <button type="button" className="row-button" onClick={onOpen}>
-        <b>{formatDayMonth(session.date)}</b>
+        <b>
+          {formatDayMonth(session.date)} · {playTimeText(session.playTime)}
+        </b>
         <small>
           {result.shares.length} người ·{' '}
           {result.unsettled ? 'chưa nhập số cầu' : `${formatNumber(result.shuttlesUsed ?? 0)} quả`}

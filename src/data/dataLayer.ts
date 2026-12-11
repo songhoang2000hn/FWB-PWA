@@ -34,6 +34,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore'
+import { DEFAULT_PLAY_TIME } from '../domain'
 import type {
   Adjustment,
   CreatedAt,
@@ -258,7 +259,7 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
           onSnapshot(
             recordsRef(groupId, name),
             (snap) => {
-              records[name] = snap.docs.map(name === 'monthlyFees' ? toMonthlyFee : toRecord)
+              records[name] = snap.docs.map(RECORD_MAPPERS[name] ?? toRecord)
               emit()
             },
             fail,
@@ -318,6 +319,21 @@ function toGroup(snap: DocumentSnapshot): Group {
 function toRecord(snap: DocumentSnapshot): SourceRecord {
   const data = snap.data()!
   return { ...data, id: snap.id, createdAt: toMillis(data.createdAt) }
+}
+
+/**
+ * Buổi chơi tạo trước khi có Giờ chơi thì chưa có trường `playTime`: đọc ra là 18:30–20:30. Giờ đó
+ * chỉ được ghi thật xuống Firestore khi Buổi chơi được lưu lại (form gửi đủ mọi trường).
+ */
+function toSession(snap: DocumentSnapshot): Session {
+  const record = toRecord(snap) as Session
+  return { ...record, playTime: record.playTime ?? DEFAULT_PLAY_TIME }
+}
+
+/** Cách đọc riêng của một số subcollection; còn lại dùng `toRecord`. */
+const RECORD_MAPPERS: Partial<Record<RecordCollection, (snap: DocumentSnapshot) => SourceRecord>> = {
+  monthlyFees: toMonthlyFee,
+  sessions: toSession,
 }
 
 function toMonthlyFee(snap: DocumentSnapshot): MonthlyFee {

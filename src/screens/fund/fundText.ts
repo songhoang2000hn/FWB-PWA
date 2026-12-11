@@ -1,6 +1,6 @@
 // Chữ hiển thị và đường dẫn dùng chung cho Sổ, Giao dịch khác, Kiểm quỹ và Tổng quan (theo GLOSSARY).
 import { paths } from '../../app/routes'
-import type { FundWarning, GroupData, LedgerEntry, Vnd, YearMonth } from '../../domain'
+import type { FundWarning, GroupData, LedgerEntry, PlayTime, Vnd, YearMonth } from '../../domain'
 import { formatMonth, formatVnd } from '../../ui'
 import { sessionTitle } from '../sessions'
 import { purchaseQuantityText } from '../shuttleStock'
@@ -15,6 +15,11 @@ export function playerName(data: GroupData, playerId: string): string {
   return data.players.find((p) => p.id === playerId)?.name ?? 'Người chơi đã xoá'
 }
 
+/** Giờ chơi của Buổi chơi sinh ra dòng sổ (`undefined` nếu Buổi chơi không còn). */
+function playTimeOf(data: GroupData, sessionId: string): PlayTime | undefined {
+  return data.sessions.find((s) => s.id === sessionId)?.playTime
+}
+
 /** Tên một dòng sổ (loại và mô tả). */
 export function ledgerEntryTitle(entry: LedgerEntry, data: GroupData): string {
   switch (entry.kind) {
@@ -25,7 +30,7 @@ export function ledgerEntryTitle(entry: LedgerEntry, data: GroupData): string {
     case 'personalCostReimbursement':
       return `Hoàn lại Chi phí riêng · ${playerName(data, entry.playerId)}`
     case 'sessionExpense':
-      return `Buổi chơi ${sessionTitle(entry.date)}`
+      return `Buổi chơi ${sessionTitle(entry.date, playTimeOf(data, entry.sourceId))}`
     case 'shuttlePurchase': {
       const purchase = data.shuttlePurchases.find((p) => p.id === entry.sourceId)
       return purchase ? `Nhập cầu · ${purchaseQuantityText(purchase)}` : 'Nhập cầu'
@@ -42,7 +47,7 @@ export function ledgerEntryDetail(entry: LedgerEntry, data: GroupData): string {
   switch (entry.kind) {
     case 'guestShare':
     case 'personalCostReimbursement':
-      return `Buổi chơi ${sessionTitle(entry.date)}`
+      return `Buổi chơi ${sessionTitle(entry.date, playTimeOf(data, entry.sourceId))}`
     case 'sessionExpense': {
       const parts = [`Tiền sân ${formatVnd(entry.courtFee)}`]
       if (entry.sharedCost > 0) parts.push(`Chi phí chung ${formatVnd(entry.sharedCost)}`)

@@ -75,7 +75,7 @@ export function OverviewTab() {
             {overdue.map((session) => (
               <div role="listitem" key={session.sessionId} className="list-row row-link">
                 <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, session.sessionId))}>
-                  <b>Buổi chơi {sessionTitle(session.date)}</b>
+                  <b>Buổi chơi {sessionTitle(session.date, session.playTime)}</b>
                   <small>Chưa chốt cầu</small>
                 </button>
                 <Icon name="chevron" />

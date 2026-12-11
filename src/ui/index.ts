@@ -35,6 +35,7 @@ export {
   type NumberStepperFieldProps,
   type TextFieldProps,
 } from './fields'
+export { PlayTimeField, type PlayTimeFieldProps } from './PlayTimeField'
 export { ConfirmDelete, ConfirmSheet, Sheet, type ConfirmDeleteProps, type ConfirmSheetProps, type SheetProps } from './Sheet'
 export { ToastProvider } from './ToastProvider'
 export { useToast, type ShowToast } from './toastContext'

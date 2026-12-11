@@ -161,11 +161,15 @@ export interface SeedParticipant {
   personalCosts?: { id: string; description: string; amount: number }[]
 }
 
-/** Thêm Buổi chơi; `shuttlesUsed` bỏ trống là Chưa chốt cầu. Trả về id. */
+/**
+ * Thêm Buổi chơi; `shuttlesUsed` bỏ trống là Chưa chốt cầu. `playTime` bỏ trống thì tài liệu không
+ * có Giờ chơi, như Buổi chơi tạo trước khi có Giờ chơi (đọc ra là 18:30–20:30). Trả về id.
+ */
 export function seedSession(
   groupId: string,
   input: {
     date: string
+    playTime?: { start: string; end: string }
     courtFee: number
     shuttlesUsed?: number | null
     sharedCosts?: { id: string; description: string; amount: number }[]
@@ -174,6 +178,7 @@ export function seedSession(
 ): Promise<string> {
   return seedRecord(groupId, 'sessions', {
     date: input.date,
+    playTime: input.playTime,
     courtFee: input.courtFee,
     shuttlesUsed: input.shuttlesUsed ?? null,
     sharedCosts: input.sharedCosts ?? [],

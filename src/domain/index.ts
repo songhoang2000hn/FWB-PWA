@@ -19,6 +19,16 @@ export {
 } from './membership'
 export { effectiveMonthlyFee } from './monthlyFees'
 export { defaultCourtFee, unsettledPastSessions } from './sessions'
+export {
+  DEFAULT_PLAY_TIME,
+  PLAY_TIME_MINUTES,
+  clockTime,
+  compareSessions,
+  defaultPlayTime,
+  isClockTime,
+  playTimeProblem,
+  type PlayTimeProblem,
+} from './playTime'
 export { shareMessage } from './shareMessage'
 export {
   isPlayerReferenced,

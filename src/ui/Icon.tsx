@@ -94,6 +94,13 @@ const PATHS = {
   inbox: <path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" />,
   /** Sổ (Mở sổ). */
   book: <path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5zM5 19.5A1.5 1.5 0 006.5 21H19v-3" />,
+  /** Đồng hồ (Giờ chơi). */
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />

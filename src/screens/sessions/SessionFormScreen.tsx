@@ -5,10 +5,13 @@ import { paths } from '../../app/routes'
 import {
   defaultCourtFee,
   defaultParticipants,
+  defaultPlayTime,
   isMember,
+  playTimeProblem,
   type GroupData,
   type IsoDate,
   type ParticipantStatus,
+  type PlayTime,
   type Session,
   type ShareLine,
   type Vnd,
@@ -24,6 +27,7 @@ import {
   MoneyField,
   MoneyInput,
   NumberStepperField,
+  PlayTimeField,
   Screen,
   SectionTitle,
   Segmented,
@@ -60,6 +64,7 @@ interface ParticipantDraft {
 
 interface SessionDraft {
   date: IsoDate
+  playTime: PlayTime
   courtFee: Vnd | null
   /** Có nhập số quả cầu đã dùng ngay (Chốt cầu) hay để sau (Chưa chốt cầu). */
   recordShuttles: boolean
@@ -77,6 +82,7 @@ function newCostId(): string {
 function newDraft(data: GroupData, date: IsoDate): SessionDraft {
   return {
     date,
+    playTime: defaultPlayTime(data.sessions, date),
     courtFee: defaultCourtFee(data.sessions, date),
     recordShuttles: false,
     shuttlesUsed: 0,
@@ -88,11 +94,23 @@ function newDraft(data: GroupData, date: IsoDate): SessionDraft {
 function draftOf(session: Session): SessionDraft {
   return {
     date: session.date,
+    playTime: session.playTime,
     courtFee: session.courtFee,
     recordShuttles: session.shuttlesUsed !== null,
     shuttlesUsed: session.shuttlesUsed ?? 0,
     sharedCosts: session.sharedCosts.map((c) => ({ ...c })),
     participants: session.participants.map((p) => ({ ...p, personalCosts: p.personalCosts.map((c) => ({ ...c })) })),
+  }
+}
+
+function playTimeError(playTime: PlayTime): string | undefined {
+  switch (playTimeProblem(playTime)) {
+    case 'endNotAfterStart':
+      return 'Giờ kết thúc phải sau giờ bắt đầu.'
+    case 'invalidTime':
+      return 'Chọn giờ bắt đầu và giờ kết thúc (phút cách nhau 15).'
+    default:
+      return undefined
   }
 }
 
@@ -114,6 +132,7 @@ function cleanCosts(costs: CostDraft[]) {
 function toInput(draft: SessionDraft): SessionInput {
   return {
     date: draft.date,
+    playTime: draft.playTime,
     courtFee: draft.courtFee ?? 0,
     shuttlesUsed: draft.recordShuttles ? draft.shuttlesUsed : null,
     sharedCosts: cleanCosts(draft.sharedCosts),
@@ -146,8 +165,8 @@ function SessionForm({ session }: { session?: Session }) {
   const toast = useToast()
   const [initial] = useState(() => (session ? draftOf(session) : newDraft(data, today)))
   const [draft, setDraft] = useState(initial)
-  // Khi tạo mới: đổi ngày thì Tiền sân và Người tham gia mặc định theo ngày mới, nếu chưa tự sửa.
-  const [touched, setTouched] = useState({ courtFee: !!session, participants: !!session })
+  // Khi tạo mới: đổi ngày thì Giờ chơi, Tiền sân và Người tham gia mặc định theo ngày mới, nếu chưa tự sửa.
+  const [touched, setTouched] = useState({ playTime: !!session, courtFee: !!session, participants: !!session })
   const [addingParticipant, setAddingParticipant] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
@@ -168,6 +187,7 @@ function SessionForm({ session }: { session?: Session }) {
 
   const errors = {
     date: !draft.date ? 'Chọn ngày Buổi chơi.' : undefined,
+    playTime: playTimeError(draft.playTime),
     courtFee: draft.courtFee === null ? 'Nhập Tiền sân (0đ nếu không mất tiền sân).' : undefined,
     costs:
       draft.sharedCosts.some(isIncomplete) || draft.participants.some((p) => p.personalCosts.some(isIncomplete))
@@ -185,6 +205,7 @@ function SessionForm({ session }: { session?: Session }) {
     setDraft((d) => {
       const next = { ...d, date }
       if (session || !date) return next
+      if (!touched.playTime) next.playTime = defaultPlayTime(data.sessions, date)
       if (!touched.courtFee) next.courtFee = defaultCourtFee(data.sessions, date)
       if (!touched.participants) next.participants = defaultParticipants(data, date)
       return next
@@ -244,18 +265,27 @@ function SessionForm({ session }: { session?: Session }) {
         onBack={() => (dirty ? setConfirmingDiscard(true) : goBack(back))}
       />
       <form id="session-form" className="pad" onSubmit={submit} noValidate>
-        <div className="two-columns">
-          <DateField label="Ngày" value={draft.date} onChange={changeDate} error={showErrors ? errors.date : undefined} required />
-          <MoneyField
-            label="Tiền sân"
-            value={draft.courtFee}
-            onChange={(courtFee) => {
-              setTouched((t) => ({ ...t, courtFee: true }))
-              update({ courtFee })
-            }}
-            error={showErrors ? errors.courtFee : undefined}
-          />
-        </div>
+        <DateField label="Ngày" value={draft.date} onChange={changeDate} error={showErrors ? errors.date : undefined} required />
+        {/* Lỗi Giờ chơi hiện ngay khi chọn, không chờ bấm Lưu. */}
+        <PlayTimeField
+          label="Giờ chơi"
+          value={draft.playTime}
+          onChange={(playTime) => {
+            setTouched((t) => ({ ...t, playTime: true }))
+            update({ playTime })
+          }}
+          hint={session ? undefined : 'Mặc định theo Buổi chơi trước. Phút cách nhau 15.'}
+          error={errors.playTime}
+        />
+        <MoneyField
+          label="Tiền sân"
+          value={draft.courtFee}
+          onChange={(courtFee) => {
+            setTouched((t) => ({ ...t, courtFee: true }))
+            update({ courtFee })
+          }}
+          error={showErrors ? errors.courtFee : undefined}
+        />
 
         <div className="card">
           <div className="list-row" style={{ padding: 0, border: 0 }}>

@@ -99,7 +99,8 @@ test('Tổng quan: Số dư, Công nợ, thu chi tháng, Kho cầu, cảnh báo 
   await page.getByRole('button', { name: 'Tháng trước' }).click()
   await expect(ledger.getByRole('listitem')).toHaveCount(3)
   await expect(ledger.getByRole('listitem', { name: /^Phí tháng .* · An$/ })).toContainText('+200.000đ')
-  await ledger.getByRole('listitem', { name: new RegExp(`^Buổi chơi .*${dayMonthText(`${prev}-10`)}$`) }).getByRole('button').click()
+  // Buổi chơi seed không có Giờ chơi (như dữ liệu cũ) nên đọc ra là 18:30–20:30.
+  await ledger.getByRole('listitem', { name: new RegExp(`^Buổi chơi .*${dayMonthText(`${prev}-10`)} · 18:30–20:30$`) }).getByRole('button').click()
   await expect(page.getByRole('heading', { level: 1, name: new RegExp(`^Buổi chơi .*${dayMonthText(`${prev}-10`)}`) })).toBeVisible()
 
   // Dòng Giao dịch khác mở form sửa.

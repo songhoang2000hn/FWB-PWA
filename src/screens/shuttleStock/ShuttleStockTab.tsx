@@ -78,6 +78,7 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
   const { data } = useCurrentGroup()
   let title: string
   let detail: string
+  let date = sessionTitle(entry.date)
   if (entry.kind === 'purchase') {
     const purchase = data.shuttlePurchases.find((p) => p.id === entry.purchaseId)
     title = `Nhập ${purchase ? purchaseQuantityText(purchase) : `${formatNumber(entry.change)} quả`}`
@@ -85,6 +86,7 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
   } else if (entry.kind === 'session') {
     title = 'Buổi chơi'
     detail = 'Dùng cho Buổi chơi'
+    date = sessionTitle(entry.date, data.sessions.find((s) => s.id === entry.sessionId)?.playTime)
   } else {
     title = 'Mở sổ'
     detail = 'Tồn kho ban đầu'
@@ -99,7 +101,7 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
       </span>
       <button type="button" className="row-button" onClick={onOpen}>
         <b>{title}</b>
-        <span className="row-date">{sessionTitle(entry.date)}</span>
+        <span className="row-date">{date}</span>
         <small>{detail}</small>
         <small>
           Còn {formatNumber(entry.count)} quả · {averageCostLabel(entry.averageCost)}
