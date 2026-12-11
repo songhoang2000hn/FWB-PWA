@@ -6,8 +6,10 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 
 - **Nút quay lại về trang trước trong app**, không về một trang cố định (ADR 0008). `TopBar backTo` chỉ là trang dự phòng khi không có trang trước (mở thẳng bằng link, tải lại ở trang đầu). Lưu hoặc xoá trong form cũng quay về trang trước (`useGoBack`). Riêng tạo Buổi chơi mới thì thay form bằng chi tiết Buổi chơi vừa tạo.
 - **Lối tắt trên Tổng quan**: đầu mỗi khối có mũi tên sang màn đầy đủ: Công nợ → Công nợ, Tháng → Sổ của tháng đó, Kho cầu → tab Kho cầu, Thu chi gần đây → Sổ. Lối tắt là icon, không dùng link chữ.
+- **Về đầu trang khi chuyển trang** (`ScrollToTop` trong `src/ui/viewport.ts`): mỗi lần đường dẫn đổi (mở trang mới, đổi tab, kể cả bấm quay lại) thì cuộn về đầu trang; trình duyệt không tự khôi phục vị trí cuộn (`history.scrollRestoration = 'manual'`). Chỉ đổi tham số trên URL trong cùng trang (`?month=`) thì giữ nguyên vị trí cuộn.
 - **Header dính đổ bóng khi cuộn** (`installScrollShadow` ghi `data-scrolled` lên `<html>`), để header tách khỏi nội dung.
 - **Không cho phóng to** trên PWA: thẻ viewport `user-scalable=no`; với iOS (bỏ qua thẻ này) thì chặn thêm cử chỉ chụm ngón (`preventZoom`) và chạm hai lần (`touch-action: manipulation`). Ô nhập dùng chữ 16px để iOS không tự phóng to.
+- **Không cho bôi chọn chữ** trên toàn app (`user-select: none`, và `-webkit-touch-callout: none` để iOS không hiện menu khi chạm giữ), để app giống ứng dụng cài trên máy. Riêng `input` và `textarea` vẫn chọn và sửa chữ được.
 - **Dòng mở trang chi tiết bấm được cả dòng** (`.list-row.row-link`), kể cả phần số tiền, nhãn, avatar bên phải. Áp dụng cho mọi danh sách: Buổi chơi, Danh bạ, Phí tháng, Công nợ, Sổ, Kho cầu, Giao dịch khác, Kiểm quỹ, Tổng quan, chi tiết Người chơi. Nút và công tắc trong dòng (nút `…`, đã trả, Đã thu) vẫn bấm riêng. Danh bạ có thêm mũi tên ở mép phải.
 
 ## Người chơi và Buổi chơi
@@ -34,6 +36,7 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Chi tiết Buổi chơi**: Người tham gia (số người ở góc phải), Chi phí và Văn bản gửi nhóm chat là ba khối `Panel` tách biệt. Trong khối Chi phí, Tổng chi phí và Mẫu số chia nằm dưới đường kẻ đậm (`.panel-total`).
 - **Sổ**: tóm tắt tháng (Đầu tháng, Thu, Chi, Số dư) và danh sách Thu chi (số dòng ở góc phải) là hai khối `Panel`; dòng Số dư nằm dưới đường kẻ đậm. Mỗi dòng sổ (cả ở Thu chi gần đây trên Tổng quan) có icon theo loại: Phí tháng, Khách góp, Hoàn chi phí cá nhân, Buổi chơi, Nhập cầu, Giao dịch khác, Điều chỉnh; ô icon xanh lá với khoản thu, xanh dương với khoản chi.
 - **Thanh trạng thái của PWA** (`meta theme-color`): xanh thương hiệu `#002D5C` ở chế độ sáng, trùng màu nền `#0b1726` ở chế độ tối. Màu theo lựa chọn Giao diện (sáng, tối, theo hệ thống), xem `src/ui/theme.ts`. Màn chờ khi mở PWA (`background_color` của manifest) dùng nền tối `#0b1726`, vì manifest chỉ nhận một màu, không theo sáng/tối. `index.html` đặt sẵn nền theo `prefers-color-scheme` để không chớp trắng trước khi CSS tải xong.
+- **Màn chờ** (`SplashScreen`, khi đang đọc phiên đăng nhập hoặc tải danh sách Nhóm): logo 108px như màn Đăng nhập, dưới là chữ "Friends with Badminton". Logo nảy lên xuống như quả cầu được tâng, bóng mờ bên dưới co lại khi logo lên cao (kiểu A trong prototype nhánh `prototype/qr-time-groups`); khi bật Giảm chuyển động thì logo chỉ nhấp nháy nhẹ. Spinner lớn "Đang tải sổ của Nhóm" trong `GroupShell` giữ nguyên. Tên đầy đủ của PWA trong manifest cũng là "Friends with Badminton", tên ngắn vẫn là "FWB".
 - **Trạng thái trống** (`Empty`): icon khay trống trong ô tròn và lời nhắn, dùng cho mọi danh sách chưa có dữ liệu hoặc không tìm thấy; trong sheet thì nhỏ hơn. Trong một `Panel` thì chỉ ghi một dòng chữ.
 
 ## Màu và thao tác
@@ -46,12 +49,13 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Focus và hover**:
   - Sheet tự nhận focus khi mở (thay cho nút X), nên nút X không hiện viền focus trên iOS.
   - Viền focus của nút icon vẽ vào trong nút.
+  - Viền focus của ô tìm (`.search-input`) cũng vẽ vào trong ô (`outline-offset` âm), để header dính không che mép trên khi chưa cuộn.
   - Nền hover chỉ có trên máy có chuột (`@media (hover: hover)`), vì trên điện thoại `:hover` bị dính lại sau khi chạm.
 - **Ô chọn ngày** (`DateField`): app tự vẽ ngày `dd/mm/yyyy` kèm icon lịch; ô `<input type="date">` thật nằm trong suốt phủ lên trên. Lý do: iOS vẽ ô ngày theo kiểu riêng ("ngày 11 thg 12, 2026", không giãn hết chiều ngang).
 
 ## Chuyển động
 
-Mọi chuyển động tắt khi hệ thống bật Giảm chuyển động. Thời lượng là biến CSS `--motion-*` trong `theme.css`.
+Mọi chuyển động tắt khi hệ thống bật Giảm chuyển động, trừ logo màn chờ chuyển sang nhấp nháy nhẹ. Thời lượng là biến CSS `--motion-*` trong `theme.css`.
 
 | Hành động | Chuyển động |
 | --- | --- |

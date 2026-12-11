@@ -41,7 +41,7 @@ export { useToast, type ShowToast } from './toastContext'
 export { UpdatePrompt } from './UpdatePrompt'
 export { SHEET_EXIT_MS, usePresence } from './presence'
 export { canGoBack, installHistoryDepth, useGoBack } from './history'
-export { installScrollShadow, preventZoom } from './viewport'
+export { installScrollShadow, preventZoom, ScrollToTop } from './viewport'
 export {
   formatDate,
   formatDayMonth,

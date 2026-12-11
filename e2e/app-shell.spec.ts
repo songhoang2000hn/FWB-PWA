@@ -13,7 +13,7 @@ test('bản build cài được như PWA: có manifest và service worker', asyn
   const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href')
   expect(manifestHref).toBeTruthy()
   const manifest = await (await page.request.get(manifestHref!)).json()
-  expect(manifest).toMatchObject({ short_name: 'FWB', lang: 'vi', display: 'standalone', start_url: '/' })
+  expect(manifest).toMatchObject({ name: 'Friends with Badminton', short_name: 'FWB', lang: 'vi', display: 'standalone', start_url: '/' })
   const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes)
   expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']))
   expect(manifest.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true)

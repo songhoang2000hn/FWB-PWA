@@ -60,14 +60,20 @@ export function LoginScreen() {
   )
 }
 
-/** Màn hình chờ khi chưa biết trạng thái (đang đọc phiên đăng nhập, đang tải danh sách Nhóm). */
+/**
+ * Màn hình chờ khi chưa biết trạng thái (đang đọc phiên đăng nhập, đang tải danh sách Nhóm): logo nảy lên
+ * xuống như quả cầu được tâng, bóng mờ bên dưới co giãn theo nhịp nảy (kiểu A trong prototype).
+ */
 export function SplashScreen() {
   return (
-    <main className="center full-height" aria-busy="true">
-      <span className="logo">
-        <img src="/favicon.svg" alt="" width={32} height={32} />
-      </span>
-      <span className="spinner" role="status" aria-label="Đang tải" />
+    <main className="splash" aria-busy="true">
+      <div className="splash-logo">
+        <img src="/favicon.svg" alt="" width={108} height={108} />
+        <span className="splash-shadow" aria-hidden="true" />
+      </div>
+      <p className="splash-name" role="status" aria-label="Đang tải">
+        Friends with Badminton
+      </p>
     </main>
   )
 }
