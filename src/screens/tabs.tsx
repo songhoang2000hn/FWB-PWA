@@ -1,4 +1,4 @@
-// Các tab của Nhóm. Nội dung chi tiết do các issue sau làm (#10 Buổi chơi, #11 Phí tháng,
+// Các tab của Nhóm. Nội dung chi tiết do các issue sau làm (#11 Phí tháng,
 // #12 Kho cầu, #13 Tổng quan); ở đây là khung có tiêu đề.
 import { useState } from 'react'
 import { useCurrentGroup } from '../app/groupLedger'
@@ -26,15 +26,6 @@ export function OverviewTab() {
       </section>
       <Placeholder>Kho cầu, Công nợ và thu chi gần đây sẽ hiện ở đây.</Placeholder>
       <GroupSwitcherSheet open={switching} onClose={() => setSwitching(false)} currentGroupId={group.id} />
-    </>
-  )
-}
-
-export function SessionsTab() {
-  return (
-    <>
-      <TopBar title="Buổi chơi" />
-      <Placeholder>Danh sách Buổi chơi sẽ hiện ở đây.</Placeholder>
     </>
   )
 }

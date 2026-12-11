@@ -43,7 +43,7 @@ export function PlayerScreen() {
 }
 
 function PlayerDetail({ player, back }: { player: Player; back: string }) {
-  const { data, ledger, today } = useCurrentGroup()
+  const { group, data, ledger, today } = useCurrentGroup()
   const month = today.slice(0, 7)
   const [, navigate] = useLocation()
   const writes = useRosterWrites()
@@ -127,20 +127,16 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         <SectionTitle>Buổi chơi đã tham gia ({history.sessions.length})</SectionTitle>
         <div role="list" aria-label="Buổi chơi đã tham gia">
           {history.sessions.map(({ sessionId, date, unsettled, share }) => (
-            <div role="listitem" key={sessionId}>
-              <ListRow
-                title={
-                  <>
-                    <b>
-                      {formatWeekday(date)} {formatDate(date)}
-                    </b>{' '}
-                    <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
-                    {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
-                  </>
-                }
-                subtitle={sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}
-                trailing={<span className="amount">{formatVnd(share.share)}</span>}
-              />
+            <div role="listitem" key={sessionId} className="list-row">
+              <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
+                <b>
+                  {formatWeekday(date)} {formatDate(date)}
+                </b>{' '}
+                <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
+                {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
+                <small>{sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}</small>
+              </button>
+              <span className="amount">{formatVnd(share.share)}</span>
             </div>
           ))}
         </div>

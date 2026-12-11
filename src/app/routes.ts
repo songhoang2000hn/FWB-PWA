@@ -31,6 +31,23 @@ export const paths = {
   player(groupId: string, playerId: string): string {
     return paths.group(groupId, 'roster', encodeURIComponent(playerId))
   },
+  /** Tab Buổi chơi; có `month` thì mở danh sách của tháng đó. */
+  sessions(groupId: string, month?: string): string {
+    const base = paths.group(groupId, 'sessions')
+    return month ? `${base}?month=${month}` : base
+  },
+  /** Tạo Buổi chơi mới. */
+  newSession(groupId: string): string {
+    return paths.group(groupId, 'sessions', 'new')
+  },
+  /** Chi tiết một Buổi chơi. */
+  session(groupId: string, sessionId: string): string {
+    return paths.group(groupId, 'sessions', encodeURIComponent(sessionId))
+  },
+  /** Sửa một Buổi chơi. */
+  editSession(groupId: string, sessionId: string): string {
+    return paths.group(groupId, 'sessions', encodeURIComponent(sessionId), 'edit')
+  },
 } as const
 
 /** Mẫu route cho wouter. */
