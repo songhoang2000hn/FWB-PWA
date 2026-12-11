@@ -61,6 +61,35 @@ export const paths = {
   session(groupId: string, sessionId: string): string {
     return paths.group(groupId, 'sessions', encodeURIComponent(sessionId))
   },
+  /** Sổ thu chi của Quỹ; có `month` thì mở tháng đó (mặc định tháng hiện tại). */
+  ledger(groupId: string, month?: string): string {
+    const base = paths.group(groupId, 'ledger')
+    return month ? `${base}?month=${month}` : base
+  },
+  /** Công nợ theo Người chơi. */
+  debts(groupId: string): string {
+    return paths.group(groupId, 'debts')
+  },
+  /** Danh sách Giao dịch khác. */
+  otherTransactions(groupId: string): string {
+    return paths.group(groupId, 'other-transactions')
+  },
+  /** Ghi Giao dịch khác mới. */
+  newOtherTransaction(groupId: string): string {
+    return paths.group(groupId, 'other-transactions', 'new')
+  },
+  /** Sửa (hoặc xoá) một Giao dịch khác. */
+  otherTransaction(groupId: string, transactionId: string): string {
+    return paths.group(groupId, 'other-transactions', encodeURIComponent(transactionId))
+  },
+  /** Kiểm quỹ: nhập tiền mặt đếm được, các Điều chỉnh đã ghi. */
+  cashCount(groupId: string): string {
+    return paths.group(groupId, 'cash-count')
+  },
+  /** Chi tiết (và xoá) một Điều chỉnh. */
+  adjustment(groupId: string, adjustmentId: string): string {
+    return paths.group(groupId, 'cash-count', 'adjustments', encodeURIComponent(adjustmentId))
+  },
   /** Sửa một Buổi chơi. */
   editSession(groupId: string, sessionId: string): string {
     return paths.group(groupId, 'sessions', encodeURIComponent(sessionId), 'edit')

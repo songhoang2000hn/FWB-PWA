@@ -11,22 +11,12 @@ import {
   OptionRow,
   SectionTitle,
   Segmented,
-  Tag,
   TopBar,
   useThemePreference,
   useToast,
-  type IconName,
   type ThemePreference,
 } from '../ui'
 import { GroupList } from './GroupSwitcher'
-
-/** Các mục của Nhóm do issue sau làm (#13 Sổ, Công nợ, Giao dịch khác, Kiểm quỹ). */
-const UPCOMING: { title: string; subtitle: string; icon: IconName }[] = [
-  { title: 'Sổ', subtitle: 'Toàn bộ khoản thu và chi của Quỹ', icon: 'list' },
-  { title: 'Công nợ', subtitle: 'Ai còn nợ Quỹ, nợ khoản gì', icon: 'alert' },
-  { title: 'Giao dịch khác', subtitle: 'Mua lưới, tài trợ…', icon: 'swap' },
-  { title: 'Kiểm quỹ', subtitle: 'Đối chiếu tiền mặt thực tế', icon: 'cash' },
-]
 
 const THEME_OPTIONS: { value: ThemePreference; label: ReactNode }[] = [
   { value: 'light', label: <><Icon name="sun" />Sáng</> },
@@ -88,9 +78,15 @@ export function MoreTab() {
           subtitle="Thành viên cố định và Khách"
           onClick={() => navigate(paths.roster(group.id))}
         />
-        {UPCOMING.map((item) => (
-          <OptionRow key={item.title} icon={item.icon} title={item.title} subtitle={item.subtitle} disabled trailing={<Tag>Sắp có</Tag>} />
-        ))}
+        <OptionRow icon="list" title="Sổ" subtitle="Toàn bộ khoản thu và chi của Quỹ" onClick={() => navigate(paths.ledger(group.id))} />
+        <OptionRow icon="alert" title="Công nợ" subtitle="Ai còn nợ Quỹ, nợ khoản gì" onClick={() => navigate(paths.debts(group.id))} />
+        <OptionRow
+          icon="swap"
+          title="Giao dịch khác"
+          subtitle="Mua lưới, tài trợ…"
+          onClick={() => navigate(paths.otherTransactions(group.id))}
+        />
+        <OptionRow icon="cash" title="Kiểm quỹ" subtitle="Đối chiếu tiền mặt thực tế" onClick={() => navigate(paths.cashCount(group.id))} />
 
         <SectionTitle>Giao diện</SectionTitle>
         <Segmented label="Giao diện" options={THEME_OPTIONS} value={theme} onChange={setTheme} />

@@ -103,3 +103,10 @@ export function monthlyFeeRow(page: Page, name: string) {
 export function shuttleStock(page: Page) {
   return { count: page.getByTestId('shuttle-count'), summary: page.getByTestId('shuttle-summary') }
 }
+
+/** Mở một mục của Nhóm từ tab Thêm (Sổ, Công nợ, Giao dịch khác, Kiểm quỹ...) và chờ tiêu đề của nó. */
+export async function openMoreItem(page: Page, title: 'Sổ' | 'Công nợ' | 'Giao dịch khác' | 'Kiểm quỹ' | 'Danh bạ') {
+  await openTab(page, 'Thêm')
+  await page.getByRole('button', { name: new RegExp(`^${title}`) }).click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}

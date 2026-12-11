@@ -18,7 +18,7 @@ export {
   type MembershipStatus,
 } from './membership'
 export { effectiveMonthlyFee } from './monthlyFees'
-export { defaultCourtFee } from './sessions'
+export { defaultCourtFee, unsettledPastSessions } from './sessions'
 export { shareMessage } from './shareMessage'
 export {
   isPlayerReferenced,

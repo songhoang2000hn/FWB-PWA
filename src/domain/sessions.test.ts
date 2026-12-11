@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultCourtFee, deriveLedger, shareMessage, type GroupData, type SessionResult } from './index'
+import { defaultCourtFee, deriveLedger, shareMessage, unsettledPastSessions, type GroupData, type SessionResult } from './index'
 import { absentCounted, absentNotCounted, aGroup, present } from './testing/groupBuilder'
 
 const ASOF = '2026-12-31'
@@ -420,5 +420,25 @@ describe('Văn bản Phần chia gửi nhóm chat', () => {
     expect(shareMessage(ledger.sessions.s1, group.players)).toBe(
       'Buổi T7 10/01: sân 300k. Không có ai trong Mẫu số chia.',
     )
+  })
+})
+
+describe('Buổi chơi Chưa chốt cầu đã qua ngày', () => {
+  const group = withShuttles()
+    .member('An', '2026-01')
+    .session({ id: 'cũ', date: '2026-01-05', participants: [present('An')] })
+    .session({ id: 'đã chốt', date: '2026-01-06', shuttlesUsed: 2, participants: [present('An')] })
+    .session({ id: 'cũ hơn', date: '2026-01-03', participants: [present('An')] })
+    .session({ id: 'hôm nay', date: '2026-01-10', participants: [present('An')] })
+    .session({ id: 'sắp tới', date: '2026-01-12', participants: [present('An')] })
+    .build()
+
+  it('chỉ gồm Buổi chơi Chưa chốt cầu có ngày trước hôm nay, cũ nhất trước', () => {
+    const ledger = deriveLedger(group, '2026-01-10')
+    expect(unsettledPastSessions(ledger).map((s) => s.sessionId)).toEqual(['cũ hơn', 'cũ'])
+  })
+
+  it('Buổi chơi hôm nay chưa bị cảnh báo; sang ngày hôm sau thì có', () => {
+    expect(unsettledPastSessions(deriveLedger(group, '2026-01-11')).map((s) => s.sessionId)).toEqual(['cũ hơn', 'cũ', 'hôm nay'])
   })
 })

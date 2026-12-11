@@ -8,9 +8,11 @@ import { GROUP_TABS, groupRoute, paths } from '../app/routes'
 import { Button, Icon, Screen, SectionTitle, Spinner, TopBar } from '../ui'
 import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { GroupList } from './GroupSwitcher'
-import { OverviewTab } from './tabs'
+import { DebtsScreen } from './debts'
+import { AdjustmentScreen, CashCountScreen, LedgerScreen, OtherTransactionFormScreen, OtherTransactionsScreen } from './fund'
 import { MonthlyFeesTab } from './monthlyFees'
 import { MoreTab } from './MoreTab'
+import { OverviewTab } from './overview'
 import { PlayerScreen, RosterScreen } from './roster'
 import { SessionFormScreen, SessionScreen, SessionsTab } from './sessions'
 import { ShuttlePurchaseScreen, ShuttleStockTab } from './shuttleStock'
@@ -71,6 +73,13 @@ export function GroupShell() {
         <Route path={groupRoute('sessions', ':sessionId')} component={SessionScreen} />
         <Route path={groupRoute('shuttle-stock', 'purchases', 'new')} component={ShuttlePurchaseScreen} />
         <Route path={groupRoute('shuttle-stock', 'purchases', ':purchaseId')} component={ShuttlePurchaseScreen} />
+        <Route path={groupRoute('ledger')} component={LedgerScreen} />
+        <Route path={groupRoute('debts')} component={DebtsScreen} />
+        <Route path={groupRoute('other-transactions')} component={OtherTransactionsScreen} />
+        <Route path={groupRoute('other-transactions', 'new')} component={OtherTransactionFormScreen} />
+        <Route path={groupRoute('other-transactions', ':transactionId')} component={OtherTransactionFormScreen} />
+        <Route path={groupRoute('cash-count')} component={CashCountScreen} />
+        <Route path={groupRoute('cash-count', 'adjustments', ':adjustmentId')} component={AdjustmentScreen} />
         <Route path={groupRoute('')}>
           <TabScreen groupId={groupId}>
             <OverviewTab />
