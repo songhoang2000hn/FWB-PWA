@@ -117,6 +117,13 @@ export function shuttleStock(page: Page) {
   return { count: page.getByTestId('shuttle-count'), summary: page.getByTestId('shuttle-summary') }
 }
 
+/** Mở màn Các Nhóm từ tab Thêm. */
+export async function openGroups(page: Page) {
+  await openTab(page, 'Thêm')
+  await page.getByRole('button', { name: /^Các Nhóm/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Các Nhóm' })).toBeVisible()
+}
+
 /** Mở trang Tính năng của Nhóm từ tab Thêm. */
 export async function openFeatures(page: Page) {
   await openTab(page, 'Thêm')

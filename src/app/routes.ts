@@ -23,6 +23,10 @@ export const paths = {
   features(groupId: string): string {
     return paths.group(groupId, 'features')
   },
+  /** Màn Các Nhóm (mở từ tab Thêm): tìm, chuyển Nhóm, tạo Nhóm mới. Nằm trong Nhóm đang xem để biết Nhóm nào đang xem. */
+  groups(groupId: string): string {
+    return paths.group(groupId, 'groups')
+  },
   /** Sửa Nhóm (tên) và Mở sổ. */
   groupSettings(groupId: string): string {
     return paths.group(groupId, 'settings')

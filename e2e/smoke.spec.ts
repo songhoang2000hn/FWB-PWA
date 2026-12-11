@@ -9,6 +9,7 @@ import {
   monthText,
   openRoster,
   openShortcut,
+  openGroups,
   openTab,
   shuttleStock,
   signIn,
@@ -133,7 +134,7 @@ test.describe('smoke', () => {
     await expect(groups).toContainText('Nhóm của người thứ hai')
     await groups.getByRole('button').click()
     await expect(fundBalance(page)).toHaveText('100.000đ')
-    await openTab(page, 'Thêm')
+    await openGroups(page)
     await expect(page.getByRole('list', { name: 'Các Nhóm' }).getByRole('listitem')).toHaveCount(1)
     await expect(page.getByRole('list', { name: 'Các Nhóm' })).not.toContainText('Nhóm riêng của người đầu')
   })
