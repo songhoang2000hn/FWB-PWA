@@ -138,7 +138,9 @@ function CollectAllSheet({
       onClose={onCancel}
       footer={
         <>
-          <Button onClick={onCancel}>Huỷ</Button>
+          <Button variant="cancel" onClick={onCancel}>
+            Huỷ
+          </Button>
           <Button variant="primary" disabled={!validDate} onClick={() => onConfirm(paidOn)}>
             Đã thu {formatVnd(debt.total)}
           </Button>

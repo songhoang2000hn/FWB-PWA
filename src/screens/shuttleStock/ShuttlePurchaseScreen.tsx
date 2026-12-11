@@ -4,6 +4,7 @@ import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { SHUTTLES_PER_TUBE, deriveLedger, type IsoDate, type ShuttlePurchase, type Vnd } from '../../domain'
 import {
+  IconButton,
   ConfirmDelete,
   ConfirmSheet,
   Button,
@@ -222,9 +223,12 @@ function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
           <div className="card">
             <div className="list-row" style={{ padding: 0, border: 0 }}>
               <b className="grow">Quả lẻ</b>
-              <LinkButton onClick={() => update({ withLoose: false, looseShuttles: 0, loosePrice: null, looseAtTubePrice: true })}>
-                Bỏ
-              </LinkButton>
+              <IconButton
+                icon="trash"
+                tone="danger"
+                label="Bỏ quả lẻ"
+                onClick={() => update({ withLoose: false, looseShuttles: 0, loosePrice: null, looseAtTubePrice: true })}
+              />
             </div>
             <NumberStepperField
               label="Số quả lẻ"

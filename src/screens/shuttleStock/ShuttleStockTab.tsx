@@ -2,9 +2,9 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { ShuttleStockEntry, YearMonth } from '../../domain'
-import { Button, Dock, SectionTitle, Tag, TopBar, formatDayMonth, formatMonth, formatNumber, formatTubes, formatVnd } from '../../ui'
+import { Button, Dock, Icon, SectionTitle, Tag, TopBar, formatMonth, formatNumber, formatTubes, formatVnd, type IconName } from '../../ui'
 import { sessionTitle } from '../sessions'
-import { averageCostText, purchaseQuantityText, stockChangeText } from './shuttleStockText'
+import { averageCostLabel, purchaseQuantityText, stockChangeText } from './shuttleStockText'
 
 /**
  * Tab Kho cầu: số quả hiện có (quy ra Ống cầu + quả lẻ), Giá bình quân hiện tại, và lịch sử Kho cầu
@@ -26,7 +26,7 @@ export function ShuttleStockTab() {
           {formatNumber(count)} quả
         </div>
         <div className="label" data-testid="shuttle-summary">
-          {formatTubes(count)} · Giá bình quân {averageCostText(averageCost)}
+          {formatTubes(count)} · {averageCostLabel(averageCost)}
         </div>
       </section>
       <div className="pad">
@@ -50,6 +50,13 @@ export function ShuttleStockTab() {
   )
 }
 
+/** Biểu tượng và màu của từng loại dòng lịch sử Kho cầu. */
+const KIND_ICON: Record<ShuttleStockEntry['kind'], { icon: IconName; tone: string }> = {
+  purchase: { icon: 'inbox', tone: 'in' },
+  session: { icon: 'shuttlecock', tone: 'out' },
+  opening: { icon: 'book', tone: 'neutral' },
+}
+
 function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () => void }) {
   const { data } = useCurrentGroup()
   let title: string
@@ -57,23 +64,28 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
   if (entry.kind === 'purchase') {
     const purchase = data.shuttlePurchases.find((p) => p.id === entry.purchaseId)
     title = `Nhập ${purchase ? purchaseQuantityText(purchase) : `${formatNumber(entry.change)} quả`}`
-    detail = `${formatDayMonth(entry.date)} · Chi ${formatVnd(entry.amount)}`
+    detail = `Chi ${formatVnd(entry.amount)}`
   } else if (entry.kind === 'session') {
-    title = `Buổi chơi ${sessionTitle(entry.date)}`
-    detail = `${formatDayMonth(entry.date)} · Dùng cho Buổi chơi`
+    title = 'Buổi chơi'
+    detail = 'Dùng cho Buổi chơi'
   } else {
     title = 'Mở sổ'
-    detail = `${formatDayMonth(entry.date)} · Tồn kho ban đầu`
+    detail = 'Tồn kho ban đầu'
   }
   const shortage = entry.kind === 'session' ? entry.shortage : 0
+  const kind = KIND_ICON[entry.kind]
 
   return (
-    <div role="listitem" className="list-row">
+    <div role="listitem" className="list-row history-row">
+      <span className={`kind-icon ${kind.tone}`} aria-hidden="true">
+        <Icon name={kind.icon} />
+      </span>
       <button type="button" className="row-button" onClick={onOpen}>
         <b>{title}</b>
+        <span className="row-date">{sessionTitle(entry.date)}</span>
         <small>{detail}</small>
         <small>
-          Còn {formatNumber(entry.count)} quả · Giá bình quân {averageCostText(entry.averageCost)}
+          Còn {formatNumber(entry.count)} quả · {averageCostLabel(entry.averageCost)}
         </small>
         {shortage > 0 && <Tag tone="warn">Dùng quá Kho cầu {formatNumber(shortage)} quả</Tag>}
       </button>

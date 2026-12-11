@@ -7,6 +7,7 @@ import {
   Button,
   Dock,
   Icon,
+  IconButton,
   LinkButton,
   ListRow,
   formatMonth,
@@ -99,6 +100,7 @@ export function OverviewTab() {
         tone="debt"
         icon="alert"
         title="Công nợ"
+        link={{ label: 'Mở Công nợ', onClick: () => navigate(paths.debts(group.id)) }}
         aside={
           <span className="amount" data-testid="overview-debts-total">
             {formatVnd(debtTotal)}
@@ -133,7 +135,12 @@ export function OverviewTab() {
       </OverviewSection>
 
       {summary && (
-        <OverviewSection tone="month" icon="chart" title={formatMonth(month)}>
+        <OverviewSection
+          tone="month"
+          icon="chart"
+          title={formatMonth(month)}
+          link={{ label: `Mở Sổ ${formatMonth(month).toLowerCase()}`, onClick: () => navigate(paths.ledger(group.id, month)) }}
+        >
           <ListRow title="Thu" trailing={<span className="amount in" data-testid="overview-month-income">{formatSignedVnd(summary.income)}</span>} />
           <ListRow title="Chi" trailing={<span className="amount out" data-testid="overview-month-expense">{formatSignedVnd(-summary.expense)}</span>} />
           <ListRow
@@ -151,6 +158,7 @@ export function OverviewTab() {
         tone="stock"
         icon="shuttleStock"
         title="Kho cầu"
+        link={{ label: 'Mở Kho cầu', onClick: () => navigate(paths.shuttleStock(group.id)) }}
         aside={
           <span className="amount" data-testid="overview-shuttle-count">
             {formatNumber(count)} quả
@@ -172,7 +180,7 @@ export function OverviewTab() {
         tone="log"
         icon="list"
         title="Thu chi gần đây"
-        aside={<LinkButton onClick={() => navigate(paths.ledger(group.id))}>Xem tất cả</LinkButton>}
+        link={{ label: 'Xem tất cả Thu chi', onClick: () => navigate(paths.ledger(group.id)) }}
       >
         <div role="list" aria-label="Thu chi gần đây">
           {recent.map((entry) => (
@@ -201,12 +209,15 @@ function OverviewSection({
   icon,
   title,
   aside,
+  link,
   children,
 }: {
   tone: 'warn' | 'debt' | 'month' | 'stock' | 'log'
   icon: IconName
   title: string
   aside?: ReactNode
+  /** Lối tắt sang màn hình đầy đủ của khối (mũi tên ở góc phải đầu khối). */
+  link?: { label: string; onClick: () => void }
   children: ReactNode
 }) {
   return (
@@ -215,6 +226,7 @@ function OverviewSection({
         <Icon name={icon} />
         <h2 className="grow">{title}</h2>
         {aside}
+        {link && <IconButton icon="chevron" className="compact" label={link.label} onClick={link.onClick} />}
       </header>
       <div className="body">{children}</div>
     </section>

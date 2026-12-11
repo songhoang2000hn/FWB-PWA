@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import { nextMonth, previousMonth, type IsoDate, type Vnd, type YearMonth } from '../domain'
 import { Icon } from './Icon'
-import { appendThousand, formatMonth, formatNumber, parseMoneyInput } from './format'
+import { appendThousand, formatDate, formatMonth, formatNumber, parseMoneyInput } from './format'
 
 interface FieldShellProps {
   label: ReactNode
@@ -67,24 +67,43 @@ export interface DateFieldProps extends FieldShellProps {
   required?: boolean
 }
 
-/** Ô chọn ngày (`YYYY-MM-DD`), dùng bộ chọn ngày của điện thoại. */
+/**
+ * Ô chọn ngày (`YYYY-MM-DD`), dùng bộ chọn ngày của điện thoại. Ngày hiện ra theo một kiểu `dd/mm/yyyy`
+ * trên mọi máy: ô `<input type="date">` thật nằm trong suốt phủ lên trên, vì iOS vẽ ô ngày theo kiểu
+ * riêng (chữ "ngày 11 thg 12, 2026", không giãn hết chiều ngang).
+ */
 export function DateField({ label, hint, error, value, onChange, id: givenId, required }: DateFieldProps) {
   const autoId = useId()
   const id = givenId ?? autoId
   return (
     <Field id={id} label={label} hint={hint} error={error}>
-      <input
-        id={id}
-        className="input"
-        type="date"
-        value={value}
-        required={required}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, { hint, error })}
-      />
+      <div className={error ? 'date-input invalid' : 'date-input'}>
+        <span className={value ? 'date-text' : 'date-text empty'} aria-hidden="true">
+          {value ? formatDate(value) : 'Chọn ngày'}
+        </span>
+        <Icon name="calendar" />
+        <input
+          id={id}
+          type="date"
+          value={value}
+          required={required}
+          onChange={(event) => onChange(event.target.value)}
+          onClick={(event) => openPicker(event.currentTarget)}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, { hint, error })}
+        />
+      </div>
     </Field>
   )
+}
+
+/** Mở bộ chọn ngày khi bấm vào bất kỳ đâu trên ô (trình duyệt máy tính chỉ mở khi bấm biểu tượng lịch). */
+function openPicker(input: HTMLInputElement) {
+  try {
+    input.showPicker()
+  } catch {
+    // Trình duyệt không cho mở (không hỗ trợ, hoặc đang mở rồi): giữ hành vi mặc định.
+  }
 }
 
 export interface MoneyInputProps {

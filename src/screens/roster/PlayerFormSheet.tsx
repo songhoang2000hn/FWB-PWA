@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { playerNameTaken, type Player } from '../../domain'
-import { Button, Sheet, TextField, useToast } from '../../ui'
+import { Button, Sheet, TextField, usePresence, useToast } from '../../ui'
 import { useRosterWrites } from './rosterWrites'
 
 export interface PlayerFormSheetProps {
@@ -18,10 +18,11 @@ export interface PlayerFormSheetProps {
 /** Sheet thêm hoặc sửa Người chơi: tên và ghi chú tuỳ chọn (user stories 18, 19). */
 export function PlayerFormSheet(props: PlayerFormSheetProps) {
   // Dựng lại form mỗi lần mở để bắt đầu từ giá trị ban đầu.
-  return props.open ? <PlayerForm {...props} /> : null
+  const present = usePresence(props.open)
+  return present ? <PlayerForm {...props} /> : null
 }
 
-function PlayerForm({ player, initialName = '', onClose, onSaved }: PlayerFormSheetProps) {
+function PlayerForm({ open, player, initialName = '', onClose, onSaved }: PlayerFormSheetProps) {
   const { data } = useCurrentGroup()
   const writes = useRosterWrites()
   const toast = useToast()
@@ -56,14 +57,16 @@ function PlayerForm({ player, initialName = '', onClose, onSaved }: PlayerFormSh
 
   return (
     <Sheet
-      open
+      open={open}
       title={player ? 'Sửa Người chơi' : 'Thêm Người chơi'}
       onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>Huỷ</Button>
+          <Button variant="cancel" onClick={onClose}>
+            Huỷ
+          </Button>
           <Button variant="primary" type="submit" form={formId}>
-            {player ? 'Lưu' : 'Thêm vào Danh bạ'}
+            {player ? 'Lưu' : 'Thêm'}
           </Button>
         </>
       }

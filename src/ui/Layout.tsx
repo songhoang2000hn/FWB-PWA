@@ -122,6 +122,8 @@ export function OptionRow({ title, subtitle, icon, trailing, danger, disabled, o
 export interface SegmentedOption<T extends string> {
   value: T
   label: ReactNode
+  /** Tên đầy đủ cho trình đọc màn hình khi `label` là chữ rút gọn. */
+  ariaLabel?: string
 }
 
 /** Nhóm nút chọn một trong vài giá trị. */
@@ -139,7 +141,13 @@ export function Segmented<T extends string>({
   return (
     <div className="segmented" role="group" aria-label={label}>
       {options.map((option) => (
-        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          aria-label={option.ariaLabel}
+          onClick={() => onChange(option.value)}
+        >
           {option.label}
         </button>
       ))}

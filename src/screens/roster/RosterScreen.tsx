@@ -3,7 +3,7 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
-import { Button, Dock, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth } from '../../ui'
+import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth } from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
 import { membershipStatusText } from './rosterText'
@@ -59,11 +59,11 @@ export function RosterScreen() {
       </div>
 
       <Dock>
-        <Button full icon="plus" aria-label="Thêm Người chơi" onClick={() => setAddingPlayer(true)}>
-          Người chơi
+        <Button full icon="plus" aria-label="Thêm Người chơi giao lưu" onClick={() => setAddingPlayer(true)}>
+          Giao lưu
         </Button>
         <Button full variant="primary" icon="plus" aria-label="Thêm Thành viên cố định" onClick={() => setAddingMember(true)}>
-          Thành viên cố định
+          Cố định
         </Button>
       </Dock>
 
@@ -100,7 +100,7 @@ function PlayerRow({
   const tag = TAGS[status.kind]
   const hasActions = status.kind === 'member' || status.kind === 'upcoming'
   return (
-    <div role="listitem" className="list-row">
+    <div role="listitem" className="list-row row-link">
       <button type="button" className="row-button" onClick={() => onOpen(player)}>
         <b>{player.name}</b> <Tag tone={tag.tone}>{tag.label}</Tag>
         <small>
@@ -109,6 +109,10 @@ function PlayerRow({
         </small>
       </button>
       {hasActions && <IconButton icon="more" label={`Thao tác với ${player.name}`} onClick={() => onActions(player.id)} />}
+      {/* Mũi tên cho biết bấm được để xem chi tiết; vùng bấm của nút tên phủ cả dòng (`.row-link`). */}
+      <span className="row-chevron" aria-hidden="true">
+        <Icon name="chevron" />
+      </span>
     </div>
   )
 }

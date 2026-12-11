@@ -76,6 +76,23 @@ const PATHS = {
   ),
   logout: <path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  /** Quả cầu lông (Buổi chơi dùng cầu). */
+  shuttlecock: (
+    <>
+      <circle cx="12" cy="18.5" r="2.5" />
+      <path d="M10 16.6L6 4h12l-4 12.6M10 4l1.2 12.1M14 4l-1.2 12.1M7.2 8h9.6" />
+    </>
+  ),
+  /** Nhập vào (Lần nhập cầu). */
+  inbox: <path d="M12 3v11M7.5 9.5L12 14l4.5-4.5M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" />,
+  /** Sổ (Mở sổ). */
+  book: <path d="M5 4.5A1.5 1.5 0 016.5 3H19v15H6.5A1.5 1.5 0 005 19.5zM5 19.5A1.5 1.5 0 006.5 21H19v-3" />,
+  calendar: (
+    <>
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M3 9h18M8 2v4M16 2v4" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -35,6 +35,7 @@ export { ConfirmDelete, ConfirmSheet, Sheet, type ConfirmDeleteProps, type Confi
 export { ToastProvider } from './ToastProvider'
 export { useToast, type ShowToast } from './toastContext'
 export { UpdatePrompt } from './UpdatePrompt'
+export { SHEET_EXIT_MS, usePresence } from './presence'
 export {
   formatDate,
   formatDayMonth,

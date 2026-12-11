@@ -12,7 +12,7 @@ import {
   type Player,
   type YearMonth,
 } from '../../domain'
-import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, useToast } from '../../ui'
+import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast } from '../../ui'
 import { membershipProblemText, membershipRange, membershipStatusText, monthInSentence } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
 
@@ -30,10 +30,11 @@ function useCurrentMonth(): YearMonth {
  * mặc định tháng sau (user story 21).
  */
 export function AddMemberSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return open ? <AddMember onClose={onClose} /> : null
+  const present = usePresence(open)
+  return present ? <AddMember open={open} onClose={onClose} /> : null
 }
 
-function AddMember({ onClose }: { onClose: () => void }) {
+function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useCurrentGroup()
   const month = useCurrentMonth()
   const writes = useRosterWrites()
@@ -76,7 +77,7 @@ function AddMember({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet open title="Thêm Thành viên cố định" onClose={onClose}>
+    <Sheet open={open} title="Thêm Thành viên cố định" onClose={onClose}>
       <MonthField label="Bắt đầu Kỳ thành viên từ" value={startMonth} onChange={(m) => {
           setStartMonth(m)
           setError(null)
@@ -132,39 +133,44 @@ function AddMember({ onClose }: { onClose: () => void }) {
  * - đang là Thành viên cố định: Rời nhóm từ cuối một tháng (user story 22).
  */
 export function MembershipActionsSheet({ playerId, onClose }: { playerId: string | null; onClose: () => void }) {
-  return playerId ? <MembershipActions playerId={playerId} onClose={onClose} /> : null
+  const present = usePresence(playerId !== null)
+  // Giữ người đang xem trong lúc sheet trượt xuống.
+  const [shown, setShown] = useState(playerId)
+  if (playerId !== null && playerId !== shown) setShown(playerId)
+  return present && shown ? <MembershipActions open={playerId !== null} playerId={shown} onClose={onClose} /> : null
 }
 
-function MembershipActions({ playerId, onClose }: { playerId: string; onClose: () => void }) {
+function MembershipActions({ open, playerId, onClose }: { open: boolean; playerId: string; onClose: () => void }) {
   const { data } = useCurrentGroup()
   const month = useCurrentMonth()
   const status = membershipStatus(data.memberships, playerId, month)
   const name = data.players.find((p) => p.id === playerId)?.name ?? 'Người chơi'
 
-  if (status.kind === 'upcoming') return <CancelUpcoming name={name} membership={status.membership} onClose={onClose} />
+  if (status.kind === 'upcoming') return <CancelUpcoming open={open} name={name} membership={status.membership} onClose={onClose} />
   if (status.kind === 'member' && status.membership.endMonth !== null)
-    return <CancelLeave name={name} membership={status.membership} onClose={onClose} />
-  if (status.kind === 'member') return <Leave name={name} membership={status.membership} month={month} onClose={onClose} />
+    return <CancelLeave open={open} name={name} membership={status.membership} onClose={onClose} />
+  if (status.kind === 'member') return <Leave open={open} name={name} membership={status.membership} month={month} onClose={onClose} />
   // Không còn Kỳ thành viên đang mở (vừa bị đổi ở nơi khác).
   return (
-    <Sheet open title={name} onClose={onClose}>
+    <Sheet open={open} title={name} onClose={onClose}>
       <p>{membershipStatusText(status)}.</p>
     </Sheet>
   )
 }
 
 interface ActionProps {
+  open: boolean
   name: string
   membership: Membership
   onClose: () => void
 }
 
-function CancelUpcoming({ name, membership, onClose }: ActionProps) {
+function CancelUpcoming({ open, name, membership, onClose }: ActionProps) {
   const writes = useRosterWrites()
   const toast = useToast()
   return (
     <Sheet
-      open
+      open={open}
       title={name}
       onClose={onClose}
       footer={
@@ -189,14 +195,14 @@ function CancelUpcoming({ name, membership, onClose }: ActionProps) {
   )
 }
 
-function CancelLeave({ name, membership, onClose }: ActionProps) {
+function CancelLeave({ open, name, membership, onClose }: ActionProps) {
   const { data } = useCurrentGroup()
   const writes = useRosterWrites()
   const toast = useToast()
   const problem = membershipProblem(data.memberships, { ...membership, endMonth: null })
   return (
     <Sheet
-      open
+      open={open}
       title={name}
       onClose={onClose}
       footer={
@@ -221,7 +227,7 @@ function CancelLeave({ name, membership, onClose }: ActionProps) {
   )
 }
 
-function Leave({ name, membership, month, onClose }: ActionProps & { month: YearMonth }) {
+function Leave({ open, name, membership, month, onClose }: ActionProps & { month: YearMonth }) {
   const { data } = useCurrentGroup()
   const writes = useRosterWrites()
   const toast = useToast()
@@ -229,7 +235,7 @@ function Leave({ name, membership, month, onClose }: ActionProps & { month: Year
   const problem = membershipProblem(data.memberships, { ...membership, endMonth })
   return (
     <Sheet
-      open
+      open={open}
       title={name}
       onClose={onClose}
       footer={
@@ -279,12 +285,13 @@ export interface MembershipFormSheetProps {
  * thành viên. Chặn chồng lấn với các Kỳ thành viên khác của cùng người (user story 24).
  */
 export function MembershipFormSheet(props: MembershipFormSheetProps) {
-  return props.open ? <MembershipForm {...props} /> : null
+  const present = usePresence(props.open)
+  return present ? <MembershipForm {...props} /> : null
 }
 
 type EndChoice = 'open' | 'ends'
 
-function MembershipForm({ playerId, membership, onClose }: MembershipFormSheetProps) {
+function MembershipForm({ open, playerId, membership, onClose }: MembershipFormSheetProps) {
   const { data } = useCurrentGroup()
   const month = useCurrentMonth()
   const writes = useRosterWrites()
@@ -318,12 +325,14 @@ function MembershipForm({ playerId, membership, onClose }: MembershipFormSheetPr
   return (
     <>
       <Sheet
-        open={!confirmingDelete}
+        open={open && !confirmingDelete}
         title={membership ? 'Sửa Kỳ thành viên' : 'Bắt đầu Kỳ thành viên'}
         onClose={onClose}
         footer={
           <>
-            <Button onClick={onClose}>Huỷ</Button>
+            <Button variant="cancel" onClick={onClose}>
+              Huỷ
+            </Button>
             <Button variant="primary" disabled={problem !== null} onClick={save}>
               {membership ? 'Lưu' : 'Bắt đầu'}
             </Button>

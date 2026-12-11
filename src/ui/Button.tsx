@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
-type ButtonVariant = 'default' | 'primary' | 'danger' | 'dashed'
+type ButtonVariant = 'default' | 'primary' | 'danger' | 'cancel' | 'dashed'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -13,7 +13,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean
 }
 
-/** Nút chữ. `primary` cho thao tác chính của màn hình, `danger` cho xoá/đăng xuất. */
+/**
+ * Nút chữ. `primary` cho thao tác chính của màn hình, `danger` cho xoá/đăng xuất, `cancel` cho nút Huỷ
+ * (chữ đỏ trên nền nhạt, để nhận ra ngay là thao tác bỏ đi).
+ */
 export function Button({
   variant = 'default',
   size = 'md',
@@ -39,12 +42,14 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   icon: IconName
   /** Nhãn cho trình đọc màn hình (bắt buộc vì nút không có chữ). */
   label: string
+  /** `danger`: biểu tượng màu đỏ, cho thao tác xoá/bỏ. */
+  tone?: 'danger'
 }
 
 /** Nút chỉ có biểu tượng, vùng bấm 44×44. */
-export function IconButton({ icon, label, className, type = 'button', ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, tone, className, type = 'button', ...rest }: IconButtonProps) {
   return (
-    <button type={type} className={['icon-button', className].filter(Boolean).join(' ')} aria-label={label} {...rest}>
+    <button type={type} className={['icon-button', tone, className].filter(Boolean).join(' ')} aria-label={label} {...rest}>
       <Icon name={icon} />
     </button>
   )

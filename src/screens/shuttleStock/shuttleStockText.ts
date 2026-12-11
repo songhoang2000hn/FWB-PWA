@@ -3,6 +3,11 @@ import type { ShuttlePurchase } from '../../domain'
 import { formatNumber, formatVnd } from '../../ui'
 
 /** Giá bình quân một quả, làm tròn đến đồng khi hiển thị: `27.083đ/quả`; chưa có giá thì nói rõ. */
+/** `Giá bình quân 27.083đ/quả`, hoặc `chưa có Giá bình quân`. */
+export function averageCostLabel(averageCost: number | null): string {
+  return averageCost === null ? 'chưa có Giá bình quân' : `Giá bình quân ${averageCostText(averageCost)}`
+}
+
 export function averageCostText(averageCost: number | null): string {
   return averageCost === null ? 'chưa có Giá bình quân' : `${formatVnd(averageCost)}/quả`
 }

@@ -204,7 +204,7 @@ export function MonthlyFeesTab() {
                     <b>{nameOf(playerId)}</b>
                     {record?.paidOn[playerId] && <small>Đóng ngày {formatDate(record.paidOn[playerId])}</small>}
                   </button>
-                  <Button size="sm" onClick={() => setPaid(playerId, false)}>
+                  <Button size="sm" variant="cancel" onClick={() => setPaid(playerId, false)}>
                     Bỏ đánh dấu
                   </Button>
                 </div>
@@ -385,7 +385,7 @@ function PaymentSheet({
       )}
       {!canMark && paidOn === null && <p className="note">Đặt mức Phí tháng trước khi đánh dấu đã đóng.</p>}
       <div style={{ marginTop: 16 }}>
-        {paidOn && <OptionRow icon="close" title="Bỏ đánh dấu đã đóng" trailing={null} onClick={onUnmark} />}
+        {paidOn && <OptionRow icon="close" title="Bỏ đánh dấu đã đóng" danger trailing={null} onClick={onUnmark} />}
         <OptionRow icon="users" title="Xem chi tiết Người chơi" onClick={onOpenPlayer} />
         {hasMembershipActions && <OptionRow icon="edit" title="Kỳ thành viên (Rời nhóm…)" onClick={onMembershipActions} />}
       </div>

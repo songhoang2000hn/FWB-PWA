@@ -325,6 +325,10 @@ svg.icon {
   color: #fff;
 }
 
+.btn.cancel {
+  color: var(--danger);
+}
+
 .btn.dashed {
   border-style: dashed;
   background: none;
@@ -370,8 +374,42 @@ svg.icon {
   flex: none;
 }
 
-.icon-button:hover {
+/*
+ * Nền khi rê chuột chỉ trên máy có chuột: trên điện thoại :hover dính lại sau khi chạm. Viền focus vẽ
+ * vào trong nút (không lấn ra ngoài, không lệch khi nút nằm sát mép).
+ */
+@media (hover: hover) {
+  .icon-button:hover {
+    background: var(--panel);
+  }
+}
+
+.icon-button:active {
   background: var(--panel);
+}
+
+.icon-button:focus-visible {
+  outline-offset: -2px;
+}
+
+.icon-button.danger {
+  color: var(--danger);
+}
+
+.icon-button.danger:active {
+  background: var(--dangersoft);
+}
+
+/* Nút biểu tượng nhỏ nằm trong một dòng hoặc đầu khối. */
+.icon-button.compact {
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px -6px 0;
+}
+
+.icon-button.compact svg.icon {
+  width: 20px;
+  height: 20px;
 }
 
 .link-button {
@@ -917,6 +955,17 @@ dialog.sheet::backdrop {
   background: #0007;
 }
 
+/* Sheet tự nhận focus khi mở (thay cho nút Đóng), không vẽ viền. */
+dialog.sheet:focus {
+  outline: none;
+}
+
+/* Nút Đóng của sheet: không viền focus (trông lệch vì nút sát mép), chỉ đổi nền khi dùng bàn phím. */
+.sheet-header .icon-button:focus-visible {
+  outline: none;
+  background: var(--panel);
+}
+
 .sheet .grab {
   width: 40px;
   height: 4px;
@@ -1269,6 +1318,336 @@ dialog.sheet::backdrop {
   color: var(--good);
 }
 
+/* ---------- Ô chọn ngày ---------- */
+/* Chữ ngày tự vẽ; ô <input type="date"> thật nằm trong suốt phủ lên trên để mở bộ chọn ngày. */
+.date-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  padding: 0 var(--space-3);
+  color: var(--mute);
+}
+
+.date-input:focus-within {
+  outline: 2px solid var(--sky);
+}
+
+.date-input.invalid {
+  border-color: var(--danger);
+}
+
+.date-input .date-text {
+  flex: 1;
+  color: var(--ink);
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.date-input .date-text.empty {
+  color: var(--mute);
+}
+
+.date-input svg.icon {
+  width: 20px;
+  height: 20px;
+}
+
+.date-input input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.date-input input:focus {
+  outline: none;
+}
+
+/* ---------- Danh sách: dòng bấm được cả dòng ---------- */
+/* Nút tên phủ vùng bấm lên cả dòng; các nút khác trong dòng nằm trên lớp đó. */
+.list-row.row-link {
+  position: relative;
+}
+
+.list-row.row-link .row-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.list-row.row-link > :not(.row-button) {
+  position: relative;
+  z-index: 1;
+}
+
+.list-row.row-link > .row-chevron {
+  z-index: 0;
+  pointer-events: none;
+}
+
+.row-chevron {
+  color: var(--mute);
+  display: grid;
+  place-items: center;
+}
+
+.row-chevron svg.icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- Sheet chọn nhiều ---------- */
+.pick-box {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition:
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+
+.pick-box svg.icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
+}
+
+.pick-row[aria-pressed='true'] .pick-box {
+  background: var(--good);
+  border-color: var(--good);
+  color: #fff;
+}
+
+/* ---------- Chi tiết Buổi chơi ---------- */
+.share-row {
+  align-items: flex-start;
+}
+
+.share-row > .amount {
+  padding-top: 2px;
+}
+
+.share-row-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+
+/* Nút đổi nhanh trạng thái của Người tham gia. */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status-chip svg.icon {
+  width: 16px;
+  height: 16px;
+  color: var(--mute);
+}
+
+.status-chip:active {
+  background: var(--line);
+}
+
+/* Chưa trả: nổi bật hơn nhãn thường. */
+.share-row .tag {
+  font-size: 12.5px;
+  padding: 3px 10px;
+}
+
+.share-row .tag.warn {
+  background: var(--warn);
+  color: #fff;
+}
+
+/* ---------- Lịch sử Kho cầu ---------- */
+.history-row {
+  align-items: flex-start;
+}
+
+.kind-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--panel);
+  color: var(--mute);
+}
+
+.kind-icon.in {
+  background: var(--goodsoft);
+  color: var(--good);
+}
+
+.kind-icon.out {
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.history-row > .amount {
+  padding-top: 2px;
+}
+
+/* Ngày của một dòng: nổi hơn chữ phụ. */
+.row-date {
+  display: inline-block;
+  margin: 2px 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 13px/1.5 var(--font-text);
+}
+
+/* ---------- Chuyển động ---------- */
+/*
+ * Mở trang: trượt nhẹ từ phải. Đổi tab: hiện dần. Bottom sheet: trượt lên khi mở, xuống khi đóng, nền tối
+ * hiện/ẩn dần. Toast: rơi xuống từ trên. Thẻ Người tham gia mới, ô Quả lẻ: hiện dần. Nút trạng thái,
+ * ô chọn, công tắc: đổi màu mượt. Tắt hết khi hệ thống bật Giảm chuyển động.
+ */
+:root {
+  --motion-fast: 0.15s;
+  --motion-page: 0.24s;
+  --motion-sheet-in: 0.28s;
+  --motion-sheet-out: 0.2s;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}
+
+/*
+ * Trang mới (không phải tab) trượt vào; nội dung tab hiện dần khi đổi tab. Chỉ animate các phần tử con:
+ * transform trên chính .screen sẽ kéo Dock, thanh tab (position: fixed) theo trong lúc chạy.
+ */
+.screen:not(.with-tabs) > :not(.dock):not(dialog) {
+  animation: page-in var(--motion-page) var(--ease-out);
+}
+
+.screen.with-tabs > :not(.dock):not(.tabbar):not(dialog):not(.topbar) {
+  animation: fade-up var(--motion-page) var(--ease-out);
+}
+
+dialog.sheet[open] {
+  animation: sheet-in var(--motion-sheet-in) var(--ease-out);
+}
+
+dialog.sheet[open]::backdrop {
+  animation: fade-in var(--motion-sheet-in) ease;
+}
+
+dialog.sheet.closing {
+  animation: sheet-out var(--motion-sheet-out) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+dialog.sheet.closing::backdrop {
+  animation: fade-out var(--motion-sheet-out) ease forwards;
+}
+
+.toast {
+  animation: toast-in var(--motion-page) var(--ease-out);
+}
+
+.participant-card,
+.card,
+.cost-row {
+  animation: fade-up var(--motion-page) var(--ease-out);
+}
+
+.segmented button,
+.btn,
+.icon-button,
+.status-chip,
+.option-row,
+.toggle {
+  transition:
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) ease,
+    opacity var(--motion-fast) ease;
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
@@ -1276,5 +1655,13 @@ dialog.sheet::backdrop {
 
   .toggle::after {
     transition: none;
+  }
+
+  *,
+  *::before,
+  *::after,
+  dialog.sheet::backdrop {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
