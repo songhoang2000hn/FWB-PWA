@@ -100,25 +100,37 @@ export interface MonthlySummary {
   expense: Vnd
 }
 
-/** Phí tháng của một tháng (issue #5). */
+/**
+ * Phí tháng của một tháng (issue #5). `LedgerState.months` có mọi tháng từ tháng Mở sổ đến hết
+ * tháng chứa `asOf` (hoặc đến tháng muộn nhất có bản ghi Phí tháng, nếu muộn hơn).
+ */
 export interface MonthState {
   month: YearMonth
-  /** Mức Phí tháng hiệu lực; `null` khi chưa từng đặt. */
+  /** Mức Phí tháng hiệu lực; `null` khi tháng này và mọi tháng trước đó chưa từng đặt mức. */
   fee: Vnd | null
+  /** Thành viên cố định của tháng, theo thứ tự Danh bạ; `paidOn` là ngày đóng, `null` khi chưa đóng. */
   members: { playerId: string; paidOn: IsoDate | null }[]
 }
 
 /** Công nợ của một Người chơi (issue #5). */
 export interface PlayerDebt {
   playerId: string
+  /** Tổng các khoản trong `items`, luôn > 0. */
   total: Vnd
+  /** Theo thời gian: Phí tháng xếp theo đầu tháng, khoản của Buổi chơi theo ngày Buổi chơi. */
   items: DebtItem[]
 }
 
+/**
+ * Một khoản Công nợ, kèm tham chiếu đến bản ghi gốc cần đánh dấu khi thu:
+ * - `monthlyFee`: Phí tháng chưa đóng → `MonthlyFee` của `month`, khoá `playerId` trong `paidOn`;
+ * - `guestShare`: Phần chia chưa trả của Khách → Người tham gia `playerId` của Buổi chơi `sessionId`;
+ * - `personalCost`: Chi phí riêng chưa hoàn lại → Người tham gia `playerId` của Buổi chơi `sessionId`.
+ */
 export type DebtItem =
-  | { kind: 'monthlyFee'; month: YearMonth; amount: Vnd }
-  | { kind: 'guestShare'; sessionId: string; amount: Vnd }
-  | { kind: 'personalCost'; sessionId: string; amount: Vnd }
+  | { kind: 'monthlyFee'; playerId: string; month: YearMonth; amount: Vnd }
+  | { kind: 'guestShare'; playerId: string; sessionId: string; date: IsoDate; amount: Vnd }
+  | { kind: 'personalCost'; playerId: string; sessionId: string; date: IsoDate; amount: Vnd }
 
 export interface LedgerState {
   /** Ngày các con số "hiện tại" được tính đến. */
@@ -128,8 +140,11 @@ export interface LedgerState {
   sessions: Record<string, SessionResult>
   /** Quỹ (issue #6; hiện mới có Số dư mở sổ, chưa có dòng sổ). */
   fund: FundState
-  /** Phí tháng theo tháng (issue #5; hiện để trống). */
+  /** Phí tháng theo tháng, tăng dần. */
   months: MonthState[]
-  /** Công nợ theo Người chơi (issue #5; hiện để trống). */
+  /**
+   * Công nợ tính đến `asOf`, theo thứ tự Danh bạ; chỉ gồm Người chơi đang nợ. Phí tháng tính đến hết
+   * tháng chứa `asOf`; Buổi chơi chỉ tính khi đã Chốt cầu và có ngày ≤ `asOf`.
+   */
   debts: PlayerDebt[]
 }

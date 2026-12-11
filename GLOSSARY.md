@@ -46,7 +46,7 @@ Số tiền hiện có trong **Quỹ**: **Số dư mở sổ** cộng mọi kho�
 Thời điểm một **Nhóm** bắt đầu được ghi chép, kèm **Số dư mở sổ** và tồn kho cầu ban đầu; không phải là một khoản thu hay chi.
 
 **Phí tháng** (Monthly fee):
-Số tiền mỗi **Thành viên cố định** phải đóng cho một tháng; mỗi tháng có một mức, mặc định lấy theo tháng trước. Chỉ có hai trạng thái: đã đóng hoặc chưa đóng.
+Số tiền mỗi **Thành viên cố định** phải đóng cho một tháng; mỗi tháng có một mức, mặc định lấy theo tháng trước. Chỉ có hai trạng thái: đã đóng hoặc chưa đóng. Chỉ tính từ tháng **Mở sổ** trở đi; tháng chưa có mức (và không tháng nào trước đó có mức) thì chưa sinh **Công nợ**.
 _Avoid_: Quỹ tháng (khi nói về số tiền một người đóng)
 
 **Giao dịch khác** (Other transaction):
@@ -59,7 +59,7 @@ Việc **Thủ quỹ** đếm tiền mặt thực tế và ghi một **Điều c
 Khoản thu hoặc chi sinh ra từ **Kiểm quỹ** để **Số dư** khớp tiền mặt thực tế.
 
 **Công nợ** (Debt):
-Số tiền một **Người chơi** còn nợ **Quỹ**: **Phí tháng** chưa đóng, **Phần chia** của **Khách** chưa trả, hoặc **Chi phí riêng** của **Thành viên cố định** chưa hoàn lại.
+Số tiền một **Người chơi** còn nợ **Quỹ**: **Phí tháng** chưa đóng, **Phần chia** của **Khách** chưa trả, hoặc **Chi phí riêng** của **Thành viên cố định** chưa hoàn lại. Tính đến hôm nay: Phí tháng đến hết tháng hiện tại, Buổi chơi đã **Chốt cầu** có ngày không sau hôm nay.
 _Avoid_: Nợ xấu, khoản phải thu
 
 ## Buổi chơi

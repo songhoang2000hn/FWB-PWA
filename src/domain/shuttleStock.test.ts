@@ -38,7 +38,7 @@ describe('Kho cầu và Giá bình quân', () => {
       expect(ledger.asOf).toBe(ASOF)
       expect(ledger.fund).toEqual({ balance: 1_500_000, entries: [], monthlySummaries: [] })
       expect(ledger.sessions).toEqual({})
-      expect(ledger.months).toEqual([])
+      expect(ledger.months.every((m) => m.fee === null && m.members.length === 0)).toBe(true)
       expect(ledger.debts).toEqual([])
     })
   })
