@@ -386,7 +386,7 @@ describe('Văn bản Phần chia gửi nhóm chat', () => {
     const ledger = deriveLedger(group, ASOF)
 
     expect(shareMessage(ledger.sessions.s1, group.players)).toBe(
-      'Buổi T7 10/01: sân 300k, 6 quả cầu, Nước 60k. 3 người, mỗi người 160k. Khách: Dũng 170k, Em 160k.',
+      'Buổi T7 10/01 · 18:30–20:30: sân 300k, 6 quả cầu, Nước 60k. 3 người, mỗi người 160k. Khách: Dũng 170k, Em 160k.',
     )
   })
 
@@ -395,19 +395,26 @@ describe('Văn bản Phần chia gửi nhóm chat', () => {
     const ledger = deriveLedger(group, ASOF)
 
     expect(shareMessage(ledger.sessions.s1, group.players)).toBe(
-      'Buổi T7 10/01: sân 300k, Nước 60k. 3 người, mỗi người 120k (tạm tính, chưa gồm cầu). Khách: Dũng 130k, Em 120k.',
+      'Buổi T7 10/01 · 18:30–20:30: sân 300k, Nước 60k. 3 người, mỗi người 120k (tạm tính, chưa gồm cầu). Khách: Dũng 130k, Em 120k.',
     )
   })
 
-  it('số tiền lẻ và từ một triệu trở lên viết theo kiểu Việt Nam', () => {
+  it('số tiền lẻ và từ một triệu trở lên viết theo kiểu Việt Nam; Giờ chơi theo Buổi chơi', () => {
     const group = aGroup()
       .player('Dũng')
-      .session({ id: 's1', date: '2026-03-01', courtFee: 1_250_500, shuttlesUsed: 0, participants: [present('Dũng')] })
+      .session({
+        id: 's1',
+        date: '2026-03-01',
+        playTime: { start: '07:00', end: '09:30' },
+        courtFee: 1_250_500,
+        shuttlesUsed: 0,
+        participants: [present('Dũng')],
+      })
       .build()
     const ledger = deriveLedger(group, ASOF)
 
     expect(shareMessage(ledger.sessions.s1, group.players)).toBe(
-      'Buổi CN 01/03: sân 1.250,5k, 0 quả cầu. 1 người, mỗi người 1.251k. Khách: Dũng 1.251k.',
+      'Buổi CN 01/03 · 07:00–09:30: sân 1.250,5k, 0 quả cầu. 1 người, mỗi người 1.251k. Khách: Dũng 1.251k.',
     )
   })
 
@@ -418,7 +425,7 @@ describe('Văn bản Phần chia gửi nhóm chat', () => {
     const ledger = deriveLedger(group, ASOF)
 
     expect(shareMessage(ledger.sessions.s1, group.players)).toBe(
-      'Buổi T7 10/01: sân 300k. Không có ai trong Mẫu số chia.',
+      'Buổi T7 10/01 · 18:30–20:30: sân 300k. Không có ai trong Mẫu số chia.',
     )
   })
 })

@@ -15,6 +15,7 @@ import {
   Tag,
   TopBar,
   formatDate,
+  formatDayMonth,
   formatMonth,
   formatVnd,
   formatWeekday,
@@ -24,6 +25,7 @@ import {
 } from '../../ui'
 import { MembershipActionsSheet, MembershipFormSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
+import { playTimeText } from '../sessions/sessionText'
 import { debtItemText, membershipRange, membershipStatusText, participantStatusText } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
 
@@ -105,7 +107,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         >
           {history.debt ? (
             history.debt.items.map((item, i) => (
-              <ListRow key={i} title={debtItemText(item)} trailing={<span className="amount">{formatVnd(item.amount)}</span>} />
+              <ListRow key={i} title={debtItemText(item, ledger.sessions)} trailing={<span className="amount">{formatVnd(item.amount)}</span>} />
             ))
           ) : (
             <p className="panel-note" data-testid="player-debt">
@@ -135,12 +137,18 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
           label="Khối Buổi chơi đã tham gia"
           aside={<span className="panel-count">{history.sessions.length}</span>}
         >
+          {/* Ngày kèm Giờ chơi như danh sách Buổi chơi (`10/12 · 18:30–20:30`); Buổi chơi khác năm nay thì ghi
+              cả năm. Giờ chơi không bị ngắt dòng giữa chừng. */}
           <div role="list" aria-label="Buổi chơi đã tham gia">
-            {history.sessions.map(({ sessionId, date, unsettled, share }) => (
+            {history.sessions.map(({ sessionId, date, playTime, unsettled, share }) => (
               <div role="listitem" key={sessionId} className="list-row row-link">
                 <Initials text={formatWeekday(date)} tone={isWeekend(date) ? 'weekend' : 'weekday'} shape="square" />
                 <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
-                  <b>{formatDate(date)}</b> <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
+                  <b>
+                    {date.slice(0, 4) === today.slice(0, 4) ? formatDayMonth(date) : formatDate(date)} ·{' '}
+                    <span style={{ whiteSpace: 'nowrap' }}>{playTimeText(playTime)}</span>
+                  </b>{' '}
+                  <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
                   {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
                   <small>{sessionSubtitle(share.status, share.role, share.amountDue, share.paid, unsettled)}</small>
                 </button>

@@ -116,6 +116,7 @@ test('Chi tiết Người chơi: lịch sử, Công nợ, bắt đầu lại K�
   // Khách ở Buổi chơi đã Chốt cầu, chưa trả: Phần chia 200.000đ / 2 = 100.000đ.
   await seedSession(groupId, {
     date: '2026-04-07',
+    playTime: { start: '19:00', end: '21:00' },
     courtFee: 200_000,
     shuttlesUsed: 0,
     participants: [{ playerId: an }, { playerId: binh }],
@@ -135,12 +136,13 @@ test('Chi tiết Người chơi: lịch sử, Công nợ, bắt đầu lại K�
   const debt = page.getByRole('region', { name: 'Công nợ hiện tại' })
   await expect(debt).toContainText('Phí tháng 2/2026')
   await expect(debt).toContainText('Phí tháng 3/2026')
-  await expect(debt).toContainText('Phần chia Buổi chơi 07/04')
+  await expect(debt).toContainText('Phần chia Buổi chơi 07/04 · 19:00–21:00')
 
   await expect(page.getByRole('list', { name: 'Kỳ thành viên' })).toContainText('Từ tháng 1/2026 đến hết tháng 3/2026')
   const sessions = page.getByRole('list', { name: 'Buổi chơi đã tham gia' })
   await expect(sessions.getByRole('listitem')).toHaveCount(1)
-  await expect(sessions).toContainText('07/04/2026')
+  // Ngày kèm Giờ chơi như danh sách Buổi chơi; Buổi chơi khác năm nay thì ghi cả năm.
+  await expect(sessions).toContainText(/07\/04(\/2026)? · 19:00–21:00/)
   await expect(sessions).toContainText('Khách')
   await expect(sessions).toContainText('100.000đ')
   await expect(sessions).toContainText('Chưa trả')

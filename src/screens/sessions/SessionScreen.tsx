@@ -99,8 +99,10 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
 
   return (
     <Screen withDock>
+      {/* Chỉ thứ, ngày và Giờ chơi, không có chữ "Buổi chơi": ở bề rộng 375px kèm nút quay lại và nút Sửa,
+          tiêu đề đầy đủ bị cắt. */}
       <TopBar
-        title={`Buổi chơi ${sessionTitle(session.date)}`}
+        title={sessionTitle(session.date, session.playTime)}
         backTo={back}
         actions={<IconButton icon="edit" label="Sửa Buổi chơi" onClick={() => navigate(paths.editSession(group.id, session.id))} />}
       />
