@@ -73,7 +73,7 @@ export function OverviewTab() {
           <p className="note">Nhập số quả cầu đã dùng để Phần chia thành chính thức và Khách bắt đầu nợ Quỹ.</p>
           <div role="list" aria-label="Buổi chơi Chưa chốt cầu đã qua ngày">
             {overdue.map((session) => (
-              <div role="listitem" key={session.sessionId} className="list-row">
+              <div role="listitem" key={session.sessionId} className="list-row row-link">
                 <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, session.sessionId))}>
                   <b>Buổi chơi {sessionTitle(session.date)}</b>
                   <small>Chưa chốt cầu</small>
@@ -115,7 +115,7 @@ export function OverviewTab() {
           </p>
           <div role="list" aria-label="Người đang nợ">
             {ledger.debts.slice(0, DEBTORS_SHOWN).map((debt) => (
-              <div role="listitem" key={debt.playerId} className="list-row">
+              <div role="listitem" key={debt.playerId} className="list-row row-link">
                 <Initials name={playerName(data, debt.playerId)} />
                 <button type="button" className="row-button" onClick={() => navigate(paths.debts(group.id))}>
                   <b>{playerName(data, debt.playerId)}</b>

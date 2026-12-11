@@ -132,6 +132,12 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(row).toContainText('150.000đ/người')
   await expect(row).toContainText('1 người chưa trả')
 
+  // Bấm vào phần bên phải của dòng (giá, nhãn) cũng mở chi tiết Buổi chơi.
+  const tag = await row.getByText('1 người chưa trả').boundingBox()
+  await page.mouse.click(tag!.x + tag!.width / 2, tag!.y + tag!.height / 2)
+  await expect(page.getByRole('heading', { level: 1, name: /^Buổi chơi / })).toBeVisible()
+  await page.getByRole('button', { name: 'Quay lại' }).click()
+
   // Số dư: 2.000.000 − 600.000 (nhập cầu) − 240.000 (Buổi chơi trước) − 320.000 (sân, Nước, Cuốn cán)
   // + 150.000 (Dũng trả) + 20.000 (An hoàn lại) = 1.010.000đ.
   await openTab(page, 'Tổng quan')

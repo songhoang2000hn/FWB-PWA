@@ -8,7 +8,7 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Lối tắt trên Tổng quan**: đầu mỗi khối có mũi tên sang màn đầy đủ: Công nợ → Công nợ, Tháng → Sổ của tháng đó, Kho cầu → tab Kho cầu, Thu chi gần đây → Sổ. Lối tắt là icon, không dùng link chữ.
 - **Header dính đổ bóng khi cuộn** (`installScrollShadow` ghi `data-scrolled` lên `<html>`), để header tách khỏi nội dung.
 - **Không cho phóng to** trên PWA: thẻ viewport `user-scalable=no`; với iOS (bỏ qua thẻ này) thì chặn thêm cử chỉ chụm ngón (`preventZoom`) và chạm hai lần (`touch-action: manipulation`). Ô nhập dùng chữ 16px để iOS không tự phóng to.
-- **Dòng bấm được có mũi tên ở mép phải** (Danh bạ) và bấm được cả dòng (`.list-row.row-link`). Các nút khác trong dòng (nút `…`) vẫn bấm riêng.
+- **Dòng mở trang chi tiết bấm được cả dòng** (`.list-row.row-link`), kể cả phần số tiền, nhãn, avatar bên phải. Áp dụng cho mọi danh sách: Buổi chơi, Danh bạ, Phí tháng, Công nợ, Sổ, Kho cầu, Giao dịch khác, Kiểm quỹ, Tổng quan, chi tiết Người chơi. Nút và công tắc trong dòng (nút `…`, đã trả, Đã thu) vẫn bấm riêng. Danh bạ có thêm mũi tên ở mép phải.
 
 ## Người chơi và Buổi chơi
 

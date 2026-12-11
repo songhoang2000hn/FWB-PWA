@@ -62,7 +62,7 @@ export function DebtsScreen() {
         </p>
         {debts.map((debt) => (
           <section key={debt.playerId} className="card" aria-label={`Công nợ của ${playerName(data, debt.playerId)}`}>
-            <div className="list-row" style={{ paddingTop: 0 }}>
+            <div className="list-row row-link" style={{ paddingTop: 0 }}>
               <Initials name={playerName(data, debt.playerId)} />
               <button
                 type="button"
@@ -78,7 +78,7 @@ export function DebtsScreen() {
             </div>
             <div role="list" aria-label={`Các khoản nợ của ${playerName(data, debt.playerId)}`}>
               {debt.items.map((item) => (
-                <div role="listitem" key={itemKey(item)} aria-label={debtItemText(item)} className="list-row">
+                <div role="listitem" key={itemKey(item)} aria-label={debtItemText(item)} className="list-row row-link">
                   <button type="button" className="row-button" onClick={() => navigate(itemPath(group.id, item))}>
                     {debtItemText(item)}
                     <small>{formatVnd(item.amount)}</small>

@@ -76,7 +76,7 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
   const kind = KIND_ICON[entry.kind]
 
   return (
-    <div role="listitem" className="list-row history-row">
+    <div role="listitem" className="list-row row-link history-row">
       <span className={`kind-icon ${kind.tone}`} aria-hidden="true">
         <Icon name={kind.icon} />
       </span>

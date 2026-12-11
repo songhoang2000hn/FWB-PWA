@@ -77,7 +77,7 @@ export function CashCountScreen() {
             <SectionTitle>Điều chỉnh đã ghi</SectionTitle>
             <div role="list" aria-label="Điều chỉnh đã ghi">
               {adjustments.map((a) => (
-                <div role="listitem" key={a.id} className="list-row">
+                <div role="listitem" key={a.id} className="list-row row-link">
                   <button type="button" className="row-button" onClick={() => navigate(paths.adjustment(group.id, a.id))}>
                     <b>Điều chỉnh {formatDate(a.date)}</b>
                     {a.note && <small>{a.note}</small>}

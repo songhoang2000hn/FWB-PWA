@@ -137,7 +137,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         >
           <div role="list" aria-label="Buổi chơi đã tham gia">
             {history.sessions.map(({ sessionId, date, unsettled, share }) => (
-              <div role="listitem" key={sessionId} className="list-row">
+              <div role="listitem" key={sessionId} className="list-row row-link">
                 <Initials text={formatWeekday(date)} tone={isWeekend(date) ? 'weekend' : 'weekday'} shape="square" />
                 <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
                   <b>{formatDate(date)}</b> <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
