@@ -1,0 +1,212 @@
+import { useState } from 'react'
+import { useLocation, useParams } from 'wouter'
+import { useCurrentGroup } from '../../app/groupLedger'
+import { paths } from '../../app/routes'
+import { isPlayerReferenced, membershipStatus, playerHistory, type Membership, type Player } from '../../domain'
+import {
+  Button,
+  ConfirmDelete,
+  IconButton,
+  ListRow,
+  OptionRow,
+  Screen,
+  SectionTitle,
+  Tag,
+  TopBar,
+  formatDate,
+  formatMonth,
+  formatVnd,
+  formatWeekday,
+  useToast,
+} from '../../ui'
+import { MembershipActionsSheet, MembershipFormSheet } from './MembershipSheets'
+import { PlayerFormSheet } from './PlayerFormSheet'
+import { debtItemText, membershipRange, membershipStatusText, participantStatusText } from './rosterText'
+import { useRosterWrites } from './rosterWrites'
+
+/** Chi tiết một Người chơi: tư cách, Công nợ, Kỳ thành viên, Buổi chơi, Phí tháng (user story 26). */
+export function PlayerScreen() {
+  const { playerId } = useParams<{ playerId: string }>()
+  const { group, data } = useCurrentGroup()
+  const player = data.players.find((p) => p.id === playerId)
+  const back = paths.roster(group.id)
+
+  if (!player) {
+    return (
+      <Screen>
+        <TopBar title="Người chơi" backTo={back} />
+        <p className="empty">Không tìm thấy Người chơi này trong Danh bạ.</p>
+      </Screen>
+    )
+  }
+  return <PlayerDetail key={player.id} player={player} back={back} />
+}
+
+function PlayerDetail({ player, back }: { player: Player; back: string }) {
+  const { data, ledger, today } = useCurrentGroup()
+  const month = today.slice(0, 7)
+  const [, navigate] = useLocation()
+  const writes = useRosterWrites()
+  const toast = useToast()
+  const [editing, setEditing] = useState(false)
+  const [actionsOpen, setActionsOpen] = useState(false)
+  const [membershipForm, setMembershipForm] = useState<{ membership?: Membership } | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  const status = membershipStatus(data.memberships, player.id, month)
+  const history = playerHistory(data, ledger, player.id)
+  const referenced = isPlayerReferenced(data, player.id)
+  const hasOpenMembership = status.kind === 'member' || status.kind === 'upcoming'
+
+  return (
+    <Screen>
+      <TopBar
+        title={player.name}
+        backTo={back}
+        actions={<IconButton icon="edit" label="Sửa tên Người chơi" onClick={() => setEditing(true)} />}
+      />
+      <div className="pad">
+        <div className="card">
+          <Tag tone={status.kind === 'member' ? 'member' : status.kind === 'upcoming' ? 'neutral' : 'guest'}>
+            {status.kind === 'member' ? 'Thành viên cố định' : status.kind === 'upcoming' ? 'Sắp vào' : 'Khách'}
+          </Tag>
+          <p data-testid="membership-status" style={{ margin: '6px 0 12px' }}>{membershipStatusText(status)}</p>
+          {player.note && <p className="note">{player.note}</p>}
+          {hasOpenMembership ? (
+            <Button full onClick={() => setActionsOpen(true)}>
+              {status.kind === 'upcoming'
+                ? 'Huỷ thêm Thành viên cố định'
+                : status.membership.endMonth !== null
+                  ? 'Huỷ Rời nhóm'
+                  : 'Rời nhóm'}
+            </Button>
+          ) : (
+            <Button full variant="primary" icon="plus" onClick={() => setMembershipForm({})}>
+              Bắt đầu Kỳ thành viên
+            </Button>
+          )}
+        </div>
+
+        <SectionTitle>Công nợ hiện tại</SectionTitle>
+        <section aria-label="Công nợ hiện tại">
+          {history.debt ? (
+            <>
+              <ListRow
+                title={<b>Tổng còn nợ Quỹ</b>}
+                trailing={
+                  <span className="amount owed" data-testid="player-debt">
+                    {formatVnd(history.debt.total)}
+                  </span>
+                }
+              />
+              {history.debt.items.map((item, i) => (
+                <ListRow key={i} title={debtItemText(item)} trailing={<span className="amount">{formatVnd(item.amount)}</span>} />
+              ))}
+            </>
+          ) : (
+            <p className="note" data-testid="player-debt">
+              Không nợ Quỹ.
+            </p>
+          )}
+        </section>
+
+        <SectionTitle>Kỳ thành viên</SectionTitle>
+        <div role="list" aria-label="Kỳ thành viên">
+          {history.memberships.map((m) => (
+            <div role="listitem" key={m.id}>
+              <OptionRow
+                title={membershipRange(m)}
+                subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
+                onClick={() => setMembershipForm({ membership: m })}
+              />
+            </div>
+          ))}
+        </div>
+        {history.memberships.length === 0 && <p className="note">Chưa từng là Thành viên cố định.</p>}
+
+        <SectionTitle>Buổi chơi đã tham gia ({history.sessions.length})</SectionTitle>
+        <div role="list" aria-label="Buổi chơi đã tham gia">
+          {history.sessions.map(({ sessionId, date, unsettled, share }) => (
+            <div role="listitem" key={sessionId}>
+              <ListRow
+                title={
+                  <>
+                    <b>
+                      {formatWeekday(date)} {formatDate(date)}
+                    </b>{' '}
+                    <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
+                    {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
+                  </>
+                }
+                subtitle={sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}
+                trailing={<span className="amount">{formatVnd(share.share)}</span>}
+              />
+            </div>
+          ))}
+        </div>
+        {history.sessions.length === 0 && <p className="note">Chưa tham gia Buổi chơi nào.</p>}
+
+        <SectionTitle>Phí tháng đã đóng ({history.monthlyFeesPaid.length})</SectionTitle>
+        <div role="list" aria-label="Phí tháng đã đóng">
+          {history.monthlyFeesPaid.map((fee) => (
+            <div role="listitem" key={fee.month}>
+              <ListRow
+                title={<b>{formatMonth(fee.month)}</b>}
+                subtitle={`Đóng ngày ${formatDate(fee.paidOn)}`}
+                trailing={<span className="amount in">{fee.amount === null ? 'Chưa có mức' : formatVnd(fee.amount)}</span>}
+              />
+            </div>
+          ))}
+        </div>
+        {history.monthlyFeesPaid.length === 0 && <p className="note">Chưa đóng Phí tháng nào.</p>}
+
+        <div style={{ marginTop: 24 }}>
+          {referenced ? (
+            <p className="note">
+              Không xoá được Người chơi đã có trong Kỳ thành viên, Buổi chơi hoặc Phí tháng. Muốn thôi là Thành viên cố
+              định thì dùng Rời nhóm; lịch sử được giữ nguyên.
+            </p>
+          ) : (
+            <OptionRow icon="trash" title="Xoá Người chơi" danger trailing={null} onClick={() => setConfirmingDelete(true)} />
+          )}
+        </div>
+      </div>
+
+      <PlayerFormSheet open={editing} player={player} onClose={() => setEditing(false)} />
+      <MembershipActionsSheet playerId={actionsOpen ? player.id : null} onClose={() => setActionsOpen(false)} />
+      <MembershipFormSheet
+        open={membershipForm !== null}
+        playerId={player.id}
+        membership={membershipForm?.membership}
+        onClose={() => setMembershipForm(null)}
+      />
+      <ConfirmDelete
+        open={confirmingDelete}
+        what={player.name}
+        consequence={`${player.name} sẽ bị xoá khỏi Danh bạ.`}
+        onConfirm={() => {
+          navigate(back)
+          writes.removePlayer(player.id)
+          toast(`Đã xoá ${player.name}`)
+        }}
+        onCancel={() => setConfirmingDelete(false)}
+      />
+    </Screen>
+  )
+}
+
+function sessionSubtitle(
+  status: Parameters<typeof participantStatusText>[0],
+  role: 'member' | 'guest',
+  bearer: 'fund' | 'self',
+  amountDue: number,
+  paid: boolean,
+  unsettled: boolean,
+): string {
+  const parts = [participantStatusText(status, role)]
+  if (bearer === 'fund') parts.push('Quỹ gánh Phần chia')
+  if (unsettled) parts.push('Phần chia tạm tính')
+  else if (amountDue > 0 && role === 'guest' && status !== 'absentNotCounted') parts.push(paid ? 'Đã trả' : 'Chưa trả')
+  else if (amountDue > 0) parts.push(paid ? 'Đã hoàn lại Chi phí riêng' : 'Chưa hoàn lại Chi phí riêng')
+  return parts.join(' · ')
+}

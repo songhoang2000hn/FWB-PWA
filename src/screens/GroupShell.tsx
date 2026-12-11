@@ -10,6 +10,7 @@ import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { GroupList } from './GroupSwitcher'
 import { MonthlyFeesTab, OverviewTab, SessionsTab, ShuttleStockTab } from './tabs'
 import { MoreTab } from './MoreTab'
+import { PlayerScreen, RosterScreen } from './roster'
 
 const MAX_RETRIES = 5
 const RETRY_DELAY_MS = 1000
@@ -60,6 +61,8 @@ export function GroupShell() {
     <CurrentGroupContext.Provider value={state}>
       <Switch>
         <Route path={groupRoute('settings')} component={GroupSettingsScreen} />
+        <Route path={groupRoute('roster')} component={RosterScreen} />
+        <Route path={groupRoute('roster', ':playerId')} component={PlayerScreen} />
         <Route path={groupRoute('')}>
           <TabScreen groupId={groupId}>
             <OverviewTab />

@@ -48,3 +48,27 @@ export async function openTab(page: Page, label: 'Tổng quan' | 'Buổi chơi' 
 export function fundBalance(page: Page) {
   return page.getByTestId('fund-balance')
 }
+
+/** Tháng hiện tại theo giờ Việt Nam (`YYYY-MM`), như app dùng. */
+export function currentMonthInVietnam(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date())
+}
+
+/** `2026-03` → `tháng 3/2026`, như app hiển thị giữa câu. */
+export function monthText(month: string): string {
+  const [year, m] = month.split('-')
+  return `tháng ${Number(m)}/${year}`
+}
+
+/** Tháng ngay sau `month`. */
+export function nextMonthOf(month: string): string {
+  const [year, m] = month.split('-').map(Number) as [number, number]
+  return m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, '0')}`
+}
+
+/** Mở Danh bạ từ tab Thêm. */
+export async function openRoster(page: Page) {
+  await openTab(page, 'Thêm')
+  await page.getByRole('button', { name: /^Danh bạ/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Danh bạ' })).toBeVisible()
+}

@@ -1,6 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react'
-import type { IsoDate, Vnd } from '../domain'
-import { appendThousand, formatNumber, parseMoneyInput } from './format'
+import { nextMonth, previousMonth, type IsoDate, type Vnd, type YearMonth } from '../domain'
+import { Icon } from './Icon'
+import { appendThousand, formatMonth, formatNumber, parseMoneyInput } from './format'
 
 interface FieldShellProps {
   label: ReactNode
@@ -180,5 +181,63 @@ export function NumberStepperField({ label, hint, error, value, onChange, id: gi
         </button>
       </div>
     </Field>
+  )
+}
+
+export interface MonthFieldProps extends FieldShellProps {
+  value: YearMonth
+  onChange: (value: YearMonth) => void
+  id?: string
+  /** Tháng sớm nhất chọn được. */
+  min?: YearMonth
+  /** Tháng muộn nhất chọn được. */
+  max?: YearMonth
+}
+
+/** Chọn tháng bằng nút ‹ / › (bấm được bằng một tay, chạy trên mọi trình duyệt). */
+export function MonthField({ label, hint, error, value, onChange, id: givenId, min, max }: MonthFieldProps) {
+  const autoId = useId()
+  const id = givenId ?? autoId
+  return (
+    <Field id={id} label={label} hint={hint} error={error}>
+      <div className="stepper month" aria-invalid={error ? true : undefined}>
+        <button type="button" aria-label="Tháng trước" disabled={min !== undefined && value <= min} onClick={() => onChange(previousMonth(value))}>
+          ‹
+        </button>
+        <output id={id} aria-live="polite" aria-describedby={describedBy(id, { hint, error })}>
+          {formatMonth(value)}
+        </output>
+        <button type="button" aria-label="Tháng sau" disabled={max !== undefined && value >= max} onClick={() => onChange(nextMonth(value))}>
+          ›
+        </button>
+      </div>
+    </Field>
+  )
+}
+
+export interface SearchInputProps {
+  value: string
+  onChange: (value: string) => void
+  /** Nhãn cho trình đọc màn hình. */
+  label: string
+  placeholder?: string
+  autoFocus?: boolean
+}
+
+/** Ô tìm kiếm có biểu tượng kính lúp (tìm trong Danh bạ...). */
+export function SearchInput({ value, onChange, label, placeholder, autoFocus }: SearchInputProps) {
+  return (
+    <div className="search-input">
+      <Icon name="search" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        autoComplete="off"
+        autoFocus={autoFocus}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
   )
 }
