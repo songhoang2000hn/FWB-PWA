@@ -16,7 +16,8 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-fwb \"playwright test\"",
+    "test:emulator": "firebase emulators:exec --only auth,firestore --project demo-fwb \"vitest run --config vitest.emulator.config.ts\"",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-fwb \"vitest run --config vitest.emulator.config.ts && playwright test\"",
     "deploy": "npm run build && firebase deploy --only hosting,firestore:rules"
   },
   "dependencies": {
@@ -25,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",

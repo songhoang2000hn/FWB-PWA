@@ -24,6 +24,7 @@
   "include": [
     "vite.config.ts",
     "playwright.config.ts",
+    "vitest.emulator.config.ts",
     "e2e"
   ]
 }

@@ -1,0 +1,348 @@
+// Lớp dữ liệu: ánh xạ Firestore ⇄ kiểu dữ liệu gốc của module domain (spec #1, ADR 0001).
+// Không tính toán gì ở đây: Số dư, Kho cầu, Giá bình quân, Phần chia, Công nợ không bao giờ được lưu.
+//
+// Cấu trúc Firestore:
+//   groups/{groupId}                 { name, ownerId, roles, opening, createdAt }
+//   groups/{groupId}/players/{id}    Người chơi
+//   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
+//   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
+// `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
+
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  type Auth,
+} from 'firebase/auth'
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocFromCache,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+  type DocumentData,
+  type DocumentReference,
+  type DocumentSnapshot,
+  type Firestore,
+  type Unsubscribe,
+} from 'firebase/firestore'
+import type {
+  Adjustment,
+  CreatedAt,
+  GroupData,
+  IsoDate,
+  Membership,
+  MonthlyFee,
+  Opening,
+  OtherTransaction,
+  Player,
+  Session,
+  ShuttlePurchase,
+  SourceRecord,
+  Vnd,
+  YearMonth,
+} from '../domain'
+
+export type { Unsubscribe }
+
+/** Người dùng đang đăng nhập (Thủ quỹ). */
+export interface CurrentUser {
+  uid: string
+  displayName: string | null
+  email: string | null
+  photoURL: string | null
+}
+
+/** Thông tin tài liệu Nhóm (không gồm các subcollection). */
+export interface Group {
+  id: string
+  name: string
+  ownerId: string
+  opening: Opening
+  createdAt: CreatedAt
+}
+
+/** Một Nhóm kèm toàn bộ dữ liệu gốc của nó, sẵn sàng đưa vào `deriveLedger(data)`. */
+export interface LoadedGroup {
+  group: Group
+  data: GroupData
+}
+
+/** Nội dung một bản ghi khi tạo: mọi trường trừ `id` và `createdAt` (lớp dữ liệu tự gán). */
+export type RecordInput<T extends SourceRecord> = Omit<T, 'id' | 'createdAt'>
+
+/**
+ * Phần cần sửa của một bản ghi. Trường có mặt với giá trị `undefined` thì bị xoá khỏi tài liệu
+ * (dùng cho trường tuỳ chọn như `note`). `id` và `createdAt` luôn bị bỏ qua.
+ */
+export type RecordPatch<T extends SourceRecord> = Partial<RecordInput<T>>
+
+/**
+ * Kết quả tạo mới: `id` có ngay (kể cả khi offline), còn `committed` chỉ xong khi server đã nhận.
+ * Khi offline, `committed` chờ đến lúc có mạng; dữ liệu mới vẫn hiện ngay qua các hàm subscribe,
+ * nên UI không cần chờ `committed` để đóng form, chỉ nên bắt lỗi của nó.
+ */
+export interface Created {
+  id: string
+  committed: Promise<void>
+}
+
+/** Tạo/sửa/xoá một loại bản ghi trong subcollection của Nhóm. */
+export interface RecordStore<T extends SourceRecord> {
+  /** Tạo bản ghi mới, `createdAt` = `Date.now()`. */
+  create(groupId: string, input: RecordInput<T>): Created
+  /** Sửa bản ghi; không đổi `createdAt`. Promise xong khi server đã nhận. */
+  update(groupId: string, id: string, patch: RecordPatch<T>): Promise<void>
+  /** Xoá bản ghi. Promise xong khi server đã nhận. */
+  remove(groupId: string, id: string): Promise<void>
+}
+
+/** Mọi thao tác dữ liệu UI cần. Tạo bằng `createDataLayer`; app dùng bản `dataLayer` trong `src/data`. */
+export interface DataLayer {
+  /** Đăng nhập bằng Google (cửa sổ popup). Phiên được giữ khi mở lại app. */
+  signInWithGoogle(): Promise<void>
+  /** Đăng xuất. */
+  signOut(): Promise<void>
+  /** Theo dõi người dùng hiện tại; gọi ngay một lần khi đã biết trạng thái, `null` là chưa đăng nhập. */
+  onUserChanged(callback: (user: CurrentUser | null) => void): Unsubscribe
+
+  /** Theo dõi danh sách Nhóm mà `ownerId` là chủ, sắp theo thời điểm tạo. */
+  subscribeGroups(ownerId: string, onNext: (groups: Group[]) => void, onError?: (error: Error) => void): Unsubscribe
+  /** Tạo Nhóm kèm Mở sổ, chủ là người đang đăng nhập. Ném lỗi nếu chưa đăng nhập. */
+  createGroup(input: { name: string; opening: Opening }): Created
+  /** Sửa tên Nhóm và/hoặc Mở sổ (thay cả khối Mở sổ). */
+  updateGroup(groupId: string, patch: { name?: string; opening?: Opening }): Promise<void>
+  /**
+   * Theo dõi toàn bộ dữ liệu gốc của một Nhóm. Chỉ phát lần đầu khi tài liệu Nhóm và mọi
+   * subcollection đều đã có dữ liệu, sau đó phát lại mỗi khi có thay đổi. Gặp lỗi (ví dụ không có
+   * quyền, Nhóm không tồn tại) thì gọi `onError` một lần và ngừng theo dõi.
+   */
+  subscribeGroup(groupId: string, onNext: (loaded: LoadedGroup) => void, onError?: (error: Error) => void): Unsubscribe
+
+  players: RecordStore<Player>
+  memberships: RecordStore<Membership>
+  sessions: RecordStore<Session>
+  shuttlePurchases: RecordStore<ShuttlePurchase>
+  otherTransactions: RecordStore<OtherTransaction>
+  adjustments: RecordStore<Adjustment>
+
+  /** Đặt mức Phí tháng cho `month`; `null` để bỏ mức riêng (lấy theo tháng trước). */
+  setMonthlyFeeAmount(groupId: string, month: YearMonth, amount: Vnd | null): Promise<void>
+  /** Đánh dấu Người chơi đã đóng Phí tháng `month` vào ngày `paidOn`. */
+  markMonthlyFeePaid(groupId: string, month: YearMonth, playerId: string, paidOn: IsoDate): Promise<void>
+  /** Bỏ đánh dấu đã đóng Phí tháng. */
+  unmarkMonthlyFeePaid(groupId: string, month: YearMonth, playerId: string): Promise<void>
+}
+
+/** Tên subcollection trùng tên trường tương ứng trong `GroupData`. */
+const RECORD_COLLECTIONS = [
+  'players',
+  'memberships',
+  'monthlyFees',
+  'sessions',
+  'shuttlePurchases',
+  'otherTransactions',
+  'adjustments',
+] as const satisfies readonly Exclude<keyof GroupData, 'opening'>[]
+
+type RecordCollection = (typeof RECORD_COLLECTIONS)[number]
+
+/** Tạo lớp dữ liệu trên một Firestore và Auth cụ thể (app thật hoặc emulator trong test). */
+export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
+  const groupRef = (groupId: string) => doc(db, 'groups', groupId)
+  const recordsRef = (groupId: string, name: RecordCollection) => collection(db, 'groups', groupId, name)
+  const monthlyFeeRef = (groupId: string, month: YearMonth) => doc(recordsRef(groupId, 'monthlyFees'), month)
+
+  function recordStore<T extends SourceRecord>(name: Exclude<RecordCollection, 'monthlyFees'>): RecordStore<T> {
+    return {
+      create(groupId, input) {
+        const ref = doc(recordsRef(groupId, name))
+        const committed = setDoc(ref, { ...withoutUndefined(withoutKeys(input)), createdAt: Timestamp.now() })
+        return { id: ref.id, committed }
+      },
+      update(groupId, id, patch) {
+        return updateDoc(doc(recordsRef(groupId, name), id), toUpdate(withoutKeys(patch)))
+      },
+      remove(groupId, id) {
+        return deleteDoc(doc(recordsRef(groupId, name), id))
+      },
+    }
+  }
+
+  /** Ghi gộp vào tài liệu Phí tháng; gán `createdAt` nếu tài liệu chưa có. */
+  async function writeMonthlyFee(groupId: string, month: YearMonth, fields: DocumentData) {
+    const ref = monthlyFeeRef(groupId, month)
+    const isNew = !(await exists(ref))
+    await setDoc(ref, { ...fields, month, ...(isNew ? { createdAt: Timestamp.now() } : {}) }, { merge: true })
+  }
+
+  return {
+    async signInWithGoogle() {
+      await signInWithPopup(auth, new GoogleAuthProvider())
+    },
+    signOut() {
+      return firebaseSignOut(auth)
+    },
+    onUserChanged(callback) {
+      return onAuthStateChanged(auth, (user) =>
+        callback(
+          user && { uid: user.uid, displayName: user.displayName, email: user.email, photoURL: user.photoURL },
+        ),
+      )
+    },
+
+    subscribeGroups(ownerId, onNext, onError) {
+      const q = query(collection(db, 'groups'), where('ownerId', '==', ownerId))
+      return onSnapshot(
+        q,
+        (snap) => onNext(snap.docs.map(toGroup).sort((a, b) => a.createdAt - b.createdAt)),
+        onError,
+      )
+    },
+    createGroup({ name, opening }) {
+      const ownerId = auth.currentUser?.uid
+      if (!ownerId) throw new Error('Cần đăng nhập trước khi tạo Nhóm.')
+      const ref = doc(collection(db, 'groups'))
+      const committed = setDoc(ref, { name, ownerId, roles: {}, opening, createdAt: Timestamp.now() })
+      return { id: ref.id, committed }
+    },
+    updateGroup(groupId, patch) {
+      return updateDoc(groupRef(groupId), withoutUndefined(patch))
+    },
+    subscribeGroup(groupId, onNext, onError) {
+      let group: Group | undefined
+      const records: Partial<Record<RecordCollection, SourceRecord[]>> = {}
+      let stopped = false
+
+      const emit = () => {
+        if (stopped || !group || RECORD_COLLECTIONS.some((name) => !records[name])) return
+        onNext({
+          group,
+          data: {
+            opening: group.opening,
+            players: records.players as Player[],
+            memberships: records.memberships as Membership[],
+            monthlyFees: records.monthlyFees as MonthlyFee[],
+            sessions: records.sessions as Session[],
+            shuttlePurchases: records.shuttlePurchases as ShuttlePurchase[],
+            otherTransactions: records.otherTransactions as OtherTransaction[],
+            adjustments: records.adjustments as Adjustment[],
+          },
+        })
+      }
+      const fail = (error: Error) => {
+        if (stopped) return
+        stop()
+        onError?.(error)
+      }
+
+      const unsubscribes = [
+        onSnapshot(
+          groupRef(groupId),
+          (snap) => {
+            if (!snap.exists()) return fail(new Error(`Không tìm thấy Nhóm ${groupId}.`))
+            group = toGroup(snap)
+            emit()
+          },
+          fail,
+        ),
+        ...RECORD_COLLECTIONS.map((name) =>
+          onSnapshot(
+            recordsRef(groupId, name),
+            (snap) => {
+              records[name] = snap.docs.map(name === 'monthlyFees' ? toMonthlyFee : toRecord)
+              emit()
+            },
+            fail,
+          ),
+        ),
+      ]
+      function stop() {
+        stopped = true
+        unsubscribes.forEach((unsubscribe) => unsubscribe())
+      }
+      return stop
+    },
+
+    players: recordStore<Player>('players'),
+    memberships: recordStore<Membership>('memberships'),
+    sessions: recordStore<Session>('sessions'),
+    shuttlePurchases: recordStore<ShuttlePurchase>('shuttlePurchases'),
+    otherTransactions: recordStore<OtherTransaction>('otherTransactions'),
+    adjustments: recordStore<Adjustment>('adjustments'),
+
+    setMonthlyFeeAmount(groupId, month, amount) {
+      return writeMonthlyFee(groupId, month, { amount })
+    },
+    markMonthlyFeePaid(groupId, month, playerId, paidOn) {
+      return writeMonthlyFee(groupId, month, { paidOn: { [playerId]: paidOn } })
+    },
+    async unmarkMonthlyFeePaid(groupId, month, playerId) {
+      if (!(await exists(monthlyFeeRef(groupId, month)))) return
+      await writeMonthlyFee(groupId, month, { paidOn: { [playerId]: deleteField() } })
+    },
+  }
+}
+
+/** Tài liệu có tồn tại không: xem bộ nhớ đệm trước (chạy được offline), rồi mới hỏi server. */
+async function exists(ref: DocumentReference): Promise<boolean> {
+  try {
+    return (await getDocFromCache(ref)).exists()
+  } catch {
+    // Chưa có trong bộ nhớ đệm.
+  }
+  try {
+    return (await getDoc(ref)).exists()
+  } catch {
+    return false
+  }
+}
+
+function toMillis(value: unknown): CreatedAt {
+  return value instanceof Timestamp ? value.toMillis() : 0
+}
+
+function toGroup(snap: DocumentSnapshot): Group {
+  const data = snap.data()!
+  return { id: snap.id, name: data.name, ownerId: data.ownerId, opening: data.opening, createdAt: toMillis(data.createdAt) }
+}
+
+function toRecord(snap: DocumentSnapshot): SourceRecord {
+  const data = snap.data()!
+  return { ...data, id: snap.id, createdAt: toMillis(data.createdAt) }
+}
+
+function toMonthlyFee(snap: DocumentSnapshot): MonthlyFee {
+  const data = snap.data()!
+  return {
+    id: snap.id,
+    createdAt: toMillis(data.createdAt),
+    month: data.month ?? snap.id,
+    amount: data.amount ?? null,
+    paidOn: data.paidOn ?? {},
+  }
+}
+
+/** Bỏ `id`, `createdAt` lỡ có trong dữ liệu đầu vào (ví dụ UI truyền cả bản ghi để sửa). */
+function withoutKeys(input: object): Record<string, unknown> {
+  const { id: _id, createdAt: _createdAt, ...rest } = input as Record<string, unknown>
+  return rest
+}
+
+/** Firestore không nhận `undefined`: bỏ các trường đó khi tạo mới. */
+function withoutUndefined(input: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined))
+}
+
+/** Khi sửa: trường `undefined` nghĩa là xoá trường đó khỏi tài liệu. */
+function toUpdate(patch: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, value === undefined ? deleteField() : value]))
+}

@@ -1,0 +1,211 @@
+// Lớp dữ liệu trên Firebase emulator: ghi dữ liệu gốc qua lớp dữ liệu rồi đọc lại đúng kiểu domain.
+import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
+import { GoogleAuthProvider, connectAuthEmulator, getAuth, signInWithCredential } from 'firebase/auth'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { GroupData, Opening, Session } from '../domain'
+import { createDataLayer, type DataLayer, type LoadedGroup } from './dataLayer'
+
+const apps: FirebaseApp[] = []
+
+/** Một người dùng đã đăng nhập Google (giả trên Auth emulator) với lớp dữ liệu riêng. */
+async function signedInAs(sub: string): Promise<{ data: DataLayer; uid: string }> {
+  const app = initializeApp({ apiKey: 'demo-api-key', projectId: 'demo-fwb' }, `${sub}-${Date.now()}`)
+  apps.push(app)
+  const auth = getAuth(app)
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  const db = getFirestore(app)
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+  const { user } = await signInWithCredential(
+    auth,
+    GoogleAuthProvider.credential(JSON.stringify({ sub, email: `${sub}@example.com` })),
+  )
+  return { data: createDataLayer(db, auth), uid: user.uid }
+}
+
+/** Chờ lần phát đầu tiên thoả `accept` của một Nhóm. */
+function loadGroup(data: DataLayer, groupId: string, accept: (loaded: LoadedGroup) => boolean = () => true) {
+  return new Promise<LoadedGroup>((resolve, reject) => {
+    const stop = data.subscribeGroup(
+      groupId,
+      (loaded) => {
+        if (!accept(loaded)) return
+        stop()
+        resolve(loaded)
+      },
+      reject,
+    )
+  })
+}
+
+const opening: Opening = { date: '2026-01-01', balance: 1_000_000, shuttleCount: 24, shuttleValue: 480_000 }
+const byId = <T extends { id: string }>(records: T[]) => [...records].sort((a, b) => a.id.localeCompare(b.id))
+
+afterAll(async () => {
+  await Promise.all(apps.map((app) => deleteApp(app)))
+})
+
+describe('Lớp dữ liệu', () => {
+  let thuQuy: DataLayer
+  let thuQuyUid: string
+  let groupId: string
+  let ids: Record<string, string>
+  let before: number
+  let after: number
+
+  beforeAll(async () => {
+    ;({ data: thuQuy, uid: thuQuyUid } = await signedInAs('thu-quy'))
+    before = Date.now()
+    const group = thuQuy.createGroup({ name: 'Cầu lông tối thứ Ba', opening })
+    groupId = group.id
+    await group.committed
+
+    const an = thuQuy.players.create(groupId, { name: 'An', note: 'Tay trái' })
+    const binh = thuQuy.players.create(groupId, { name: 'Bình' })
+    const membership = thuQuy.memberships.create(groupId, { playerId: an.id, startMonth: '2026-01', endMonth: null })
+    const session = thuQuy.sessions.create(groupId, {
+      date: '2026-01-06',
+      courtFee: 300_000,
+      shuttlesUsed: null,
+      sharedCosts: [{ id: 'c1', description: 'Nước', amount: 20_000 }],
+      participants: [
+        { playerId: an.id, status: 'present', personalCosts: [], paid: false },
+        { playerId: binh.id, status: 'absentCounted', personalCosts: [{ id: 'c2', description: 'Vợt', amount: 50_000 }], paid: true },
+      ],
+    })
+    const purchase = thuQuy.shuttlePurchases.create(groupId, { date: '2026-01-05', tubes: 2, looseShuttles: 3, amount: 650_000 })
+    const other = thuQuy.otherTransactions.create(groupId, { date: '2026-01-07', direction: 'income', description: 'Tài trợ', amount: 200_000 })
+    const adjustment = thuQuy.adjustments.create(groupId, { date: '2026-01-31', amount: -5_000, note: 'Kiểm quỹ' })
+    await Promise.all([an, binh, membership, session, purchase, other, adjustment].map((created) => created.committed))
+
+    await thuQuy.setMonthlyFeeAmount(groupId, '2026-01', 150_000)
+    await thuQuy.markMonthlyFeePaid(groupId, '2026-01', an.id, '2026-01-03')
+    await thuQuy.markMonthlyFeePaid(groupId, '2026-01', binh.id, '2026-01-04')
+    await thuQuy.unmarkMonthlyFeePaid(groupId, '2026-01', binh.id)
+    await thuQuy.markMonthlyFeePaid(groupId, '2026-02', an.id, '2026-02-02')
+    after = Date.now()
+
+    ids = {
+      an: an.id,
+      binh: binh.id,
+      membership: membership.id,
+      session: session.id,
+      purchase: purchase.id,
+      other: other.id,
+      adjustment: adjustment.id,
+    }
+  })
+
+  it('ghi một bộ dữ liệu gốc rồi đọc lại đúng kiểu domain', async () => {
+    const { group, data } = await loadGroup(thuQuy, groupId)
+    const createdAt = expect.any(Number)
+
+    expect(group).toEqual({ id: groupId, name: 'Cầu lông tối thứ Ba', ownerId: thuQuyUid, opening, createdAt })
+    const expected: GroupData = {
+      opening,
+      players: byId([
+        { id: ids.an, createdAt, name: 'An', note: 'Tay trái' },
+        { id: ids.binh, createdAt, name: 'Bình' },
+      ]),
+      memberships: [{ id: ids.membership, createdAt, playerId: ids.an, startMonth: '2026-01', endMonth: null }],
+      monthlyFees: [
+        { id: '2026-01', createdAt, month: '2026-01', amount: 150_000, paidOn: { [ids.an]: '2026-01-03' } },
+        { id: '2026-02', createdAt, month: '2026-02', amount: null, paidOn: { [ids.an]: '2026-02-02' } },
+      ],
+      sessions: [
+        {
+          id: ids.session,
+          createdAt,
+          date: '2026-01-06',
+          courtFee: 300_000,
+          shuttlesUsed: null,
+          sharedCosts: [{ id: 'c1', description: 'Nước', amount: 20_000 }],
+          participants: [
+            { playerId: ids.an, status: 'present', personalCosts: [], paid: false },
+            { playerId: ids.binh, status: 'absentCounted', personalCosts: [{ id: 'c2', description: 'Vợt', amount: 50_000 }], paid: true },
+          ],
+        },
+      ],
+      shuttlePurchases: [{ id: ids.purchase, createdAt, date: '2026-01-05', tubes: 2, looseShuttles: 3, amount: 650_000 }],
+      otherTransactions: [{ id: ids.other, createdAt, date: '2026-01-07', direction: 'income', description: 'Tài trợ', amount: 200_000 }],
+      adjustments: [{ id: ids.adjustment, createdAt, date: '2026-01-31', amount: -5_000, note: 'Kiểm quỹ' }],
+    }
+    expect({ ...data, players: byId(data.players) }).toEqual(expected)
+
+    const records = [group, ...data.players, ...data.memberships, ...data.monthlyFees, ...data.sessions,
+      ...data.shuttlePurchases, ...data.otherTransactions, ...data.adjustments]
+    for (const record of records) {
+      expect(record.createdAt).toBeGreaterThanOrEqual(before)
+      expect(record.createdAt).toBeLessThanOrEqual(after)
+    }
+  })
+
+  it('sửa bản ghi không đổi createdAt; trường undefined bị xoá; xoá bản ghi thì biến mất', async () => {
+    const { data: old } = await loadGroup(thuQuy, groupId)
+    const oldAn = old.players.find((p) => p.id === ids.an)!
+    const oldSession = old.sessions[0]
+
+    // UI có thể truyền cả bản ghi cũ: id và createdAt trong đó bị bỏ qua.
+    await thuQuy.players.update(groupId, ids.an, { ...oldAn, name: 'An Nguyễn', note: undefined })
+    await thuQuy.sessions.update(groupId, ids.session, { shuttlesUsed: 10 })
+    await thuQuy.adjustments.remove(groupId, ids.adjustment)
+    await thuQuy.updateGroup(groupId, { name: 'Tối thứ Năm', opening: { ...opening, balance: 900_000 } })
+    await thuQuy.setMonthlyFeeAmount(groupId, '2026-01', 160_000)
+
+    const { group, data } = await loadGroup(thuQuy, groupId)
+    expect(group.name).toBe('Tối thứ Năm')
+    expect(data.opening.balance).toBe(900_000)
+    expect(data.players.find((p) => p.id === ids.an)).toEqual({ id: ids.an, createdAt: oldAn.createdAt, name: 'An Nguyễn' })
+    expect(data.sessions[0]).toEqual<Session>({ ...oldSession, shuttlesUsed: 10 })
+    expect(data.adjustments).toEqual([])
+    const fee = data.monthlyFees.find((f) => f.id === '2026-01')!
+    expect(fee).toEqual({ ...old.monthlyFees.find((f) => f.id === '2026-01'), amount: 160_000 })
+  })
+
+  it('đặt Phí tháng về null thì bỏ mức riêng nhưng giữ người đã đóng', async () => {
+    await thuQuy.setMonthlyFeeAmount(groupId, '2026-01', null)
+    const { data } = await loadGroup(thuQuy, groupId)
+    expect(data.monthlyFees.find((f) => f.id === '2026-01')).toMatchObject({ amount: null, paidOn: { [ids.an]: '2026-01-03' } })
+  })
+
+  it('subscribeGroup phát lại khi có thay đổi', async () => {
+    const seen: number[] = []
+    const changed = loadGroup(thuQuy, groupId, ({ data }) => {
+      seen.push(data.otherTransactions.length)
+      return data.otherTransactions.length === 2
+    })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await thuQuy.otherTransactions.create(groupId, { date: '2026-01-08', direction: 'expense', description: 'Băng cán', amount: 30_000 }).committed
+    await changed
+    expect(seen[0]).toBe(1)
+    expect(seen.at(-1)).toBe(2)
+  })
+
+  it('danh sách Nhóm chỉ gồm Nhóm của mình, sắp theo thời điểm tạo', async () => {
+    const second = thuQuy.createGroup({ name: 'Cuối tuần', opening })
+    await second.committed
+    const groups = await new Promise<{ id: string }[]>((resolve, reject) => {
+      const stop = thuQuy.subscribeGroups(thuQuyUid, (list) => (stop(), resolve(list)), reject)
+    })
+    expect(groups.map((g) => g.id)).toEqual([groupId, second.id])
+  })
+
+  it('người dùng khác không xem được Nhóm: subscribeGroup báo lỗi, danh sách Nhóm trống', async () => {
+    const { data: other, uid: otherUid } = await signedInAs('nguoi-khac')
+    await expect(loadGroup(other, groupId)).rejects.toMatchObject({ code: 'permission-denied' })
+    const groups = await new Promise<unknown[]>((resolve, reject) => {
+      const stop = other.subscribeGroups(otherUid, (list) => (stop(), resolve(list)), reject)
+    })
+    expect(groups).toEqual([])
+  })
+
+  it('theo dõi người dùng hiện tại và đăng xuất', async () => {
+    const users: (string | null)[] = []
+    const stop = thuQuy.onUserChanged((user) => users.push(user?.email ?? null))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await thuQuy.signOut()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    stop()
+    expect(users).toEqual(['thu-quy@example.com', null])
+  })
+})
