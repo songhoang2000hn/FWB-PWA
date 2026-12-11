@@ -1,6 +1,6 @@
 // Hệ thống giao diện dùng chung (theo prototype trên nhánh prototype/ui). Màn hình chỉ import từ đây.
 // CSS: theme.css (token màu/khoảng cách/chữ, sáng/tối, lớp của các thành phần), nạp một lần ở main.tsx.
-export { Button, IconButton, LinkButton, Spinner, Tag, type ButtonProps, type IconButtonProps } from './Button'
+export { Button, IconButton, LinkButton, Spinner, Tag, Toggle, type ButtonProps, type IconButtonProps } from './Button'
 export { Icon, type IconName } from './Icon'
 export {
   Dock,

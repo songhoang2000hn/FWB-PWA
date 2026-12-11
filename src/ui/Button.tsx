@@ -64,3 +64,28 @@ export function Spinner({ large, label }: { large?: boolean; label?: string }) {
 export function Tag({ tone = 'neutral', children }: { tone?: 'member' | 'guest' | 'good' | 'warn' | 'neutral'; children: ReactNode }) {
   return <span className={`tag ${tone}`}>{children}</span>
 }
+
+/** Công tắc bật/tắt (đã trả, nhập số cầu...). Có `aria-pressed` để trình đọc màn hình đọc được trạng thái. */
+export function Toggle({
+  pressed,
+  onChange,
+  label,
+  disabled,
+}: {
+  pressed: boolean
+  onChange: (pressed: boolean) => void
+  /** Nhãn cho trình đọc màn hình (bắt buộc vì nút không có chữ). */
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className="toggle"
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={() => onChange(!pressed)}
+    />
+  )
+}

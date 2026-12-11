@@ -54,6 +54,16 @@ export function currentMonthInVietnam(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date())
 }
 
+/** Hôm nay theo giờ Việt Nam (`YYYY-MM-DD`), như app dùng. */
+export function todayInVietnam(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+}
+
+/** `2026-12-13` → `13/12`, như app hiển thị ngày ngắn. */
+export function dayMonthText(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`
+}
+
 /** `2026-03` → `tháng 3/2026`, như app hiển thị giữa câu. */
 export function monthText(month: string): string {
   const [year, m] = month.split('-')

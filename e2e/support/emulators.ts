@@ -164,18 +164,37 @@ export interface SeedParticipant {
 /** Thêm Buổi chơi; `shuttlesUsed` bỏ trống là Chưa chốt cầu. Trả về id. */
 export function seedSession(
   groupId: string,
-  input: { date: string; courtFee: number; shuttlesUsed?: number | null; participants: SeedParticipant[] },
+  input: {
+    date: string
+    courtFee: number
+    shuttlesUsed?: number | null
+    sharedCosts?: { id: string; description: string; amount: number }[]
+    participants: SeedParticipant[]
+  },
 ): Promise<string> {
   return seedRecord(groupId, 'sessions', {
     date: input.date,
     courtFee: input.courtFee,
     shuttlesUsed: input.shuttlesUsed ?? null,
-    sharedCosts: [],
+    sharedCosts: input.sharedCosts ?? [],
     participants: input.participants.map((p) => ({
       playerId: p.playerId,
       status: p.status ?? 'present',
       personalCosts: p.personalCosts ?? [],
       paid: p.paid ?? false,
     })),
+  })
+}
+
+/** Thêm Lần nhập cầu (`amount` là tổng tiền Quỹ chi); trả về id. */
+export function seedShuttlePurchase(
+  groupId: string,
+  input: { date: string; tubes: number; looseShuttles?: number; amount: number },
+): Promise<string> {
+  return seedRecord(groupId, 'shuttlePurchases', {
+    date: input.date,
+    tubes: input.tubes,
+    looseShuttles: input.looseShuttles ?? 0,
+    amount: input.amount,
   })
 }
