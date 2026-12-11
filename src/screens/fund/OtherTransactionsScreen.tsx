@@ -18,7 +18,7 @@ export function OtherTransactionsScreen() {
         <p className="note">Khoản thu hoặc chi của Quỹ không thuộc Buổi chơi, Phí tháng hay Lần nhập cầu (mua lưới, tài trợ…).</p>
         <div role="list" aria-label="Giao dịch khác">
           {transactions.map((t) => (
-            <div role="listitem" key={t.id} aria-label={t.description} className="list-row">
+            <div role="listitem" key={t.id} aria-label={t.description} className="list-row row-link">
               <button type="button" className="row-button" onClick={() => navigate(paths.otherTransaction(group.id, t.id))}>
                 <b>{t.description}</b>
                 <small>

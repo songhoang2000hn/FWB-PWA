@@ -149,7 +149,7 @@ export function MonthlyFeesTab() {
         )}
         <div role="list" aria-label="Thành viên cố định trong tháng">
           {state.members.map(({ playerId, paidOn }) => (
-            <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row">
+            <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row row-link">
               <Initials name={nameOf(playerId)} />
               <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, playerId))}>
                 <b>{nameOf(playerId)}</b> <Tag tone="member">Cố định</Tag>
@@ -173,7 +173,7 @@ export function MonthlyFeesTab() {
         {upcoming.length > 0 && (
           <div role="list" aria-label="Sắp vào">
             {upcoming.map(({ player, status }) => (
-              <div role="listitem" key={player.id} aria-label={player.name} className="list-row">
+              <div role="listitem" key={player.id} aria-label={player.name} className="list-row row-link">
                 <Initials name={player.name} />
                 <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, player.id))}>
                   <b>{player.name}</b> <Tag tone="neutral">Sắp vào</Tag>
@@ -203,7 +203,7 @@ export function MonthlyFeesTab() {
             </p>
             <div role="list" aria-label="Đã đóng nhưng không phải Thành viên cố định">
               {paidByNonMembers.map((playerId) => (
-                <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row">
+                <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row row-link">
                   <Initials name={nameOf(playerId)} />
                   <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, playerId))}>
                     <b>{nameOf(playerId)}</b>

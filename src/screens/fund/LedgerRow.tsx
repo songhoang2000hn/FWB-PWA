@@ -14,7 +14,7 @@ export function LedgerRow({ entry, showBalance = true }: { entry: LedgerEntry; s
   const title = ledgerEntryTitle(entry, data)
   const detail = ledgerEntryDetail(entry, data)
   return (
-    <div role="listitem" aria-label={title} className="list-row">
+    <div role="listitem" aria-label={title} className="list-row row-link">
       <button type="button" className="row-button" onClick={() => navigate(ledgerEntryPath(group.id, entry))}>
         <b>{title}</b>
         <small>{[formatDayMonth(entry.date), detail].filter(Boolean).join(' · ')}</small>

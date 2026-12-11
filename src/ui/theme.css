@@ -1451,14 +1451,14 @@ dialog.sheet:focus {
   inset: 0;
 }
 
-.list-row.row-link > :not(.row-button) {
+/* Nút, công tắc trong dòng nằm trên lớp phủ và bấm riêng; phần còn lại (số tiền, nhãn, avatar, mũi tên)
+   để lọt cú bấm xuống lớp phủ của nút tên, nên bấm chỗ nào trên dòng cũng mở chi tiết. */
+.list-row.row-link > button:not(.row-button) {
   position: relative;
   z-index: 1;
 }
 
-.list-row.row-link > .row-chevron,
-.list-row.row-link > .initials {
-  z-index: 0;
+.list-row.row-link > :not(button) {
   pointer-events: none;
 }
 

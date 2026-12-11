@@ -50,7 +50,7 @@ function SessionRow({ session, result, onOpen }: { session: Session; result: Ses
   const weekday = formatWeekday(session.date)
   const weekend = weekday === 'T7' || weekday === 'CN'
   return (
-    <div role="listitem" className="list-row">
+    <div role="listitem" className="list-row row-link">
       <Initials text={weekday} tone={weekend ? 'weekend' : 'weekday'} shape="square" />
       <button type="button" className="row-button" onClick={onOpen}>
         <b>{formatDayMonth(session.date)}</b>
