@@ -15,7 +15,7 @@ import {
   NumberStepperField,
   OptionRow,
   Screen,
-  SectionTitle,
+  Panel,
   Sheet,
   Tag,
   Toggle,
@@ -127,25 +127,30 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
           </p>
         ))}
 
-        <SectionTitle>Người tham gia ({result.shares.length})</SectionTitle>
-        <div role="list" aria-label="Phần chia từng người">
-          {result.shares.map((line) => (
-            <ShareRow
-              key={line.playerId}
-              line={line}
-              name={nameOf(line.playerId)}
-              session={session}
-              unsettled={result.unsettled}
-              onStatus={() => setStatusFor(line.playerId)}
-              onPaid={(paid) => setPaid(line.playerId, paid)}
-            />
-          ))}
-        </div>
-        {result.shares.length === 0 && <Empty>Buổi chơi chưa có Người tham gia.</Empty>}
-        {result.unsettled && <p className="note">Chỉ đánh dấu đã trả được sau khi Chốt cầu.</p>}
+        <Panel
+          icon="users"
+          title="Người tham gia"
+          label="Người tham gia"
+          aside={<span className="panel-count">{result.shares.length}</span>}
+        >
+          <div role="list" aria-label="Phần chia từng người">
+            {result.shares.map((line) => (
+              <ShareRow
+                key={line.playerId}
+                line={line}
+                name={nameOf(line.playerId)}
+                session={session}
+                unsettled={result.unsettled}
+                onStatus={() => setStatusFor(line.playerId)}
+                onPaid={(paid) => setPaid(line.playerId, paid)}
+              />
+            ))}
+          </div>
+          {result.shares.length === 0 && <p className="panel-note">Buổi chơi chưa có Người tham gia.</p>}
+          {result.unsettled && result.shares.length > 0 && <p className="panel-note">Chỉ đánh dấu đã trả được sau khi Chốt cầu.</p>}
+        </Panel>
 
-        <SectionTitle>Chi phí</SectionTitle>
-        <section aria-label="Chi phí của Buổi chơi">
+        <Panel icon="cash" title="Chi phí" label="Chi phí của Buổi chơi">
           <ListRow title="Tiền sân" trailing={<span className="amount">{formatVnd(result.courtFee)}</span>} />
           <ListRow
             title={
@@ -169,21 +174,24 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
           {result.sharedCosts.map((c) => (
             <ListRow key={c.id} title={c.description} subtitle="Chi phí chung" trailing={<span className="amount">{formatVnd(c.amount)}</span>} />
           ))}
-          <ListRow
-            title={<b>Tổng chi phí</b>}
-            trailing={
-              <span className="amount" data-testid="session-total">
-                {formatVnd(result.totalCost)}
-              </span>
-            }
-          />
-          <ListRow title="Mẫu số chia" trailing={<span className="amount" data-testid="split-count">{result.splitCount} người</span>} />
-        </section>
+          <div className="panel-total">
+            <ListRow
+              title={<b>Tổng chi phí</b>}
+              trailing={
+                <b className="amount" data-testid="session-total">
+                  {formatVnd(result.totalCost)}
+                </b>
+              }
+            />
+            <ListRow title="Mẫu số chia" trailing={<span className="amount" data-testid="split-count">{result.splitCount} người</span>} />
+          </div>
+        </Panel>
 
-        <SectionTitle>Văn bản gửi nhóm chat</SectionTitle>
-        <p className="share-message" data-testid="share-message">
-          {message}
-        </p>
+        <Panel icon="list" title="Văn bản gửi nhóm chat" label="Văn bản gửi nhóm chat">
+          <p className="share-message" data-testid="share-message">
+            {message}
+          </p>
+        </Panel>
 
         <div style={{ marginTop: 24 }}>
           <OptionRow icon="trash" title="Xoá Buổi chơi" danger trailing={null} onClick={() => setConfirmingDelete(true)} />

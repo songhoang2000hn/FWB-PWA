@@ -1521,6 +1521,23 @@ dialog.sheet:focus {
   font-size: 14px;
 }
 
+/* Phần tổng ở cuối khối (Tổng chi phí, Số dư cuối tháng): tách bằng đường kẻ đậm. */
+.panel-total {
+  border-top: 2px solid var(--line);
+}
+
+.list-row:has(+ .panel-total) {
+  border-bottom: 0;
+}
+
+.panel-total .list-row:last-child {
+  border-bottom: 0;
+}
+
+.panel .share-message {
+  margin: var(--space-3) 0;
+}
+
 /* ---------- Avatar chữ viết tắt ---------- */
 .initials {
   width: 40px;

@@ -30,6 +30,8 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Lịch sử Kho cầu**: mỗi loại dòng có icon riêng: Lần nhập cầu là mũi tên vào (xanh lá), Buổi chơi là quả cầu, Mở sổ là cuốn sổ. Ngày (`T6 11/12`) hiện thành nhãn nổi, cách tên dòng một khoảng.
 - **Tổng quan**: không ai nợ Quỹ thì ẩn hẳn khối Công nợ.
 - **Chi tiết Người chơi**: mỗi phần (Công nợ hiện tại, Kỳ thành viên, Buổi chơi đã tham gia, Phí tháng đã đóng) là một khối `Panel`: đầu khối nền nhạt có icon, tiêu đề, số đếm hoặc tổng nợ ở góc phải; nội dung nằm trong thân khối viền bo góc. Buổi chơi trong khối dùng avatar thứ như danh sách Buổi chơi.
+- **Chi tiết Buổi chơi**: Người tham gia (số người ở góc phải), Chi phí và Văn bản gửi nhóm chat là ba khối `Panel` tách biệt. Trong khối Chi phí, Tổng chi phí và Mẫu số chia nằm dưới đường kẻ đậm (`.panel-total`).
+- **Sổ**: tóm tắt tháng (Đầu tháng, Thu, Chi, Số dư) và danh sách Thu chi (số dòng ở góc phải) là hai khối `Panel`; dòng Số dư nằm dưới đường kẻ đậm. Mỗi dòng sổ (cả ở Thu chi gần đây trên Tổng quan) có icon theo loại: Phí tháng, Khách góp, Hoàn chi phí cá nhân, Buổi chơi, Nhập cầu, Giao dịch khác, Điều chỉnh; ô icon xanh lá với khoản thu, xanh dương với khoản chi.
 - **Trạng thái trống** (`Empty`): icon khay trống trong ô tròn và lời nhắn, dùng cho mọi danh sách chưa có dữ liệu hoặc không tìm thấy; trong sheet thì nhỏ hơn. Trong một `Panel` thì chỉ ghi một dòng chữ.
 
 ## Màu và thao tác
