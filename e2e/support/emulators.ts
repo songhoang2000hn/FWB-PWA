@@ -211,3 +211,42 @@ export function seedOtherTransaction(
 export function seedAdjustment(groupId: string, input: { date: string; amount: number; note?: string }): Promise<string> {
   return seedRecord(groupId, 'adjustments', input)
 }
+
+/** Một bản ghi đọc từ Firestore emulator: id tài liệu và các trường đã đổi về giá trị JS. */
+export interface StoredRecord {
+  id: string
+  fields: Record<string, unknown>
+}
+
+/** Đổi giá trị Firestore REST về giá trị JS (ngược với `toFirestoreValue`; timestamp giữ dạng chuỗi ISO). */
+function fromFirestoreValue(value: Record<string, unknown>): unknown {
+  if ('nullValue' in value) return null
+  if ('stringValue' in value) return value.stringValue
+  if ('booleanValue' in value) return value.booleanValue
+  if ('integerValue' in value) return Number(value.integerValue)
+  if ('doubleValue' in value) return value.doubleValue
+  if ('timestampValue' in value) return value.timestampValue
+  if ('arrayValue' in value) {
+    const values = (value.arrayValue as { values?: Record<string, unknown>[] }).values ?? []
+    return values.map(fromFirestoreValue)
+  }
+  if ('mapValue' in value) return fromFirestoreFields((value.mapValue as { fields?: Record<string, Record<string, unknown>> }).fields ?? {})
+  throw new Error(`Không đọc được giá trị Firestore ${JSON.stringify(value)}.`)
+}
+
+function fromFirestoreFields(fields: Record<string, Record<string, unknown>>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, fromFirestoreValue(v)]))
+}
+
+/**
+ * Đọc thẳng mọi bản ghi trong subcollection `collection` của Nhóm trên server (Firestore emulator),
+ * bỏ qua Security Rules. Dùng để kiểm tra dữ liệu app ghi đã thực sự lên server.
+ */
+export async function listRecords(groupId: string, collection: string): Promise<StoredRecord[]> {
+  const response = await call(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/groups/${groupId}/${collection}?pageSize=300`,
+    { headers: OWNER },
+  )
+  const { documents = [] } = (await response.json()) as { documents?: { name: string; fields?: Record<string, Record<string, unknown>> }[] }
+  return documents.map((doc) => ({ id: doc.name.split('/').pop()!, fields: fromFirestoreFields(doc.fields ?? {}) }))
+}
