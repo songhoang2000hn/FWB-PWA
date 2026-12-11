@@ -9,6 +9,7 @@ import { Button, Icon, Screen, SectionTitle, Spinner, TopBar } from '../ui'
 import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { GroupList } from './GroupSwitcher'
 import { DebtsScreen } from './debts'
+import { FeaturesScreen } from './features'
 import { AdjustmentScreen, CashCountScreen, LedgerScreen, OtherTransactionFormScreen, OtherTransactionsScreen } from './fund'
 import { MonthlyFeesTab } from './monthlyFees'
 import { MoreTab } from './MoreTab'
@@ -65,6 +66,7 @@ export function GroupShell() {
   return (
     <CurrentGroupContext.Provider value={state}>
       <Switch>
+        <Route path={groupRoute('features')} component={FeaturesScreen} />
         <Route path={groupRoute('settings')} component={GroupSettingsScreen} />
         <Route path={groupRoute('roster')} component={RosterScreen} />
         <Route path={groupRoute('roster', ':playerId')} component={PlayerScreen} />

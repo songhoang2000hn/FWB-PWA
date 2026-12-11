@@ -19,6 +19,10 @@ export const paths = {
   group(groupId: string, ...segments: string[]): string {
     return ['/groups', encodeURIComponent(groupId), ...segments.filter(Boolean)].join('/')
   },
+  /** Trang Tính năng của Nhóm: mọi màn ngoài các tab, ghim lối tắt lên Tổng quan. */
+  features(groupId: string): string {
+    return paths.group(groupId, 'features')
+  },
   /** Sửa Nhóm (tên) và Mở sổ. */
   groupSettings(groupId: string): string {
     return paths.group(groupId, 'settings')

@@ -54,7 +54,7 @@ export function RosterScreen() {
 
   return (
     <Screen withDock>
-      <TopBar title="Danh bạ" backTo={paths.group(group.id, 'more')} />
+      <TopBar title="Danh bạ" backTo={paths.features(group.id)} />
       <div className="pad">
         {data.players.length > 0 && (
           <SearchInput label="Tìm Người chơi" placeholder="Tìm tên" value={query} onChange={setQuery} />

@@ -1686,6 +1686,91 @@ dialog.sheet:focus {
   height: 20px;
 }
 
+/* ---------- Lối tắt Tổng quan, trang Tính năng ---------- */
+/* Dải chip cuộn ngang dưới thẻ Số dư Quỹ (kiểu C trong prototype). */
+.shortcut-strip {
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shortcut-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.shortcut-strip button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.shortcut-strip button svg.icon {
+  width: 18px;
+  height: 18px;
+  color: var(--link);
+}
+
+/* Xem trước các lối tắt đang ghim, ô trống viền đứt. */
+.shortcut-preview {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.shortcut-preview li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shortcut-preview li.empty {
+  background: none;
+  border: 1px dashed var(--line);
+  color: var(--mute);
+  font-weight: 500;
+}
+
+.shortcut-preview svg.icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Nút ☆ ghim: sao rỗng khi chưa ghim, tô đặc khi đã ghim. */
+.icon-button.pin {
+  color: var(--mute);
+}
+
+.icon-button.pin[aria-pressed='true'] {
+  color: var(--link);
+}
+
+.icon-button.pin[aria-pressed='true'] svg.icon {
+  fill: currentColor;
+}
+
 /* ---------- Khối có đầu khối (chi tiết Người chơi...) ---------- */
 .panel {
   border: 1px solid var(--line);

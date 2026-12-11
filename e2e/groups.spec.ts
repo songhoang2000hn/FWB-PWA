@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createGroupViaForm, fundBalance, openTab, signIn } from './support/app.ts'
+import { createGroupViaForm, fundBalance, openFeature, openTab, signIn } from './support/app.ts'
 import { createGoogleAccount, seedGroup, uniqueUser } from './support/emulators.ts'
 
 const toiThuBa = {
@@ -74,8 +74,7 @@ test('sửa Mở sổ và đổi tên Nhóm', async ({ page }) => {
   await signIn(page, user)
   await expect(fundBalance(page)).toHaveText('500.000đ')
 
-  await openTab(page, 'Thêm')
-  await page.getByRole('button', { name: /Sửa Nhóm và Mở sổ/ }).click()
+  await openFeature(page, 'Sửa Nhóm và Mở sổ')
   await expect(page.getByLabel('Tên Nhóm')).toHaveValue(toiThuBa.name)
   await expect(page.getByLabel('Số dư mở sổ')).toHaveValue('500.000')
   await expect(page.getByLabel('Tổng giá trị số cầu đó')).toHaveValue('480.000')
@@ -86,6 +85,9 @@ test('sửa Mở sổ và đổi tên Nhóm', async ({ page }) => {
   await page.getByRole('button', { name: 'Nhân 1.000 (gõ nhanh nghìn đồng)' }).first().click()
   await expect(page.getByLabel('Số dư mở sổ')).toHaveValue('750.000')
   await page.getByRole('button', { name: 'Lưu' }).click()
+  // Lưu xong về trang trước (trang Tính năng), quay lại lần nữa về tab Thêm.
+  await expect(page.getByRole('heading', { level: 1, name: 'Tính năng' })).toBeVisible()
+  await page.getByRole('button', { name: 'Quay lại' }).click()
 
   await openTab(page, 'Tổng quan')
   await expect(page.getByRole('button', groupButton('Cầu lông tối thứ Tư'))).toBeVisible()

@@ -3,7 +3,8 @@ import {
   currentMonthInVietnam,
   dayMonthText,
   fundBalance,
-  openMoreItem,
+  openFeature,
+  openShortcut,
   openTab,
   previousMonthOf,
   signIn,
@@ -114,7 +115,7 @@ test('Giao dịch khác: ghi khoản chi, sửa thành khoản thu, xoá; Số d
   const { user } = await seedUserWithGroup({ date: `${month}-01`, balance: 500_000, shuttleCount: 0, shuttleValue: 0 })
   await openApp(page, user)
 
-  await openMoreItem(page, 'Giao dịch khác')
+  await openShortcut(page, 'Giao dịch', 'Giao dịch khác')
   await page.getByRole('button', { name: 'Ghi thu hoặc chi' }).click()
   await expect(page.getByRole('button', { name: 'Chi', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Ngày')).toHaveValue(todayInVietnam())
@@ -133,7 +134,7 @@ test('Giao dịch khác: ghi khoản chi, sửa thành khoản thu, xoá; Số d
   await expect(fundBalance(page)).toHaveText('380.000đ')
 
   // Sửa: đổi thành khoản thu 200.000đ.
-  await openMoreItem(page, 'Giao dịch khác')
+  await openShortcut(page, 'Giao dịch', 'Giao dịch khác')
   await row.getByRole('button').click()
   await expect(page.getByRole('heading', { level: 1, name: /^Sửa Giao dịch khác/ })).toBeVisible()
   await page.getByRole('button', { name: 'Thu', exact: true }).click()
@@ -145,7 +146,7 @@ test('Giao dịch khác: ghi khoản chi, sửa thành khoản thu, xoá; Số d
   await expect(fundBalance(page)).toHaveText('700.000đ')
 
   // Xoá: hỏi lại trước khi xoá.
-  await openMoreItem(page, 'Giao dịch khác')
+  await openShortcut(page, 'Giao dịch', 'Giao dịch khác')
   await row.getByRole('button').click()
   await page.getByRole('button', { name: 'Xoá Giao dịch khác' }).click()
   await page.getByRole('dialog', { name: /^Xoá Giao dịch khác/ }).getByRole('button', { name: 'Xoá' }).click()
@@ -188,7 +189,7 @@ test('Kiểm quỹ: lệch dương và lệch âm ghi Điều chỉnh, khớp th
   await expect(fundBalance(page)).toHaveText('515.000đ')
 
   // Hai Điều chỉnh đã ghi; xoá Điều chỉnh −5.000đ (Kiểm quỹ nhầm).
-  await openMoreItem(page, 'Kiểm quỹ')
+  await openFeature(page, 'Kiểm quỹ')
   const adjustments = page.getByRole('list', { name: 'Điều chỉnh đã ghi' }).getByRole('listitem')
   await expect(adjustments).toHaveCount(2)
   await adjustments.filter({ hasText: '−5.000đ' }).getByRole('button').click()
@@ -196,14 +197,15 @@ test('Kiểm quỹ: lệch dương và lệch âm ghi Điều chỉnh, khớp th
   await page.getByRole('button', { name: 'Xoá Điều chỉnh' }).click()
   await page.getByRole('dialog', { name: /^Xoá Điều chỉnh/ }).getByRole('button', { name: 'Xoá' }).click()
   await expect(adjustments).toHaveCount(1)
-  // Quay lại là về trang trước (tab Thêm, nơi mở Kiểm quỹ).
+  // Quay lại là về trang trước (trang Tính năng, nơi mở Kiểm quỹ).
   await page.getByRole('button', { name: 'Quay lại' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Thêm' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tính năng' })).toBeVisible()
+  await page.getByRole('button', { name: 'Quay lại' }).click()
   await openTab(page, 'Tổng quan')
   await expect(fundBalance(page)).toHaveText('520.000đ')
 
   // Điều chỉnh hiện trong Sổ.
-  await openMoreItem(page, 'Sổ')
+  await openFeature(page, 'Sổ')
   await expect(page.getByRole('list', { name: 'Dòng sổ' }).getByRole('listitem', { name: 'Điều chỉnh (Kiểm quỹ)' })).toContainText('+20.000đ')
 })
 
@@ -230,7 +232,7 @@ test('Công nợ: chi tiết từng khoản, thu một khoản, thu hết nợ c
   // 1.000.000 − (100.000 + 30.000).
   await expect(fundBalance(page)).toHaveText('870.000đ')
 
-  await openMoreItem(page, 'Công nợ')
+  await openFeature(page, 'Công nợ')
   await expect(page.getByTestId('debts-total')).toHaveText('480.000đ')
   await expect(page.getByTestId('debtor-count')).toHaveText('2 người đang nợ')
   const anItems = page.getByRole('list', { name: 'Các khoản nợ của An' }).getByRole('listitem')
@@ -260,9 +262,10 @@ test('Công nợ: chi tiết từng khoản, thu một khoản, thu hết nợ c
   await expect(page.getByTestId('debts-total')).toHaveText('0đ')
   await expect(page.getByTestId('debtor-count')).toHaveText('Không ai nợ Quỹ')
 
-  // Số dư: 870.000 + 50.000 + 30.000 + 2 × 200.000. Quay lại từ Công nợ là về trang trước (tab Thêm).
+  // Số dư: 870.000 + 50.000 + 30.000 + 2 × 200.000. Quay lại từ Công nợ là về trang trước (trang Tính năng).
   await page.getByRole('button', { name: 'Quay lại' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Thêm' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tính năng' })).toBeVisible()
+  await page.getByRole('button', { name: 'Quay lại' }).click()
   await openTab(page, 'Tổng quan')
   await expect(fundBalance(page)).toHaveText('1.350.000đ')
   // Không ai nợ Quỹ: khối Công nợ ẩn.

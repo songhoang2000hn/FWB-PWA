@@ -19,6 +19,7 @@ import {
   Initials,
 } from '../../ui'
 import { GroupButton, GroupSwitcherSheet } from '../GroupSwitcher'
+import { ShortcutStrip } from '../features'
 import { LedgerRow, ledgerEntryKey, playerName } from '../fund'
 import { sessionTitle } from '../sessions'
 import { averageCostText } from '../shuttleStock'
@@ -29,7 +30,7 @@ const DEBTORS_SHOWN = 4
 const RECENT_ENTRIES = 4
 
 /**
- * Tab Tổng quan (user stories 12–17): Số dư, cảnh báo Buổi chơi Chưa chốt cầu đã qua ngày, Công nợ
+ * Tab Tổng quan (user stories 12–17): Số dư, dải lối tắt (trang Tính năng), cảnh báo Buổi chơi Chưa chốt cầu đã qua ngày, Công nợ
  * (tổng và số người nợ), thu/chi tháng này, Kho cầu và Giá bình quân, vài dòng sổ gần nhất.
  * Mọi con số lấy từ `ledger`.
  */
@@ -67,6 +68,7 @@ export function OverviewTab() {
           </LinkButton>
         </div>
       </section>
+      <ShortcutStrip groupId={group.id} />
 
       {overdue.length > 0 && (
         <OverviewSection tone="warn" icon="alert" title="Chưa chốt cầu" aside={<span>{overdue.length} buổi đã qua ngày</span>}>
