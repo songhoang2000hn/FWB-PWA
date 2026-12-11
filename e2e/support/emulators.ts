@@ -69,10 +69,13 @@ export interface SeedOpening {
   shuttleValue: number
 }
 
-/** Tạo nhanh một Nhóm đã Mở sổ cho `ownerId`, ghi thẳng vào Firestore emulator; trả về id Nhóm. */
+/**
+ * Tạo nhanh một Nhóm đã Mở sổ cho `ownerId`, ghi thẳng vào Firestore emulator; trả về id Nhóm.
+ * Có `deletedAt` thì Nhóm đã bị Xoá Nhóm (xoá mềm) vào lúc đó.
+ */
 export async function seedGroup(
   ownerId: string,
-  { name, opening }: { name: string; opening: SeedOpening },
+  { name, opening, deletedAt }: { name: string; opening: SeedOpening; deletedAt?: Date },
 ): Promise<string> {
   const integer = (value: number) => ({ integerValue: String(value) })
   const response = await call(`${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/groups`, {
@@ -94,11 +97,24 @@ export async function seedGroup(
           },
         },
         createdAt: { timestampValue: new Date().toISOString() },
+        ...(deletedAt ? { deletedAt: { timestampValue: deletedAt.toISOString() } } : {}),
       },
     }),
   })
   const { name: path } = (await response.json()) as { name: string }
   return path.split('/').pop()!
+}
+
+/** Xoá Nhóm (ghi `deletedAt`) thẳng trên Firestore emulator, như khi xoá từ một máy khác. */
+export async function markGroupDeleted(groupId: string, deletedAt = new Date()): Promise<void> {
+  await call(
+    `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/groups/${groupId}?updateMask.fieldPaths=deletedAt`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...OWNER },
+      body: JSON.stringify({ fields: { deletedAt: { timestampValue: deletedAt.toISOString() } } }),
+    },
+  )
 }
 
 /** Đổi giá trị JS sang dạng giá trị của Firestore REST (số nguyên, chuỗi, null, mảng, map). */

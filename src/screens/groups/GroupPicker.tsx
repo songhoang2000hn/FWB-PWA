@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { useGroups } from '../../app/groupsContext'
 import { paths } from '../../app/routes'
 import type { Group } from '../../data'
 import { Empty, Icon, Initials, MoreLoader, SearchInput, Spinner, Tag, formatDate, useIncrementalList, useToast } from '../../ui'
-import { splitGroups, visibleGroups } from './groupList'
+import { filterGroups, splitGroups, visibleGroups } from './groupList'
 
 export interface GroupPickerProps {
   /** Các Nhóm để chọn (chưa lọc, chưa sắp). */
@@ -21,6 +21,11 @@ export interface GroupPickerProps {
   resetKey?: string
   /** Lời nhắn khi chưa có Nhóm nào (không phải do ô tìm). */
   emptyText?: string
+  /**
+   * Vẽ dòng riêng thay cho dòng bấm-để-chuyển-Nhóm (danh sách Nhóm đã xoá: dòng có nút Khôi phục). Khi có,
+   * danh sách giữ nguyên thứ tự của `groups` (chỉ lọc theo ô tìm) và không có Nhóm đang xem.
+   */
+  renderRow?: (group: Group) => ReactNode
 }
 
 /**
@@ -36,11 +41,12 @@ export function GroupPicker({
   filter,
   resetKey = '',
   emptyText = 'Chưa có Nhóm nào.',
+  renderRow,
 }: GroupPickerProps) {
   const [, navigate] = useLocation()
   const toast = useToast()
   const [query, setQuery] = useState('')
-  const rows = visibleGroups(groups, currentGroupId, query)
+  const rows = renderRow ? filterGroups(groups, query) : visibleGroups(groups, currentGroupId, query)
   const list = useIncrementalList(rows, `${resetKey}\n${query.trim().toLocaleLowerCase('vi')}`)
 
   function pick(group: Group) {
@@ -58,9 +64,13 @@ export function GroupPicker({
       <SearchInput label="Tìm tên Nhóm" placeholder="Tìm tên Nhóm" value={query} onChange={setQuery} />
       {filter}
       <div role="list" aria-label="Các Nhóm" className="group-list">
-        {list.shown.map((group) => (
-          <GroupRow key={group.id} group={group} current={group.id === currentGroupId} onPick={pick} />
-        ))}
+        {list.shown.map((group) =>
+          renderRow ? (
+            <Fragment key={group.id}>{renderRow(group)}</Fragment>
+          ) : (
+            <GroupRow key={group.id} group={group} current={group.id === currentGroupId} onPick={pick} />
+          ),
+        )}
       </div>
       {list.loader && <MoreLoader {...list.loader} />}
       {rows.length === 0 && <Empty>{query.trim() ? 'Không tìm thấy Nhóm.' : emptyText}</Empty>}

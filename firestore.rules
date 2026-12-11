@@ -19,17 +19,26 @@ service cloud.firestore {
         || (data.fundQr is string && data.fundQr.size() > 0 && data.fundQr.size() < 1000);
     }
 
+    // Xoá Nhóm (xoá mềm): `deletedAt` không có (Nhóm đang dùng) hoặc là thời điểm xoá.
+    function validDeletedAt(data) {
+      return !('deletedAt' in data) || data.deletedAt is timestamp;
+    }
+
+    function validGroup(data) {
+      return validFundQr(data) && validDeletedAt(data);
+    }
+
     match /groups/{groupId} {
       allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
       // Chỉ tạo Nhóm cho chính mình.
       allow create: if signedIn()
         && request.resource.data.ownerId == request.auth.uid
-        && validFundQr(request.resource.data);
-      // Không đổi được `ownerId`.
+        && validGroup(request.resource.data);
+      // Không đổi được `ownerId`. Chủ Nhóm ghi và xoá được `deletedAt` (Xoá Nhóm, Khôi phục).
       allow update: if signedIn()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == resource.data.ownerId
-        && validFundQr(request.resource.data);
+        && validGroup(request.resource.data);
 
       match /{collection}/{recordId} {
         allow read, write: if ownsGroup(groupId)

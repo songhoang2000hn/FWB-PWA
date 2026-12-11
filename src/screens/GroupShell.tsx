@@ -5,7 +5,7 @@ import { useGroups } from '../app/groupsContext'
 import { CurrentGroupContext, useGroupLedger } from '../app/groupLedger'
 import { forgetLastGroupId, rememberLastGroupId } from '../app/lastGroup'
 import { GROUP_TABS, groupRoute, paths } from '../app/routes'
-import { Button, Icon, Screen, SectionTitle, Spinner, TopBar } from '../ui'
+import { Button, Icon, Screen, SectionTitle, Spinner, TopBar, useToast } from '../ui'
 import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { DebtsScreen } from './debts'
 import { FeaturesScreen } from './features'
@@ -31,6 +31,8 @@ export function GroupShell() {
   const { groupId } = useParams<{ groupId: string }>()
   const user = useCurrentUser()
   const groups = useGroups()
+  const [, navigate] = useLocation()
+  const toast = useToast()
   const [retry, setRetry] = useState({ groupId, attempt: 0 })
   const attempt = retry.groupId === groupId ? retry.attempt : 0
   const state = useGroupLedger(groupId, attempt)
@@ -45,12 +47,22 @@ export function GroupShell() {
     return () => clearTimeout(timer)
   }, [retrying, known, groupId, attempt])
 
-  useEffect(() => {
-    if (state.status === 'ready') rememberLastGroupId(user.uid, groupId)
-    if (state.status === 'error' && !retrying) forgetLastGroupId(user.uid, groupId)
-  }, [state.status, retrying, user.uid, groupId])
+  // Nhóm đã xoá (Xoá Nhóm, xoá mềm) không xem hay sửa được cho tới khi Khôi phục: quên Nhóm mở lần cuối
+  // rồi về màn bắt đầu kèm thông báo.
+  const deleted = state.status === 'ready' && state.group.deletedAt !== undefined
 
-  if (state.status === 'loading' || retrying) {
+  useEffect(() => {
+    if (state.status === 'ready' && !deleted) rememberLastGroupId(user.uid, groupId)
+    if ((state.status === 'error' && !retrying) || deleted) forgetLastGroupId(user.uid, groupId)
+  }, [state.status, retrying, deleted, user.uid, groupId])
+
+  useEffect(() => {
+    if (!deleted) return
+    toast('Nhóm này đã bị xoá')
+    navigate(paths.home, { replace: true })
+  }, [deleted, toast, navigate])
+
+  if (state.status === 'loading' || retrying || deleted) {
     return (
       <Screen withTabs>
         <TopBar title="" />

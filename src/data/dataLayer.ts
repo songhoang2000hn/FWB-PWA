@@ -2,11 +2,12 @@
 // Không tính toán gì ở đây: Số dư, Kho cầu, Giá bình quân, Phần chia, Công nợ không bao giờ được lưu.
 //
 // Cấu trúc Firestore:
-//   groups/{groupId}                 { name, ownerId, roles, opening, createdAt }
+//   groups/{groupId}                 { name, ownerId, roles, opening, fundQr?, createdAt, deletedAt? }
 //   groups/{groupId}/players/{id}    Người chơi
 //   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
 //   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
 // `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
+// `deletedAt` (Xoá Nhóm, xoá mềm) cũng lưu dạng Timestamp do client gán; Khôi phục thì xoá trường này.
 
 import {
   GoogleAuthProvider,
@@ -71,6 +72,8 @@ export interface Group {
   /** QR Quỹ: chuỗi thanh toán đã giải mã từ ảnh QR (ADR 0009); không có là Nhóm chưa có QR Quỹ. */
   fundQr?: string
   createdAt: CreatedAt
+  /** Lúc Xoá Nhóm (mili giây); không có là Nhóm đang dùng. Dữ liệu của Nhóm đã xoá vẫn giữ nguyên. */
+  deletedAt?: number
 }
 
 /** Một Nhóm kèm toàn bộ dữ liệu gốc của nó, sẵn sàng đưa vào `deriveLedger(data)`. */
@@ -117,12 +120,24 @@ export interface DataLayer {
   /** Theo dõi người dùng hiện tại; gọi ngay một lần khi đã biết trạng thái, `null` là chưa đăng nhập. */
   onUserChanged(callback: (user: CurrentUser | null) => void): Unsubscribe
 
-  /** Theo dõi danh sách Nhóm mà `ownerId` là chủ, sắp theo thời điểm tạo. */
-  subscribeGroups(ownerId: string, onNext: (groups: Group[]) => void, onError?: (error: Error) => void): Unsubscribe
+  /**
+   * Theo dõi danh sách Nhóm mà `ownerId` là chủ (gồm cả Nhóm đã xoá), sắp theo thời điểm tạo. `fromCache`
+   * là danh sách chỉ đọc từ bộ nhớ đệm, có thể thiếu Nhóm (ví dụ mới chỉ có Nhóm vừa mở); khi server trả
+   * lời thì phát lại với `fromCache: false`, kể cả khi danh sách không đổi.
+   */
+  subscribeGroups(
+    ownerId: string,
+    onNext: (groups: Group[], fromCache: boolean) => void,
+    onError?: (error: Error) => void,
+  ): Unsubscribe
   /** Tạo Nhóm kèm Mở sổ (và QR Quỹ nếu có), chủ là người đang đăng nhập. Ném lỗi nếu chưa đăng nhập. */
   createGroup(input: { name: string; opening: Opening; fundQr?: string }): Created
   /** Sửa tên Nhóm, Mở sổ (thay cả khối Mở sổ) và/hoặc QR Quỹ (`fundQr: null` là xoá QR Quỹ). */
   updateGroup(groupId: string, patch: { name?: string; opening?: Opening; fundQr?: string | null }): Promise<void>
+  /** Xoá Nhóm (xoá mềm): ghi `deletedAt`, không đụng tới subcollection nào. Promise xong khi server đã nhận. */
+  deleteGroup(groupId: string): Promise<void>
+  /** Khôi phục Nhóm đã xoá: bỏ trường `deletedAt`. Promise xong khi server đã nhận. */
+  restoreGroup(groupId: string): Promise<void>
   /**
    * Theo dõi toàn bộ dữ liệu gốc của một Nhóm. Chỉ phát lần đầu khi tài liệu Nhóm và mọi
    * subcollection đều đã có dữ liệu, sau đó phát lại mỗi khi có thay đổi. Gặp lỗi (ví dụ không có
@@ -206,7 +221,8 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
       const q = query(collection(db, 'groups'), where('ownerId', '==', ownerId))
       return onSnapshot(
         q,
-        (snap) => onNext(snap.docs.map(toGroup).sort((a, b) => a.createdAt - b.createdAt)),
+        { includeMetadataChanges: true },
+        (snap) => onNext(snap.docs.map(toGroup).sort((a, b) => a.createdAt - b.createdAt), snap.metadata.fromCache),
         onError,
       )
     },
@@ -220,6 +236,12 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
     updateGroup(groupId, { fundQr, ...rest }) {
       const qr = fundQr === undefined ? {} : { fundQr: fundQr ?? deleteField() }
       return updateDoc(groupRef(groupId), { ...withoutUndefined(rest), ...qr })
+    },
+    deleteGroup(groupId) {
+      return updateDoc(groupRef(groupId), { deletedAt: Timestamp.now() })
+    },
+    restoreGroup(groupId) {
+      return updateDoc(groupRef(groupId), { deletedAt: deleteField() })
     },
     subscribeGroup(groupId, onNext, onError) {
       let group: Group | undefined
@@ -318,6 +340,7 @@ function toGroup(snap: DocumentSnapshot): Group {
   const data = snap.data()!
   const group: Group = { id: snap.id, name: data.name, ownerId: data.ownerId, opening: data.opening, createdAt: toMillis(data.createdAt) }
   if (typeof data.fundQr === 'string' && data.fundQr) group.fundQr = data.fundQr
+  if (data.deletedAt instanceof Timestamp) group.deletedAt = data.deletedAt.toMillis()
   return group
 }
 
