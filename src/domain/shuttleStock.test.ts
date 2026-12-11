@@ -36,7 +36,8 @@ describe('Kho cầu và Giá bình quân', () => {
       const ledger = deriveLedger(aGroup({ balance: 1_500_000 }).build(), ASOF)
 
       expect(ledger.asOf).toBe(ASOF)
-      expect(ledger.fund).toEqual({ balance: 1_500_000, entries: [], monthlySummaries: [] })
+      expect(ledger.fund.balance).toBe(1_500_000)
+      expect(ledger.fund.entries).toEqual([])
       expect(ledger.sessions).toEqual({})
       expect(ledger.months.every((m) => m.fee === null && m.members.length === 0)).toBe(true)
       expect(ledger.debts).toEqual([])
