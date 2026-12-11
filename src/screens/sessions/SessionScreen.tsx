@@ -260,7 +260,6 @@ function ShareRow({
   onPaid: (paid: boolean) => void
 }) {
   const details: string[] = []
-  if (line.role === 'member' && line.inSplitCount) details.push('Quỹ gánh Phần chia')
   const personal = session.participants.find((p) => p.playerId === line.playerId)?.personalCosts ?? []
   if (personal.length > 0) {
     details.push(`Chi phí riêng: ${personal.map((c) => `${c.description} ${formatVnd(c.amount)}`).join(', ')}`)
