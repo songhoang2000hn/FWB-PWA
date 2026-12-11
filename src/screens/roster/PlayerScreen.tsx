@@ -142,7 +142,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
                 <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
                   <b>{formatDate(date)}</b> <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
                   {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
-                  <small>{sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}</small>
+                  <small>{sessionSubtitle(share.status, share.role, share.amountDue, share.paid, unsettled)}</small>
                 </button>
                 <span className="amount">{formatVnd(share.share)}</span>
               </div>
@@ -214,13 +214,11 @@ function isWeekend(date: string): boolean {
 function sessionSubtitle(
   status: Parameters<typeof participantStatusText>[0],
   role: 'member' | 'guest',
-  bearer: 'fund' | 'self',
   amountDue: number,
   paid: boolean,
   unsettled: boolean,
 ): string {
   const parts = [participantStatusText(status)]
-  if (bearer === 'fund') parts.push('Quỹ gánh Phần chia')
   if (unsettled) parts.push('Phần chia tạm tính')
   else if (amountDue > 0 && role === 'guest' && status !== 'absentNotCounted') parts.push(paid ? 'Đã trả' : 'Chưa trả')
   else if (amountDue > 0) parts.push(paid ? 'Đã hoàn lại Chi phí riêng' : 'Chưa hoàn lại Chi phí riêng')
