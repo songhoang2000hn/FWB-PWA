@@ -24,7 +24,7 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Chi tiết Buổi chơi**:
   - Khung xanh ghi `281.250đ / 2 người · 3 quả cầu` (dùng `/` thay chữ "chia").
   - Mỗi dòng có hai hàng. Hàng trên là tên, rồi nhãn Cố định/Khách và nhãn Đã trả/Chưa trả ở góc phải; "Chưa trả" là nhãn cam đặc cho nổi bật. Hàng dưới là nút trạng thái, rồi số tiền và công tắc đã trả ở góc phải.
-  - Dưới dòng chỉ ghi Chi phí riêng và "tạm tính" (Khách khi chưa Chốt cầu); không ghi "Quỹ gánh Phần chia" cho Thành viên cố định vì nhãn Cố định đã đủ nghĩa.
+  - Dưới dòng chỉ ghi Chi phí riêng và "tạm tính" (Khách khi chưa Chốt cầu); không ghi "Quỹ gánh Phần chia" cho Thành viên cố định vì nhãn Cố định đã đủ nghĩa. Form Buổi chơi và chi tiết Người chơi cũng không ghi câu này; ở form, thẻ Thành viên cố định chỉ có dòng chú thích khi có Chi phí riêng.
   - Bấm nút trạng thái mở sheet để đổi nhanh, không cần vào màn Sửa.
   - Sửa nhanh số cầu bằng cách bấm chữ "N quả cầu" trên khung xanh, hoặc icon bút đứng trước số tiền ở dòng Tiền cầu. Cả hai mở sheet Chốt cầu, hoặc sheet Sửa số cầu nếu buổi đã Chốt cầu.
   - Nút Sửa Buổi chơi chỉ có trên header.

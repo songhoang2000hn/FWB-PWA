@@ -385,6 +385,7 @@ function ParticipantCard({
   onRemove: () => void
 }) {
   const off = participant.status === 'absentNotCounted'
+  const footer = participantFooter(role, share, unsettled)
   return (
     <div role="listitem" aria-label={name} className={off ? 'participant-card off' : 'participant-card'}>
       <div className="head">
@@ -411,9 +412,11 @@ function ParticipantCard({
       >
         + Chi phí riêng
       </LinkButton>
-      <p className="note" style={{ marginBottom: 0 }}>
-        {participantFooter(role, share, unsettled)}
-      </p>
+      {footer && (
+        <p className="note" style={{ marginBottom: 0 }}>
+          {footer}
+        </p>
+      )}
     </div>
   )
 }
@@ -421,17 +424,15 @@ function ParticipantCard({
 function participantFooter(role: 'member' | 'guest', share: ShareLine | undefined, unsettled: boolean) {
   if (!share) return null
   const provisional = unsettled ? ' (tạm tính)' : ''
-  const personal = share.personalCosts > 0 ? <>, tự trả Chi phí riêng <b>{formatVnd(share.personalCosts)}</b></> : null
   if (!share.inSplitCount) {
     return share.personalCosts > 0 ? <>Không tính phần · tự trả Chi phí riêng <b>{formatVnd(share.personalCosts)}</b></> : 'Không tính phần'
   }
   if (role === 'member') {
-    return (
+    return share.personalCosts > 0 ? (
       <>
-        Quỹ gánh Phần chia{provisional}
-        {personal}
+        Tự trả Chi phí riêng <b>{formatVnd(share.personalCosts)}</b>
       </>
-    )
+    ) : null
   }
   return (
     <>
