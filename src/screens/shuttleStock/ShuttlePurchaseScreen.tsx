@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { useLocation, useParams } from 'wouter'
+import { useParams } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { SHUTTLES_PER_TUBE, deriveLedger, type IsoDate, type ShuttlePurchase, type Vnd } from '../../domain'
@@ -23,6 +23,7 @@ import {
   formatNumber,
   formatVnd,
   useToast,
+  useGoBack
 } from '../../ui'
 import { lastTubePrice, loosePriceFromTube, totalFromPrices } from './purchasePrices'
 import { useShuttlePurchaseWrites, type ShuttlePurchaseInput } from './purchaseWrites'
@@ -120,7 +121,7 @@ export function ShuttlePurchaseScreen() {
 
 function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
   const { group, data, ledger, today } = useCurrentGroup()
-  const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useShuttlePurchaseWrites()
   const toast = useToast()
   const [initial] = useState(() => (purchase ? draftOf(purchase) : newDraft(data.shuttlePurchases, today)))
@@ -176,7 +177,7 @@ function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
       writes.createPurchase(input)
       toast(`Đã nhập ${formatNumber(quantity)} quả`)
     }
-    navigate(back, { replace: true })
+    goBack(back)
   }
 
   const amountHint =
@@ -195,7 +196,7 @@ function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
     <Screen withDock>
       <TopBar
         title={purchase ? `Sửa Lần nhập cầu ${formatDayMonth(purchase.date)}` : 'Nhập cầu'}
-        onBack={() => (dirty ? setConfirmingDiscard(true) : navigate(back))}
+        onBack={() => (dirty ? setConfirmingDiscard(true) : goBack(back))}
       />
       <form id="purchase-form" className="pad" onSubmit={submit} noValidate>
         <DateField
@@ -312,7 +313,7 @@ function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
         title="Bỏ thay đổi?"
         message="Những gì vừa nhập cho Lần nhập cầu này sẽ không được lưu."
         confirmLabel="Bỏ thay đổi"
-        onConfirm={() => navigate(back)}
+        onConfirm={() => goBack(back)}
         onCancel={() => setConfirmingDiscard(false)}
       />
       {purchase && (
@@ -321,7 +322,7 @@ function PurchaseForm({ purchase }: { purchase?: ShuttlePurchase }) {
           what={`Lần nhập cầu ${formatDayMonth(purchase.date)}`}
           consequence="Số dư, Kho cầu và Giá bình quân sẽ được tính lại như chưa có Lần nhập cầu này."
           onConfirm={() => {
-            navigate(back, { replace: true })
+            goBack(back)
             writes.removePurchase(purchase.id)
             toast(`Đã xoá Lần nhập cầu ${formatDayMonth(purchase.date)}`)
           }}

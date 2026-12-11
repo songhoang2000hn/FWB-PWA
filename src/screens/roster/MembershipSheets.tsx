@@ -12,7 +12,7 @@ import {
   type Player,
   type YearMonth,
 } from '../../domain'
-import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast } from '../../ui'
+import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast, Initials } from '../../ui'
 import { membershipProblemText, membershipRange, membershipStatusText, monthInSentence } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
 
@@ -95,6 +95,7 @@ function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
         {candidates.slice(0, 30).map((p) => (
           <div role="listitem" key={p.id}>
             <button type="button" className="option-row" onClick={() => pick(p)}>
+              <Initials name={p.name} />
               <span className="grow">
                 <b>{p.name}</b>
                 <small className="sub">{membershipStatusText(membershipStatus(data.memberships, p.id, month))}</small>

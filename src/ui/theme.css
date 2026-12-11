@@ -407,6 +407,10 @@ svg.icon {
   margin: -6px -8px -6px 0;
 }
 
+.icon-button.compact.leading {
+  margin: -6px -4px -6px 0;
+}
+
 .icon-button.compact svg.icon {
   width: 20px;
   height: 20px;
@@ -1395,7 +1399,8 @@ dialog.sheet:focus {
   z-index: 1;
 }
 
-.list-row.row-link > .row-chevron {
+.list-row.row-link > .row-chevron,
+.list-row.row-link > .initials {
   z-index: 0;
   pointer-events: none;
 }
@@ -1409,6 +1414,66 @@ dialog.sheet:focus {
 .row-chevron svg.icon {
   width: 20px;
   height: 20px;
+}
+
+/* ---------- Avatar chữ viết tắt ---------- */
+.initials {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font: 600 14px/1 var(--font-text);
+  letter-spacing: 0.02em;
+}
+
+.option-row .initials,
+.participant-card .initials {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+
+.initials.tone-0 {
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.initials.tone-1 {
+  background: var(--goodsoft);
+  color: var(--good);
+}
+
+.initials.tone-2 {
+  background: var(--guestsoft);
+  color: var(--guest);
+}
+
+.initials.tone-3 {
+  background: var(--warnsoft);
+  color: var(--warn);
+}
+
+.initials.tone-4 {
+  background: var(--dangersoft);
+  color: var(--danger);
+}
+
+.initials.tone-5 {
+  background: var(--panel);
+  color: var(--ink);
+}
+
+/* Thứ của Buổi chơi: ngày thường xanh, cuối tuần cam. */
+.initials.weekday {
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.initials.weekend {
+  background: var(--warnsoft);
+  color: var(--warn);
 }
 
 /* ---------- Sheet chọn nhiều ---------- */
@@ -1442,16 +1507,20 @@ dialog.sheet:focus {
   align-items: flex-start;
 }
 
-.share-row > .amount {
-  padding-top: 2px;
-}
-
-.share-row-status {
+/* Dòng trên: tên, nhãn Khách và đã trả/chưa trả ở góc phải. Dòng dưới: trạng thái, số tiền, công tắc. */
+.share-row-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 6px 0 2px;
+  min-height: 32px;
+}
+
+.share-row-line + .share-row-line {
+  margin-top: 4px;
+}
+
+.share-row-line .toggle {
+  margin-left: 4px;
 }
 
 /* Nút đổi nhanh trạng thái của Người tham gia. */

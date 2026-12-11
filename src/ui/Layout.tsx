@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { useLocation } from 'wouter'
 import { IconButton } from './Button'
+import { useGoBack } from './history'
 import { Icon, type IconName } from './Icon'
 
 /**
@@ -15,7 +15,10 @@ export function Screen({ withTabs, withDock, children }: { withTabs?: boolean; w
 
 export interface TopBarProps {
   title: ReactNode
-  /** Đường dẫn khi bấm quay lại; có thì hiện nút quay lại. */
+  /**
+   * Có thì hiện nút quay lại: về trang trước trong app, hoặc tới đường dẫn này khi không có trang trước
+   * (mở thẳng trang bằng link, tải lại).
+   */
   backTo?: string
   /** Thay cho `backTo` khi cần tự xử lý (ví dụ đóng form có thay đổi). */
   onBack?: () => void
@@ -25,8 +28,8 @@ export interface TopBarProps {
 
 /** Header dính trên cùng, tiêu đề là `<h1>` của màn hình. */
 export function TopBar({ title, backTo, onBack, actions }: TopBarProps) {
-  const [, navigate] = useLocation()
-  const back = onBack ?? (backTo !== undefined ? () => navigate(backTo) : undefined)
+  const goBack = useGoBack()
+  const back = onBack ?? (backTo !== undefined ? () => goBack(backTo) : undefined)
   return (
     <header className={back ? 'topbar has-back' : 'topbar'}>
       {back && <IconButton icon="back" label="Quay lại" onClick={back} />}

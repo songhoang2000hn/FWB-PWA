@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { useLocation, useParams } from 'wouter'
+import { useParams } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { ConfirmDelete, ListRow, OptionRow, Screen, TopBar, formatDate, formatDayMonth, formatSignedVnd, useToast } from '../../ui'
+import { ConfirmDelete, ListRow, OptionRow, Screen, TopBar, formatDate, formatDayMonth, formatSignedVnd, useToast, useGoBack } from '../../ui'
 import { useFundWrites } from './fundWrites'
 
 /** Chi tiết một Điều chỉnh (sinh ra từ Kiểm quỹ) và xoá khi Kiểm quỹ nhầm (user story 67). */
 export function AdjustmentScreen() {
   const { adjustmentId } = useParams<{ adjustmentId: string }>()
   const { group, data } = useCurrentGroup()
-  const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useFundWrites()
   const toast = useToast()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -50,7 +50,7 @@ export function AdjustmentScreen() {
         what={name}
         consequence="Số dư sẽ được tính lại như chưa có Điều chỉnh này."
         onConfirm={() => {
-          navigate(back, { replace: true })
+          goBack(back)
           writes.removeAdjustment(adjustment.id)
           toast(`Đã xoá ${name}`)
         }}

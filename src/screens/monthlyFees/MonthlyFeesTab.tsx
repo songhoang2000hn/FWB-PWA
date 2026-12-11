@@ -32,6 +32,7 @@ import {
   formatMonth,
   formatVnd,
   useToast,
+  Initials,
 } from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from '../roster'
 import { useMonthlyFeeWrites } from './monthlyFeeWrites'
@@ -148,6 +149,7 @@ export function MonthlyFeesTab() {
         <div role="list" aria-label="Thành viên cố định trong tháng">
           {state.members.map(({ playerId, paidOn }) => (
             <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row">
+              <Initials name={nameOf(playerId)} />
               <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, playerId))}>
                 <b>{nameOf(playerId)}</b> <Tag tone="member">Cố định</Tag>
                 <small>{memberSubtitle(paidOn, leaveAfter(playerId), withoutFee.has(playerId))}</small>
@@ -171,6 +173,7 @@ export function MonthlyFeesTab() {
           <div role="list" aria-label="Sắp vào">
             {upcoming.map(({ player, status }) => (
               <div role="listitem" key={player.id} aria-label={player.name} className="list-row">
+                <Initials name={player.name} />
                 <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, player.id))}>
                   <b>{player.name}</b> <Tag tone="neutral">Sắp vào</Tag>
                   {status.kind === 'upcoming' && (
@@ -200,6 +203,7 @@ export function MonthlyFeesTab() {
             <div role="list" aria-label="Đã đóng nhưng không phải Thành viên cố định">
               {paidByNonMembers.map((playerId) => (
                 <div role="listitem" key={playerId} aria-label={nameOf(playerId)} className="list-row">
+                  <Initials name={nameOf(playerId)} />
                   <button type="button" className="row-button" onClick={() => navigate(paths.player(group.id, playerId))}>
                     <b>{nameOf(playerId)}</b>
                     {record?.paidOn[playerId] && <small>Đóng ngày {formatDate(record.paidOn[playerId])}</small>}

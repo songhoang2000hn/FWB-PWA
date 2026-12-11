@@ -195,7 +195,10 @@ test('Kiểm quỹ: lệch dương và lệch âm ghi Điều chỉnh, khớp th
   await page.getByRole('button', { name: 'Xoá Điều chỉnh' }).click()
   await page.getByRole('dialog', { name: /^Xoá Điều chỉnh/ }).getByRole('button', { name: 'Xoá' }).click()
   await expect(adjustments).toHaveCount(1)
+  // Quay lại là về trang trước (tab Thêm, nơi mở Kiểm quỹ).
   await page.getByRole('button', { name: 'Quay lại' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Thêm' })).toBeVisible()
+  await openTab(page, 'Tổng quan')
   await expect(fundBalance(page)).toHaveText('520.000đ')
 
   // Điều chỉnh hiện trong Sổ.
@@ -256,8 +259,10 @@ test('Công nợ: chi tiết từng khoản, thu một khoản, thu hết nợ c
   await expect(page.getByTestId('debts-total')).toHaveText('0đ')
   await expect(page.getByTestId('debtor-count')).toHaveText('Không ai nợ Quỹ')
 
-  // Số dư: 870.000 + 50.000 + 30.000 + 2 × 200.000. Quay lại từ Công nợ là về Tổng quan.
+  // Số dư: 870.000 + 50.000 + 30.000 + 2 × 200.000. Quay lại từ Công nợ là về trang trước (tab Thêm).
   await page.getByRole('button', { name: 'Quay lại' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Thêm' })).toBeVisible()
+  await openTab(page, 'Tổng quan')
   await expect(fundBalance(page)).toHaveText('1.350.000đ')
   await expect(page.getByTestId('overview-debts-total')).toHaveText('0đ')
   // Phí tháng tháng này đã đóng hôm nay.

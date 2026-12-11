@@ -1,0 +1,24 @@
+import { nameInitials } from './nameInitials'
+
+/** Số màu nền của avatar chữ (lớp `.initials.tone-0` … `.tone-5` trong theme.css). */
+const TONES = 6
+
+function toneOf(seed: string): number {
+  let hash = 0
+  for (const char of seed) hash = (hash * 31 + char.codePointAt(0)!) | 0
+  return Math.abs(hash) % TONES
+}
+
+/**
+ * Avatar tròn chứa chữ ngắn: viết tắt tên Người chơi (`name`), hoặc chữ cho sẵn (`text`, ví dụ thứ `T6`).
+ * Màu nền cố định theo `seed` (mặc định là tên/chữ). Chỉ để trang trí: tên đầy đủ luôn hiện bên cạnh.
+ */
+export function Initials({ name, text, seed, tone }: { name?: string; text?: string; seed?: string; tone?: 'weekday' | 'weekend' }) {
+  const label = text ?? nameInitials(name ?? '')
+  const toneClass = tone ?? `tone-${toneOf(seed ?? name ?? label)}`
+  return (
+    <span className={`initials ${toneClass}`} aria-hidden="true">
+      {label}
+    </span>
+  )
+}

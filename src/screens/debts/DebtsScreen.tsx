@@ -3,7 +3,7 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { DebtItem, IsoDate, PlayerDebt } from '../../domain'
-import { Button, DateField, Screen, Sheet, TopBar, formatVnd, useToast } from '../../ui'
+import { Button, DateField, Screen, Sheet, TopBar, formatVnd, useToast, Initials } from '../../ui'
 import { playerName } from '../fund'
 import { debtItemText } from '../roster'
 import { useCollectDebts } from './debtWrites'
@@ -63,6 +63,7 @@ export function DebtsScreen() {
         {debts.map((debt) => (
           <section key={debt.playerId} className="card" aria-label={`Công nợ của ${playerName(data, debt.playerId)}`}>
             <div className="list-row" style={{ paddingTop: 0 }}>
+              <Initials name={playerName(data, debt.playerId)} />
               <button
                 type="button"
                 className="row-button"

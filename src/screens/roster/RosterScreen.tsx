@@ -3,7 +3,7 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
-import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth } from '../../ui'
+import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth, Initials } from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
 import { membershipStatusText } from './rosterText'
@@ -101,6 +101,7 @@ function PlayerRow({
   const hasActions = status.kind === 'member' || status.kind === 'upcoming'
   return (
     <div role="listitem" className="list-row row-link">
+      <Initials name={player.name} />
       <button type="button" className="row-button" onClick={() => onOpen(player)}>
         <b>{player.name}</b> <Tag tone={tag.tone}>{tag.label}</Tag>
         <small>

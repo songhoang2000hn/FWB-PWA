@@ -9,6 +9,7 @@ import {
   Dock,
   Icon,
   IconButton,
+  Initials,
   LinkButton,
   ListRow,
   NumberStepperField,
@@ -24,6 +25,7 @@ import {
   formatVnd,
   usePresence,
   useToast,
+  useGoBack
 } from '../../ui'
 import { participantStatusText } from '../roster'
 import { useSessionPreview } from './sessionPreview'
@@ -54,6 +56,7 @@ export function SessionScreen() {
 function SessionDetail({ session, result }: { session: Session; result: SessionResult }) {
   const { group, data } = useCurrentGroup()
   const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useSessionWrites()
   const toast = useToast()
   const [settling, setSettling] = useState(false)
@@ -100,14 +103,17 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         </div>
         <div className="label">
           {formatVnd(result.totalCost)} chia {result.splitCount} người
-          {result.unsettled ? ' · chưa nhập số cầu' : ` · ${formatNumber(result.shuttlesUsed ?? 0)} quả cầu`}
-          {!result.unsettled && (
-            <>
-              {' '}
-              <LinkButton className="on-hero" onClick={() => setSettling(true)}>
-                Sửa số cầu
-              </LinkButton>
-            </>
+          {' · '}
+          {result.unsettled ? (
+            'chưa nhập số cầu'
+          ) : (
+            <LinkButton
+              className="on-hero"
+              aria-label={`Sửa số cầu: ${formatNumber(result.shuttlesUsed ?? 0)} quả cầu`}
+              onClick={() => setSettling(true)}
+            >
+              {formatNumber(result.shuttlesUsed ?? 0)} quả cầu
+            </LinkButton>
           )}
         </div>
       </section>
@@ -149,13 +155,13 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
             subtitle={result.unsettled ? undefined : 'Theo Giá bình quân của Kho cầu'}
             trailing={
               <>
-                <span className="amount">{result.unsettled ? 'Chưa nhập' : formatVnd(result.shuttleCost)}</span>
                 <IconButton
                   icon="edit"
-                  className="compact"
+                  className="compact leading"
                   label={result.unsettled ? 'Nhập số cầu' : 'Sửa số cầu'}
                   onClick={() => setSettling(true)}
                 />
+                <span className="amount">{result.unsettled ? 'Chưa nhập' : formatVnd(result.shuttleCost)}</span>
               </>
             }
           />
@@ -179,7 +185,6 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         </p>
 
         <div style={{ marginTop: 24 }}>
-          <OptionRow icon="edit" title="Sửa Buổi chơi" onClick={() => navigate(paths.editSession(group.id, session.id))} />
           <OptionRow icon="trash" title="Xoá Buổi chơi" danger trailing={null} onClick={() => setConfirmingDelete(true)} />
         </div>
       </div>
@@ -214,7 +219,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         what={`Buổi chơi ${formatDayMonth(session.date)}`}
         consequence="Số dư, Kho cầu và Công nợ sẽ được tính lại như chưa có Buổi chơi này."
         onConfirm={() => {
-          navigate(back, { replace: true })
+          goBack(back)
           writes.removeSession(session.id)
           toast(`Đã xoá Buổi chơi ${formatDayMonth(session.date)}`)
         }}
@@ -263,23 +268,28 @@ function ShareRow({
 
   return (
     <div role="listitem" aria-label={name} className="list-row share-row">
+      <Initials name={name} />
       <div className="grow">
-        <b>{name}</b> <Tag tone={line.role === 'member' ? 'member' : 'guest'}>{line.role === 'member' ? 'Cố định' : 'Khách'}</Tag>
-        <div className="share-row-status">
+        <div className="share-row-line">
+          <b className="grow">{name}</b>
+          <Tag tone={line.role === 'member' ? 'member' : 'guest'}>{line.role === 'member' ? 'Cố định' : 'Khách'}</Tag>
+          {paidTag}
+        </div>
+        <div className="share-row-line">
           <button type="button" className="status-chip" aria-label={`Đổi trạng thái của ${name}`} onClick={onStatus}>
             {participantStatusText(line.status, line.role)}
             <Icon name="down" />
           </button>
-          {paidTag}
+          <span className="grow" />
+          <span className={line.role === 'guest' && line.amountDue > 0 && !line.paid && !unsettled ? 'amount owed' : 'amount'}>
+            {formatVnd(line.role === 'guest' ? line.amountDue : line.share)}
+          </span>
+          {line.amountDue > 0 && (
+            <Toggle label={`${name}: ${paidLabel(line)}`} pressed={!unsettled && line.paid} disabled={unsettled} onChange={onPaid} />
+          )}
         </div>
         {details.length > 0 && <small>{details.join(' · ')}</small>}
       </div>
-      <span className={line.role === 'guest' && line.amountDue > 0 && !line.paid && !unsettled ? 'amount owed' : 'amount'}>
-        {formatVnd(line.role === 'guest' ? line.amountDue : line.share)}
-      </span>
-      {line.amountDue > 0 && (
-        <Toggle label={`${name}: ${paidLabel(line)}`} pressed={!unsettled && line.paid} disabled={unsettled} onChange={onPaid} />
-      )}
     </div>
   )
 }
