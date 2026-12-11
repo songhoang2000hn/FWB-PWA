@@ -106,5 +106,5 @@ test('Lịch sử Kho cầu: Buổi chơi dùng quá Kho cầu có cảnh báo v
   await expect(history.getByRole('listitem').filter({ hasText: 'Dùng quá Kho cầu' })).toContainText('−35 quả')
 
   await sessionRow.click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Buổi chơi T2 05/01' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'T2 05/01 · 18:30–20:30' })).toBeVisible()
 })

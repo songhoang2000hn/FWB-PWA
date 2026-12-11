@@ -80,8 +80,11 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(participant(page, 'Dũng')).toContainText('Phải trả 100.000đ (tạm tính)')
   await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
 
-  // Chi tiết: Phần chia tạm tính, chưa đánh dấu đã trả được.
-  await expect(page.getByRole('heading', { level: 1, name: new RegExp(dayMonthText(today)) })).toBeVisible()
+  // Chi tiết: header ghi thứ, ngày kèm Giờ chơi (Buổi chơi trước không có Giờ chơi nên mặc định 18:30–20:30).
+  // Phần chia tạm tính, chưa đánh dấu đã trả được.
+  await expect(
+    page.getByRole('heading', { level: 1, name: new RegExp(`^T\\S+ ${dayMonthText(today)} · 18:30–20:30$`) }),
+  ).toBeVisible()
   await expect(page.getByTestId('session-share')).toHaveText('100.000đ')
   await expect(page.getByRole('region', { name: 'Phần chia mỗi người' })).toContainText('tạm tính')
   await expect(shareLine(page, 'Dũng')).toContainText('100.000đ')
@@ -123,7 +126,9 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(page.getByRole('button', { name: 'Mở QR Quỹ' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Sao chép nội dung' }).click()
   await expect(page.getByText('Đã sao chép nội dung')).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Khách: Dũng 150k, Em 150k.')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toMatch(new RegExp(`^Buổi T\\S+ ${dayMonthText(today)} · 18:30–20:30: sân `))
+  expect(copied).toContain('Khách: Dũng 150k, Em 150k.')
 
   // Danh sách theo tháng: còn Em chưa trả.
   await page.getByRole('button', { name: 'Quay lại' }).click()
@@ -136,7 +141,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   // Bấm vào phần bên phải của dòng (giá, nhãn) cũng mở chi tiết Buổi chơi.
   const tag = await row.getByText('1 người chưa trả').boundingBox()
   await page.mouse.click(tag!.x + tag!.width / 2, tag!.y + tag!.height / 2)
-  await expect(page.getByRole('heading', { level: 1, name: /^Buổi chơi / })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`${dayMonthText(today)} · 18:30–20:30$`) })).toBeVisible()
   await page.getByRole('button', { name: 'Quay lại' }).click()
 
   // Số dư: 2.000.000 − 600.000 (nhập cầu) − 240.000 (Buổi chơi trước) − 320.000 (sân, Nước, Cuốn cán)
@@ -238,8 +243,8 @@ test('Buổi chơi: chọn Giờ chơi bằng sheet, báo lỗi khi giờ kết 
   await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeHidden()
   await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
 
-  // Chi tiết: Giờ chơi trên khung xanh.
-  await expect(page.getByRole('heading', { level: 1, name: new RegExp(dayMonthText(today)) })).toBeVisible()
+  // Chi tiết: Giờ chơi trên header và trên khung xanh.
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`${dayMonthText(today)} · 19:00–21:15$`) })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Phần chia mỗi người' })).toContainText('19:00–21:15')
 
   // Danh sách: cùng ngày xếp theo giờ bắt đầu (mới nhất trước), không theo thời điểm tạo.

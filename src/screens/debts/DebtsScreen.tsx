@@ -91,9 +91,9 @@ export function DebtsScreen() {
             </div>
             <div role="list" aria-label={`Các khoản nợ của ${playerName(data, debt.playerId)}`}>
               {debt.items.map((item) => (
-                <div role="listitem" key={itemKey(item)} aria-label={debtItemText(item)} className="list-row row-link">
+                <div role="listitem" key={itemKey(item)} aria-label={debtItemText(item, ledger.sessions)} className="list-row row-link">
                   <button type="button" className="row-button" onClick={() => navigate(itemPath(group.id, item))}>
-                    {debtItemText(item)}
+                    {debtItemText(item, ledger.sessions)}
                     <small>{formatVnd(item.amount)}</small>
                   </button>
                   <Button size="sm" onClick={() => collectOne(item)}>
@@ -143,6 +143,7 @@ function CollectAllSheet({
   onConfirm: (paidOn: IsoDate) => void
   onCancel: () => void
 }) {
+  const { ledger } = useCurrentGroup()
   const [paidOn, setPaidOn] = useState<IsoDate>(today)
   const hasMonthlyFee = debt.items.some((item) => item.kind === 'monthlyFee')
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(paidOn)
@@ -166,7 +167,7 @@ function CollectAllSheet({
       <ul aria-label="Các khoản sẽ được đánh dấu" style={{ paddingLeft: 20 }}>
         {debt.items.map((item) => (
           <li key={itemKey(item)}>
-            {debtItemText(item)}: {formatVnd(item.amount)} ({collectActionText(item)})
+            {debtItemText(item, ledger.sessions)}: {formatVnd(item.amount)} ({collectActionText(item)})
           </li>
         ))}
       </ul>

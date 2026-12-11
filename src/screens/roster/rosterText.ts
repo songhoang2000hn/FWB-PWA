@@ -1,6 +1,16 @@
 // Chữ hiển thị dùng chung cho Danh bạ, chi tiết Người chơi và Kỳ thành viên (theo GLOSSARY).
-import type { DebtItem, Membership, MembershipProblem, MembershipStatus, ParticipantStatus, YearMonth } from '../../domain'
+import type {
+  DebtItem,
+  Membership,
+  MembershipProblem,
+  MembershipStatus,
+  ParticipantStatus,
+  SessionResult,
+  YearMonth,
+} from '../../domain'
 import { formatDayMonth, formatMonth } from '../../ui'
+// Đi thẳng vào sessionText (không qua index) để Danh bạ và Buổi chơi không import vòng nhau.
+import { playTimeText } from '../sessions/sessionText'
 
 /** `2026-03` → `tháng 3/2026`, dùng giữa câu. */
 export function monthInSentence(month: YearMonth): string {
@@ -46,14 +56,13 @@ export function participantStatusText(status: ParticipantStatus): string {
   return 'Vắng, miễn'
 }
 
-/** Tên một khoản Công nợ. */
-export function debtItemText(item: DebtItem): string {
-  switch (item.kind) {
-    case 'monthlyFee':
-      return `Phí tháng ${formatMonth(item.month).replace('Tháng ', '')}`
-    case 'guestShare':
-      return `Phần chia Buổi chơi ${formatDayMonth(item.date)}`
-    case 'personalCost':
-      return `Chi phí riêng Buổi chơi ${formatDayMonth(item.date)}`
-  }
+/**
+ * Tên một khoản Công nợ. Khoản của Buổi chơi ghi ngày kèm Giờ chơi (`Phần chia Buổi chơi 10/12 · 18:30–20:30`),
+ * lấy Giờ chơi từ `sessions` (`ledger.sessions`); không tìm thấy Buổi chơi thì chỉ ghi ngày.
+ */
+export function debtItemText(item: DebtItem, sessions: Readonly<Record<string, SessionResult>>): string {
+  if (item.kind === 'monthlyFee') return `Phí tháng ${formatMonth(item.month).replace('Tháng ', '')}`
+  const playTime = sessions[item.sessionId]?.playTime
+  const when = playTime ? `${formatDayMonth(item.date)} · ${playTimeText(playTime)}` : formatDayMonth(item.date)
+  return item.kind === 'guestShare' ? `Phần chia Buổi chơi ${when}` : `Chi phí riêng Buổi chơi ${when}`
 }

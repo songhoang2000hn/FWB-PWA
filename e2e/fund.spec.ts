@@ -102,7 +102,7 @@ test('Tổng quan: Số dư, Công nợ, thu chi tháng, Kho cầu, cảnh báo 
   await expect(ledger.getByRole('listitem', { name: /^Phí tháng .* · An$/ })).toContainText('+200.000đ')
   // Buổi chơi seed không có Giờ chơi (như dữ liệu cũ) nên đọc ra là 18:30–20:30.
   await ledger.getByRole('listitem', { name: new RegExp(`^Buổi chơi .*${dayMonthText(`${prev}-10`)} · 18:30–20:30$`) }).getByRole('button').click()
-  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`^Buổi chơi .*${dayMonthText(`${prev}-10`)}`) })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`${dayMonthText(`${prev}-10`)} · 18:30–20:30$`) })).toBeVisible()
 
   // Dòng Giao dịch khác mở form sửa.
   await page.goto(`/groups/${groupId}/ledger`)
@@ -238,10 +238,10 @@ test('Công nợ: chi tiết từng khoản, thu một khoản, thu hết nợ c
   const anItems = page.getByRole('list', { name: 'Các khoản nợ của An' }).getByRole('listitem')
   await expect(anItems).toHaveCount(3)
   await expect(anItems.nth(0)).toContainText(`Phí tháng ${Number(prev.slice(5))}/${prev.slice(0, 4)}`)
-  await expect(anItems.nth(1)).toContainText(`Chi phí riêng Buổi chơi ${dayMonthText(`${prev}-10`)}`)
+  await expect(anItems.nth(1)).toContainText(`Chi phí riêng Buổi chơi ${dayMonthText(`${prev}-10`)} · 18:30–20:30`)
   const binhItems = page.getByRole('list', { name: 'Các khoản nợ của Bình' }).getByRole('listitem')
   await expect(binhItems).toHaveCount(1)
-  await expect(binhItems).toContainText(`Phần chia Buổi chơi ${dayMonthText(`${prev}-10`)}`)
+  await expect(binhItems).toContainText(`Phần chia Buổi chơi ${dayMonthText(`${prev}-10`)} · 18:30–20:30`)
 
   // Thu một khoản: Bình trả Phần chia.
   await binhItems.getByRole('button', { name: 'Đã thu' }).click()
