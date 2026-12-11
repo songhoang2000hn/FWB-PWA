@@ -6,6 +6,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import {
+  Timestamp,
   collection,
   deleteDoc,
   deleteField,
@@ -98,6 +99,22 @@ describe('Security Rules — chủ Nhóm', () => {
     await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: 123 }))
     await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: { data: '000201' } }))
     await assertFails(setDoc(doc(db, 'groups/g5'), { ...group, fundQr: '0'.repeat(1000) }))
+  })
+
+  it('Xoá Nhóm (ghi deletedAt) rồi Khôi phục (xoá deletedAt) được; dữ liệu Nhóm vẫn đọc được', async () => {
+    const db = asOwner()
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1'), { deletedAt: Timestamp.now() }))
+    await assertSucceeds(getDoc(doc(db, 'groups/g1')))
+    await assertSucceeds(getDoc(doc(db, 'groups/g1/players/p1')))
+    await assertSucceeds(getDocs(query(collection(db, 'groups'), where('ownerId', '==', 'chu'))))
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1'), { deletedAt: deleteField() }))
+  })
+
+  it('deletedAt phải là thời điểm', async () => {
+    const db = asOwner()
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { deletedAt: '2026-12-11' }))
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { deletedAt: true }))
+    await assertFails(setDoc(doc(db, 'groups/g6'), { ...group, deletedAt: 1 }))
   })
 
   it('không ghi được vào subcollection lạ', async () => {

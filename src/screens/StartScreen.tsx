@@ -1,15 +1,28 @@
+import { useEffect, useState } from 'react'
 import { Redirect } from 'wouter'
 import { useCurrentUser } from '../app/authContext'
 import { useGroups } from '../app/groupsContext'
 import { readLastGroupId } from '../app/lastGroup'
 import { paths } from '../app/routes'
+import { splitGroups } from './groups'
 import { SplashScreen } from './LoginScreen'
 
-/** Trang gốc `/`: vào thẳng Nhóm mở lần cuối, không thì Nhóm đầu tiên, chưa có Nhóm thì tạo Nhóm. */
+/** Chờ server tối đa chừng này trước khi kết luận "không còn Nhóm đang dùng" từ bộ nhớ đệm. */
+const SERVER_WAIT_MS = 4000
+
+/**
+ * Trang gốc `/`: vào thẳng Nhóm mở lần cuối, không thì Nhóm đang dùng đầu tiên, không còn Nhóm đang dùng
+ * thì tạo Nhóm. Nhóm mở lần cuối đã bị xoá thì khung Nhóm quên nó rồi quay về đây.
+ */
 export function StartScreen() {
   const user = useCurrentUser()
   const groups = useGroups()
   const last = readLastGroupId(user.uid)
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), SERVER_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Không chờ danh sách Nhóm: mở được ngay cả khi mạng yếu.
   if (last) return <Redirect to={paths.group(last)} replace />
@@ -22,6 +35,8 @@ export function StartScreen() {
       </main>
     )
   }
-  const first = groups.groups[0]
+  const first = splitGroups(groups.groups).active[0]
+  // Bộ nhớ đệm có thể mới chỉ có Nhóm vừa bị xoá: có mạng thì chờ server một lúc rồi mới sang tạo Nhóm.
+  if (!first && groups.fromCache && navigator.onLine && !waited) return <SplashScreen />
   return <Redirect to={first ? paths.group(first.id) : paths.newGroup} replace />
 }

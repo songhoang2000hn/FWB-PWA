@@ -227,6 +227,26 @@ describe('Lớp dữ liệu', () => {
     expect(groups.map((g) => g.fundQr)).toEqual([undefined, '000201010212'])
   })
 
+  it('Xoá Nhóm chỉ ghi deletedAt, dữ liệu giữ nguyên; danh sách Nhóm vẫn có Nhóm đã xoá; Khôi phục thì bỏ deletedAt', async () => {
+    const listGroups = () =>
+      new Promise<{ id: string; deletedAt?: number }[]>((resolve, reject) => {
+        const stop = thuQuy.subscribeGroups(thuQuyUid, (list) => (stop(), resolve(list)), reject)
+      })
+    const old = await loadGroup(thuQuy, groupId)
+    const start = Date.now()
+    await thuQuy.deleteGroup(groupId)
+    const deleted = await loadGroup(thuQuy, groupId, ({ group }) => group.deletedAt !== undefined)
+    expect(deleted.group.deletedAt).toBeGreaterThanOrEqual(start - 1000)
+    expect(deleted.data).toEqual(old.data)
+    expect((await listGroups()).find((g) => g.id === groupId)?.deletedAt).toBe(deleted.group.deletedAt)
+
+    await thuQuy.restoreGroup(groupId)
+    const restored = await loadGroup(thuQuy, groupId, ({ group }) => group.deletedAt === undefined)
+    expect(restored.group).toEqual(old.group)
+    expect(restored.data).toEqual(old.data)
+    expect((await listGroups()).find((g) => g.id === groupId)).not.toHaveProperty('deletedAt')
+  })
+
   it('người dùng khác không xem được Nhóm: subscribeGroup báo lỗi, danh sách Nhóm trống', async () => {
     const { data: other, uid: otherUid } = await signedInAs('nguoi-khac')
     await expect(loadGroup(other, groupId)).rejects.toMatchObject({ code: 'permission-denied' })

@@ -9,7 +9,7 @@ export function GroupsProvider({ ownerId, children }: { ownerId: string; childre
     () =>
       dataLayer.subscribeGroups(
         ownerId,
-        (groups) => setState({ status: 'ready', groups }),
+        (groups, fromCache) => setState({ status: 'ready', groups, fromCache }),
         (error) => setState({ status: 'error', error }),
       ),
     [ownerId],

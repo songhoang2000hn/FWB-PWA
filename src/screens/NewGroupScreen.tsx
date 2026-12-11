@@ -4,18 +4,24 @@ import { useGroups } from '../app/groupsContext'
 import { paths } from '../app/routes'
 import { dataLayer, type Created } from '../data'
 import { todayInVietnam } from '../domain'
-import { LinkButton, Screen, TopBar, useToast } from '../ui'
+import { LinkButton, Screen, SectionTitle, TopBar, useToast } from '../ui'
 import { GroupForm, type GroupFormValues } from './GroupForm'
+import { DeletedGroupRow, splitGroups } from './groups'
 
 const COMMIT_WAIT_MS = 5000
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Tạo Nhóm kèm Mở sổ. Khi Thủ quỹ chưa có Nhóm nào, đây là màn hình đầu tiên sau đăng nhập. */
+/**
+ * Tạo Nhóm kèm Mở sổ. Khi Thủ quỹ chưa có Nhóm đang dùng nào, đây là màn hình đầu tiên sau đăng nhập; nếu
+ * khi đó còn Nhóm đã xoá thì hiện kèm để Khôi phục (màn Các Nhóm cần một Nhóm đang mở mới vào được).
+ */
 export function NewGroupScreen() {
   const [, navigate] = useLocation()
   const toast = useToast()
   const groups = useGroups()
-  const firstGroup = groups.status === 'ready' && groups.groups.length === 0
+  const lists = groups.status === 'ready' ? splitGroups(groups.groups) : null
+  const firstGroup = lists !== null && lists.active.length === 0
+  const deleted = firstGroup ? lists.deleted : []
 
   const [creating, setCreating] = useState(false)
 
@@ -55,6 +61,16 @@ export function NewGroupScreen() {
         submitting={creating}
         onSubmit={create}
       />
+      {deleted.length > 0 && (
+        <div className="pad">
+          <SectionTitle>Nhóm đã xoá</SectionTitle>
+          <div role="list" aria-label="Nhóm đã xoá">
+            {deleted.map((group) => (
+              <DeletedGroupRow key={group.id} group={group} onRestored={(restored) => navigate(paths.group(restored.id), { replace: true })} />
+            ))}
+          </div>
+        </div>
+      )}
       {firstGroup && (
         <div className="pad">
           <LinkButton onClick={() => dataLayer.signOut()}>Đăng xuất</LinkButton>

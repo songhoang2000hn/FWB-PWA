@@ -4,6 +4,7 @@ import { useCurrentGroup } from '../../app/groupLedger'
 import { useGroups } from '../../app/groupsContext'
 import { paths } from '../../app/routes'
 import { Button, Dock, Screen, Segmented, Spinner, TopBar } from '../../ui'
+import { DeletedGroupRow } from './DeletedGroupRow'
 import { GroupPicker } from './GroupPicker'
 import { splitGroups } from './groupList'
 
@@ -11,7 +12,8 @@ type GroupView = 'active' | 'deleted'
 
 /**
  * Màn Các Nhóm (mở từ tab Thêm): tìm theo tên, danh sách Nhóm hiện dần, bấm để chuyển Nhóm; Dock có nút
- * Tạo Nhóm mới. Bộ lọc "Đang dùng | Đã xoá" chỉ hiện khi có Nhóm đã xoá (`splitGroups`).
+ * Tạo Nhóm mới. Bộ lọc "Đang dùng | Đã xoá" chỉ hiện khi có Nhóm đã xoá (`splitGroups`); mục Đã xoá xếp
+ * Nhóm xoá gần nhất lên đầu, mỗi dòng có nút Khôi phục và không bấm để mở được.
  */
 export function GroupsScreen() {
   const { group } = useCurrentGroup()
@@ -33,6 +35,7 @@ export function GroupsScreen() {
         openCurrent
         resetKey={shownView}
         emptyText={shownView === 'deleted' ? 'Không có Nhóm nào đã xoá.' : 'Chưa có Nhóm nào.'}
+        renderRow={shownView === 'deleted' ? (deletedGroup) => <DeletedGroupRow group={deletedGroup} /> : undefined}
         filter={
           deleted.length > 0 && (
             <div className="group-filter">
