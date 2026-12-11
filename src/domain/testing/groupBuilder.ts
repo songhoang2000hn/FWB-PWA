@@ -65,11 +65,11 @@ function participant(playerId: string, status: Participant['status'], options: P
 /** Người tham gia có mặt. */
 export const present = (playerId: string, options?: ParticipantOptions) => participant(playerId, 'present', options)
 
-/** Vắng, vẫn tính phần (Thành viên cố định) / Vắng, vẫn trả (Khách). */
+/** Vắng, tính (Thành viên cố định hoặc Khách). */
 export const absentCounted = (playerId: string, options?: ParticipantOptions) =>
   participant(playerId, 'absentCounted', options)
 
-/** Vắng, không tính. */
+/** Vắng, miễn. */
 export const absentNotCounted = (playerId: string, options?: ParticipantOptions) =>
   participant(playerId, 'absentNotCounted', options)
 

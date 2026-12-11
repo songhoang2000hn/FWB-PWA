@@ -69,7 +69,7 @@ Một lần nhóm thuê sân chơi, có **Tiền sân**, số quả cầu dùng,
 _Avoid_: Trận, ca
 
 **Người tham gia** (Participant):
-Một **Người chơi** có tên trong **Buổi chơi**, kèm trạng thái có mặt hay vắng. Trên nút chọn trạng thái, UI dùng tên rút gọn **Có mặt / Vắng, tính / Vắng, miễn** cho cả Thành viên cố định và Khách; tên đầy đủ bên dưới vẫn là nhãn cho trình đọc màn hình và dùng ở mọi chỗ khác. **Thành viên cố định** bị bỏ khỏi Buổi chơi thì không phải Người tham gia và không được tính gì.
+Một **Người chơi** có tên trong **Buổi chơi**, kèm trạng thái có mặt hay vắng. Ba trạng thái: **Có mặt**, **Vắng, tính**, **Vắng, miễn**, dùng cùng tên cho Thành viên cố định và Khách. **Thành viên cố định** bị bỏ khỏi Buổi chơi thì không phải Người tham gia và không được tính gì.
 
 **Chưa chốt cầu** (Unsettled):
 Trạng thái của **Buổi chơi** chưa nhập số quả cầu đã dùng, thường vì được tạo trước khi đánh. **Phần chia** chỉ là tạm tính, chưa sinh **Công nợ** cho **Khách** và chưa ghi nhận Khách đã trả.
@@ -87,21 +87,19 @@ Khoản chi của **Buổi chơi** do **Quỹ** trả và được chia đều c
 Khoản **Quỹ** trả hộ cho một **Người chơi** cụ thể trong **Buổi chơi** (ví dụ nước, cuốn cán), chỉ tính cho người đó.
 
 **Mẫu số chia** (Split count):
-Số người mà tổng **Tiền sân**, tiền cầu và **Chi phí chung** của **Buổi chơi** được chia cho: mọi **Người tham gia** có mặt, cộng những người **Vắng, vẫn tính phần** (Thành viên cố định) hoặc **Vắng, vẫn trả** (Khách).
+Số người mà tổng **Tiền sân**, tiền cầu và **Chi phí chung** của **Buổi chơi** được chia cho: mọi **Người tham gia** có mặt, cộng những người **Vắng, tính**.
 
 **Phần chia** (Share):
 Số tiền một người trong **Mẫu số chia** phải gánh cho một **Buổi chơi**, cộng **Chi phí riêng** của người đó, làm tròn lên đến 1.000đ. **Quỹ** gánh Phần chia của **Thành viên cố định**; **Khách** tự trả.
 _Avoid_: Thành tiền, tiền đầu người
 
-**Vắng, vẫn tính phần** (Absent, counted):
-Trạng thái của **Thành viên cố định** không đến **Buổi chơi** nhưng vẫn được tính vào **Mẫu số chia**; Quỹ gánh phần này nên **Khách** trả ít hơn.
-_Avoid_: Phạt
+**Vắng, tính** (Absent, counted):
+Trạng thái của **Người tham gia** không đến **Buổi chơi** nhưng vẫn được tính vào **Mẫu số chia**. Với **Thành viên cố định**, Quỹ gánh phần này nên **Khách** trả ít hơn; với **Khách** (đã báo đi nhưng không đến), người đó vẫn trả **Phần chia**.
+_Avoid_: Phạt, Vắng vẫn tính phần, Vắng vẫn trả
 
-**Vắng, vẫn trả** (Absent guest, pays):
-Trạng thái của **Khách** đã báo đi nhưng không đến và vẫn trả **Phần chia**; được tính vào **Mẫu số chia**.
-
-**Vắng, không tính** (Absent, not counted):
-Trạng thái của **Người tham gia** không đến và không được tính vào **Mẫu số chia** (với Khách gọi là "Vắng, không trả").
+**Vắng, miễn** (Absent, not counted):
+Trạng thái của **Người tham gia** không đến và không được tính vào **Mẫu số chia**; Chi phí riêng của người đó (nếu có) vẫn tính riêng cho họ.
+_Avoid_: Vắng không tính, Vắng không trả
 
 ## Kho cầu
 

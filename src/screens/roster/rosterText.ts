@@ -36,18 +36,11 @@ export function membershipProblemText(problem: MembershipProblem): string {
   return `Chồng lên Kỳ thành viên khác của người này (${ranges}).`
 }
 
-/** Trạng thái của Người tham gia, theo tư cách ở Buổi chơi đó. */
-export function participantStatusText(status: ParticipantStatus, role: 'member' | 'guest'): string {
-  if (status === 'present') return 'Có mặt'
-  if (status === 'absentCounted') return role === 'member' ? 'Vắng, vẫn tính phần' : 'Vắng, vẫn trả'
-  return role === 'member' ? 'Vắng, không tính' : 'Vắng, không trả'
-}
-
 /**
- * Tên rút gọn của trạng thái, cho nút chọn trạng thái (đủ ngắn để 3 nút nằm trên một dòng). Tên đầy
- * đủ (`participantStatusText`) vẫn là nhãn cho trình đọc màn hình.
+ * Trạng thái của Người tham gia (theo GLOSSARY): Có mặt, Vắng, tính (vẫn trong Mẫu số chia), Vắng, miễn
+ * (không trong Mẫu số chia). Cùng một tên cho Thành viên cố định và Khách.
  */
-export function participantStatusShortText(status: ParticipantStatus): string {
+export function participantStatusText(status: ParticipantStatus): string {
   if (status === 'present') return 'Có mặt'
   if (status === 'absentCounted') return 'Vắng, tính'
   return 'Vắng, miễn'

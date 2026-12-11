@@ -264,7 +264,8 @@ test('Công nợ: chi tiết từng khoản, thu một khoản, thu hết nợ c
   await expect(page.getByRole('heading', { level: 1, name: 'Thêm' })).toBeVisible()
   await openTab(page, 'Tổng quan')
   await expect(fundBalance(page)).toHaveText('1.350.000đ')
-  await expect(page.getByTestId('overview-debts-total')).toHaveText('0đ')
+  // Không ai nợ Quỹ: khối Công nợ ẩn.
+  await expect(page.getByRole('region', { name: 'Công nợ' })).toHaveCount(0)
   // Phí tháng tháng này đã đóng hôm nay.
   await openTab(page, 'Phí tháng')
   await expect(page.getByTestId('monthly-fee-summary')).toContainText('1/1 người đã đóng')

@@ -151,7 +151,7 @@ describe('Quỹ: dòng sổ và Số dư', () => {
     expect(rows(fundOf(group, '2026-01-31'))).toEqual([['2026-01-10', 'sessionExpense', 's1', -110_000, -110_000]])
   })
 
-  it('Khách Vắng, không trả nhưng có Chi phí riêng: hoàn lại là thu Chi phí riêng', () => {
+  it('Khách Vắng, miễn nhưng có Chi phí riêng: hoàn lại là thu Chi phí riêng', () => {
     const group = aGroup()
       .player('Cường')
       .player('Dũng')

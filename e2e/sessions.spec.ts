@@ -67,7 +67,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(participant(page, 'Em')).toContainText('Khách')
 
   // Bình vắng, không tính; Chi phí chung và Chi phí riêng.
-  await participant(page, 'Bình').getByRole('button', { name: 'Vắng, không tính' }).click()
+  await participant(page, 'Bình').getByRole('button', { name: 'Vắng, miễn' }).click()
   await page.getByRole('button', { name: '+ Chi phí chung' }).click()
   await page.getByLabel('Chi phí chung 1: mô tả').fill('Nước')
   await page.getByLabel('Chi phí chung 1: số tiền').fill('60000')
@@ -106,7 +106,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(shareLine(page, 'Dũng')).toContainText('Chưa trả')
   await expect(shareLine(page, 'An')).toContainText('Quỹ gánh Phần chia')
   await expect(shareLine(page, 'An')).toContainText('Chưa hoàn lại 20.000đ')
-  await expect(shareLine(page, 'Bình')).toContainText('Vắng, không tính')
+  await expect(shareLine(page, 'Bình')).toContainText('Vắng, miễn')
   await expect(page.getByTestId('share-message')).toContainText('3 người, mỗi người 150k. Khách: Dũng 150k, Em 150k.')
 
   // Đánh dấu Khách đã trả, bỏ đánh dấu khi bấm nhầm, Thành viên cố định hoàn lại Chi phí riêng.
@@ -128,7 +128,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await page.getByRole('button', { name: 'Quay lại' }).click()
   const row = page.getByRole('list', { name: 'Buổi chơi trong tháng' }).getByRole('listitem')
   await expect(row).toHaveCount(1)
-  await expect(row).toContainText('3 người tính phần · 2 Khách · 6 quả')
+  await expect(row).toContainText('4 người · 6 quả')
   await expect(row).toContainText('150.000đ/người')
   await expect(row).toContainText('1 người chưa trả')
 

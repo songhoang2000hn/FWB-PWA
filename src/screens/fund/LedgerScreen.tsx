@@ -1,7 +1,7 @@
 import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { Icon, LinkButton, ListRow, MonthField, Screen, SectionTitle, TopBar, formatSignedVnd, formatVnd } from '../../ui'
+import { Icon, LinkButton, ListRow, MonthField, Screen, SectionTitle, TopBar, formatSignedVnd, formatVnd, Empty } from '../../ui'
 import { fundWarningText, ledgerEntryKey } from './fundText'
 import { LedgerRow } from './LedgerRow'
 
@@ -67,7 +67,7 @@ export function LedgerScreen() {
             <LedgerRow key={ledgerEntryKey(entry)} entry={entry} />
           ))}
         </div>
-        {monthEntries.length === 0 && <p className="empty">Tháng này chưa có khoản thu chi nào.</p>}
+        {monthEntries.length === 0 && <Empty>Tháng này chưa có khoản thu chi nào.</Empty>}
       </div>
     </Screen>
   )

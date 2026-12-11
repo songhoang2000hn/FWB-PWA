@@ -10,7 +10,8 @@ import {
   ListRow,
   OptionRow,
   Screen,
-  SectionTitle,
+  Panel,
+  Initials,
   Tag,
   TopBar,
   formatDate,
@@ -18,7 +19,8 @@ import {
   formatVnd,
   formatWeekday,
   useToast,
-  useGoBack
+  useGoBack,
+  Empty,
 } from '../../ui'
 import { MembershipActionsSheet, MembershipFormSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
@@ -36,7 +38,7 @@ export function PlayerScreen() {
     return (
       <Screen>
         <TopBar title="Người chơi" backTo={back} />
-        <p className="empty">Không tìm thấy Người chơi này trong Danh bạ.</p>
+        <Empty>Không tìm thấy Người chơi này trong Danh bạ.</Empty>
       </Screen>
     )
   }
@@ -89,74 +91,85 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
           )}
         </div>
 
-        <SectionTitle>Công nợ hiện tại</SectionTitle>
-        <section aria-label="Công nợ hiện tại">
+        <Panel
+          icon="alert"
+          title="Công nợ hiện tại"
+          label="Công nợ hiện tại"
+          aside={
+            history.debt && (
+              <span className="amount owed" data-testid="player-debt">
+                {formatVnd(history.debt.total)}
+              </span>
+            )
+          }
+        >
           {history.debt ? (
-            <>
-              <ListRow
-                title={<b>Tổng còn nợ Quỹ</b>}
-                trailing={
-                  <span className="amount owed" data-testid="player-debt">
-                    {formatVnd(history.debt.total)}
-                  </span>
-                }
-              />
-              {history.debt.items.map((item, i) => (
-                <ListRow key={i} title={debtItemText(item)} trailing={<span className="amount">{formatVnd(item.amount)}</span>} />
-              ))}
-            </>
+            history.debt.items.map((item, i) => (
+              <ListRow key={i} title={debtItemText(item)} trailing={<span className="amount">{formatVnd(item.amount)}</span>} />
+            ))
           ) : (
-            <p className="note" data-testid="player-debt">
+            <p className="panel-note" data-testid="player-debt">
               Không nợ Quỹ.
             </p>
           )}
-        </section>
+        </Panel>
 
-        <SectionTitle>Kỳ thành viên</SectionTitle>
-        <div role="list" aria-label="Kỳ thành viên">
-          {history.memberships.map((m) => (
-            <div role="listitem" key={m.id}>
-              <OptionRow
-                title={membershipRange(m)}
-                subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
-                onClick={() => setMembershipForm({ membership: m })}
-              />
-            </div>
-          ))}
-        </div>
-        {history.memberships.length === 0 && <p className="note">Chưa từng là Thành viên cố định.</p>}
+        <Panel icon="users" title="Kỳ thành viên" label="Khối Kỳ thành viên">
+          <div role="list" aria-label="Kỳ thành viên">
+            {history.memberships.map((m) => (
+              <div role="listitem" key={m.id}>
+                <OptionRow
+                  title={membershipRange(m)}
+                  subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
+                  onClick={() => setMembershipForm({ membership: m })}
+                />
+              </div>
+            ))}
+          </div>
+          {history.memberships.length === 0 && <p className="panel-note">Chưa từng là Thành viên cố định.</p>}
+        </Panel>
 
-        <SectionTitle>Buổi chơi đã tham gia ({history.sessions.length})</SectionTitle>
-        <div role="list" aria-label="Buổi chơi đã tham gia">
-          {history.sessions.map(({ sessionId, date, unsettled, share }) => (
-            <div role="listitem" key={sessionId} className="list-row">
-              <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
-                <b>
-                  {formatWeekday(date)} {formatDate(date)}
-                </b>{' '}
-                <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
-                {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
-                <small>{sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}</small>
-              </button>
-              <span className="amount">{formatVnd(share.share)}</span>
-            </div>
-          ))}
-        </div>
-        {history.sessions.length === 0 && <p className="note">Chưa tham gia Buổi chơi nào.</p>}
+        <Panel
+          icon="sessions"
+          title="Buổi chơi đã tham gia"
+          label="Khối Buổi chơi đã tham gia"
+          aside={<span className="panel-count">{history.sessions.length}</span>}
+        >
+          <div role="list" aria-label="Buổi chơi đã tham gia">
+            {history.sessions.map(({ sessionId, date, unsettled, share }) => (
+              <div role="listitem" key={sessionId} className="list-row">
+                <Initials text={formatWeekday(date)} tone={isWeekend(date) ? 'weekend' : 'weekday'} shape="square" />
+                <button type="button" className="row-button" onClick={() => navigate(paths.session(group.id, sessionId))}>
+                  <b>{formatDate(date)}</b> <Tag tone={share.role === 'member' ? 'member' : 'guest'}>{share.role === 'member' ? 'Cố định' : 'Khách'}</Tag>{' '}
+                  {unsettled && <Tag tone="warn">Chưa chốt cầu</Tag>}
+                  <small>{sessionSubtitle(share.status, share.role, share.bearer, share.amountDue, share.paid, unsettled)}</small>
+                </button>
+                <span className="amount">{formatVnd(share.share)}</span>
+              </div>
+            ))}
+          </div>
+          {history.sessions.length === 0 && <p className="panel-note">Chưa tham gia Buổi chơi nào.</p>}
+        </Panel>
 
-        <SectionTitle>Phí tháng đã đóng ({history.monthlyFeesPaid.length})</SectionTitle>
-        <div role="list" aria-label="Phí tháng đã đóng">
-          {history.monthlyFeesPaid.map((fee) => (
-            <div role="listitem" key={fee.month}>
-              <ListRow
-                title={<b>{formatMonth(fee.month)}</b>}
-                subtitle={`Đóng ngày ${formatDate(fee.paidOn)}`}
-                trailing={<span className="amount in">{fee.amount === null ? 'Chưa có mức' : formatVnd(fee.amount)}</span>}
-              />
-            </div>
-          ))}
-        </div>
-        {history.monthlyFeesPaid.length === 0 && <p className="note">Chưa đóng Phí tháng nào.</p>}
+        <Panel
+          icon="monthlyFees"
+          title="Phí tháng đã đóng"
+          label="Khối Phí tháng đã đóng"
+          aside={<span className="panel-count">{history.monthlyFeesPaid.length}</span>}
+        >
+          <div role="list" aria-label="Phí tháng đã đóng">
+            {history.monthlyFeesPaid.map((fee) => (
+              <div role="listitem" key={fee.month}>
+                <ListRow
+                  title={<b>{formatMonth(fee.month)}</b>}
+                  subtitle={`Đóng ngày ${formatDate(fee.paidOn)}`}
+                  trailing={<span className="amount in">{fee.amount === null ? 'Chưa có mức' : formatVnd(fee.amount)}</span>}
+                />
+              </div>
+            ))}
+          </div>
+          {history.monthlyFeesPaid.length === 0 && <p className="panel-note">Chưa đóng Phí tháng nào.</p>}
+        </Panel>
 
         <div style={{ marginTop: 24 }}>
           {referenced ? (
@@ -193,6 +206,11 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
   )
 }
 
+function isWeekend(date: string): boolean {
+  const weekday = formatWeekday(date)
+  return weekday === 'T7' || weekday === 'CN'
+}
+
 function sessionSubtitle(
   status: Parameters<typeof participantStatusText>[0],
   role: 'member' | 'guest',
@@ -201,7 +219,7 @@ function sessionSubtitle(
   paid: boolean,
   unsettled: boolean,
 ): string {
-  const parts = [participantStatusText(status, role)]
+  const parts = [participantStatusText(status)]
   if (bearer === 'fund') parts.push('Quỹ gánh Phần chia')
   if (unsettled) parts.push('Phần chia tạm tính')
   else if (amountDue > 0 && role === 'guest' && status !== 'absentNotCounted') parts.push(paid ? 'Đã trả' : 'Chưa trả')

@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { Button, Dock, Screen, TopBar, formatDate, formatSignedVnd } from '../../ui'
+import { Button, Dock, Screen, TopBar, formatDate, formatSignedVnd, Empty } from '../../ui'
 
 /** Danh sách Giao dịch khác, mới nhất trước (user stories 62–63); bấm vào để sửa hoặc xoá. */
 export function OtherTransactionsScreen() {
@@ -31,7 +31,7 @@ export function OtherTransactionsScreen() {
             </div>
           ))}
         </div>
-        {transactions.length === 0 && <p className="empty">Chưa có Giao dịch khác nào.</p>}
+        {transactions.length === 0 && <Empty>Chưa có Giao dịch khác nào.</Empty>}
       </div>
       <Dock>
         <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newOtherTransaction(group.id))}>

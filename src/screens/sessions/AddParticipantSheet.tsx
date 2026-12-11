@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { isMember, playerNameTaken, type YearMonth } from '../../domain'
-import { Button, Icon, SearchInput, Sheet, usePresence, useToast, Initials } from '../../ui'
+import { Button, Icon, SearchInput, Sheet, usePresence, useToast, Initials, Empty } from '../../ui'
 import { useRosterWrites } from '../roster'
 
 export interface AddParticipantSheetProps {
@@ -117,7 +117,7 @@ function AddParticipant({ open, month, excluded, onAdd, onClose }: AddParticipan
           </div>
         ))}
         {candidates.length === 0 && !canAddNew && newNames.length === 0 && (
-          <p className="empty">{q ? 'Không có ai tên như vậy.' : 'Mọi người trong Danh bạ đều đã có trong Buổi chơi. Gõ tên để thêm Khách mới.'}</p>
+          <Empty>{q ? 'Không có ai tên như vậy.' : 'Mọi người trong Danh bạ đều đã có trong Buổi chơi. Gõ tên để thêm Khách mới.'}</Empty>
         )}
       </div>
     </Sheet>

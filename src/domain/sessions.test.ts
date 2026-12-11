@@ -45,7 +45,7 @@ describe('Buổi chơi: Mẫu số chia và Phần chia', () => {
       })
       .build()
 
-    it('Mẫu số chia gồm người có mặt, Thành viên cố định Vắng, vẫn tính phần và Khách Vắng, vẫn trả', () => {
+    it('Mẫu số chia gồm người có mặt, Thành viên cố định và Khách Vắng, tính', () => {
       const result = sessionOf(group, 's1')
 
       expect(result.splitCount).toBe(4)
@@ -60,7 +60,7 @@ describe('Buổi chơi: Mẫu số chia và Phần chia', () => {
       expect(result.warnings).toEqual([])
     })
 
-    it('Phần chia từng người kèm tư cách và ai gánh; Vắng, không tính có Phần chia 0', () => {
+    it('Phần chia từng người kèm tư cách và ai gánh; Vắng, miễn có Phần chia 0', () => {
       const result = sessionOf(group, 's1')
 
       expect(result.shares.map((s) => [s.playerId, s.role, s.bearer, s.status, s.inSplitCount, s.share])).toEqual([
@@ -192,7 +192,7 @@ describe('Buổi chơi: Mẫu số chia và Phần chia', () => {
       expect(shareOf(result, 'An')).toMatchObject({ bearer: 'fund', amountDue: 15_000 })
     })
 
-    it('Vắng, không tính: Phần chia 0 nhưng Chi phí riêng vẫn tính cho người đó', () => {
+    it('Vắng, miễn: Phần chia 0 nhưng Chi phí riêng vẫn tính cho người đó', () => {
       expect(shareOf(result, 'Phúc')).toMatchObject({ inSplitCount: false, share: 0, personalCosts: 8_000, amountDue: 8_000 })
     })
   })

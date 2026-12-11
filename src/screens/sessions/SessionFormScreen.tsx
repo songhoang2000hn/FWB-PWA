@@ -36,8 +36,9 @@ import {
   useToast,
   useGoBack,
   Initials,
+  Empty,
 } from '../../ui'
-import { participantStatusShortText, participantStatusText } from '../roster'
+import { participantStatusText } from '../roster'
 import { AddParticipantSheet } from './AddParticipantSheet'
 import { useSessionPreview } from './sessionPreview'
 import { sessionWarningText } from './sessionText'
@@ -130,7 +131,7 @@ export function SessionFormScreen() {
     return (
       <Screen>
         <TopBar title="Sửa Buổi chơi" backTo={paths.sessions(group.id)} />
-        <p className="empty">Không tìm thấy Buổi chơi này. Có thể đã bị xoá.</p>
+        <Empty>Không tìm thấy Buổi chơi này. Có thể đã bị xoá.</Empty>
       </Screen>
     )
   }
@@ -283,7 +284,6 @@ function SessionForm({ session }: { session?: Session }) {
         </div>
 
         <SectionTitle>Chi phí chung</SectionTitle>
-        <p className="note">Quỹ trả, chia đều cho mọi người trong Mẫu số chia.</p>
         <CostRows
           kind="Chi phí chung"
           costs={draft.sharedCosts}
@@ -311,7 +311,7 @@ function SessionForm({ session }: { session?: Session }) {
             />
           ))}
         </div>
-        {draft.participants.length === 0 && <p className="empty">Chưa có Người tham gia nào.</p>}
+        {draft.participants.length === 0 && <Empty>Chưa có Người tham gia nào.</Empty>}
         <Button full variant="dashed" icon="plus" onClick={() => setAddingParticipant(true)}>
           Thêm Khách
         </Button>
@@ -337,7 +337,7 @@ function SessionForm({ session }: { session?: Session }) {
           </span>{' '}
           <span className="note">/người</span>
           <small>
-            {formatVnd(result.totalCost)} chia {result.splitCount} người
+            {formatVnd(result.totalCost)} / {result.splitCount} người
             {result.unsettled ? ' · chưa gồm cầu' : ''}
           </small>
         </div>
@@ -397,11 +397,7 @@ function ParticipantCard({
         label={`Trạng thái của ${name}`}
         value={participant.status}
         onChange={(status) => onChange({ status })}
-        options={STATUSES.map((status) => ({
-          value: status,
-          label: participantStatusShortText(status),
-          ariaLabel: participantStatusText(status, role),
-        }))}
+        options={STATUSES.map((status) => ({ value: status, label: participantStatusText(status) }))}
       />
       <CostRows
         kind={`Chi phí riêng của ${name}`}

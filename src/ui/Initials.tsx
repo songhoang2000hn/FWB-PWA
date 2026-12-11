@@ -13,11 +13,24 @@ function toneOf(seed: string): number {
  * Avatar tròn chứa chữ ngắn: viết tắt tên Người chơi (`name`), hoặc chữ cho sẵn (`text`, ví dụ thứ `T6`).
  * Màu nền cố định theo `seed` (mặc định là tên/chữ). Chỉ để trang trí: tên đầy đủ luôn hiện bên cạnh.
  */
-export function Initials({ name, text, seed, tone }: { name?: string; text?: string; seed?: string; tone?: 'weekday' | 'weekend' }) {
+export function Initials({
+  name,
+  text,
+  seed,
+  tone,
+  shape = 'circle',
+}: {
+  name?: string
+  text?: string
+  seed?: string
+  tone?: 'weekday' | 'weekend'
+  /** Tròn cho người, vuông bo góc cho ngày (thứ của Buổi chơi). */
+  shape?: 'circle' | 'square'
+}) {
   const label = text ?? nameInitials(name ?? '')
   const toneClass = tone ?? `tone-${toneOf(seed ?? name ?? label)}`
   return (
-    <span className={`initials ${toneClass}`} aria-hidden="true">
+    <span className={`initials ${toneClass}${shape === 'square' ? ' square' : ''}`} aria-hidden="true">
       {label}
     </span>
   )

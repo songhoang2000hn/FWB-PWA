@@ -25,7 +25,8 @@ import {
   formatVnd,
   usePresence,
   useToast,
-  useGoBack
+  useGoBack,
+  Empty,
 } from '../../ui'
 import { participantStatusText } from '../roster'
 import { useSessionPreview } from './sessionPreview'
@@ -46,7 +47,7 @@ export function SessionScreen() {
     return (
       <Screen>
         <TopBar title="Buổi chơi" backTo={paths.sessions(group.id)} />
-        <p className="empty">Không tìm thấy Buổi chơi này. Có thể đã bị xoá.</p>
+        <Empty>Không tìm thấy Buổi chơi này. Có thể đã bị xoá.</Empty>
       </Screen>
     )
   }
@@ -102,7 +103,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
           {formatVnd(result.baseShare)}
         </div>
         <div className="label">
-          {formatVnd(result.totalCost)} chia {result.splitCount} người
+          {formatVnd(result.totalCost)} / {result.splitCount} người
           {' · '}
           {result.unsettled ? (
             'chưa nhập số cầu'
@@ -140,7 +141,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
             />
           ))}
         </div>
-        {result.shares.length === 0 && <p className="empty">Buổi chơi chưa có Người tham gia.</p>}
+        {result.shares.length === 0 && <Empty>Buổi chơi chưa có Người tham gia.</Empty>}
         {result.unsettled && <p className="note">Chỉ đánh dấu đã trả được sau khi Chốt cầu.</p>}
 
         <SectionTitle>Chi phí</SectionTitle>
@@ -277,7 +278,7 @@ function ShareRow({
         </div>
         <div className="share-row-line">
           <button type="button" className="status-chip" aria-label={`Đổi trạng thái của ${name}`} onClick={onStatus}>
-            {participantStatusText(line.status, line.role)}
+            {participantStatusText(line.status)}
             <Icon name="down" />
           </button>
           <span className="grow" />
@@ -317,7 +318,7 @@ function StatusSheet({
         {STATUSES.map((status) => (
           <div role="listitem" key={status}>
             <OptionRow
-              title={participantStatusText(status, shown.line.role)}
+              title={participantStatusText(status)}
               subtitle={statusHint(status, shown.line.role)}
               trailing={status === shown.line.status ? <Icon name="check" /> : null}
               onClick={() => (status === shown.line.status ? onClose() : onPick(status))}

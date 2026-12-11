@@ -3,7 +3,7 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
-import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth, Initials } from '../../ui'
+import { Button, Dock, Icon, IconButton, Screen, SearchInput, SectionTitle, Tag, TopBar, formatMonth, Initials, Empty } from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
 import { membershipStatusText } from './rosterText'
@@ -47,7 +47,7 @@ export function RosterScreen() {
             <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
-        {members.length === 0 && <p className="empty">{q ? 'Không có ai tên như vậy.' : 'Tháng này chưa có Thành viên cố định.'}</p>}
+        {members.length === 0 && <Empty>{q ? 'Không có ai tên như vậy.' : 'Tháng này chưa có Thành viên cố định.'}</Empty>}
 
         <SectionTitle>Người chơi khác ({others.length})</SectionTitle>
         <div role="list" aria-label="Người chơi khác">
@@ -55,7 +55,7 @@ export function RosterScreen() {
             <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
-        {others.length === 0 && <p className="empty">{q ? 'Không có ai tên như vậy.' : 'Chưa có Khách nào trong Danh bạ.'}</p>}
+        {others.length === 0 && <Empty>{q ? 'Không có ai tên như vậy.' : 'Chưa có Khách nào trong Danh bạ.'}</Empty>}
       </div>
 
       <Dock>
