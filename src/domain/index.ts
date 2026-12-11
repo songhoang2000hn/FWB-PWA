@@ -4,5 +4,8 @@
 // Điểm vào công khai duy nhất của module: lớp dữ liệu và UI chỉ import từ đây.
 export { deriveLedger } from './deriveLedger'
 export { SHUTTLES_PER_TUBE } from './shuttleStock'
+export { isMember } from './membership'
+export { defaultCourtFee } from './sessions'
+export { shareMessage } from './shareMessage'
 export type * from './types'
 export type * from './ledger'
