@@ -48,7 +48,7 @@ export function CashCountScreen() {
 
   return (
     <Screen withDock>
-      <TopBar title="Kiểm quỹ" backTo={paths.group(group.id)} />
+      <TopBar title="Kiểm quỹ" backTo={paths.features(group.id)} />
       <form id="cash-count-form" className="pad" onSubmit={submit} noValidate>
         <p>
           Sổ đang ghi <b className="amount" data-testid="book-balance">{formatVnd(ledger.fund.balance)}</b>. Đếm tiền mặt rồi

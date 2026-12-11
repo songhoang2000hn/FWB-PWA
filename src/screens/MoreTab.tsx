@@ -24,7 +24,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: ReactNode }[] = [
   { value: 'system', label: <><Icon name="auto" />Hệ thống</> },
 ]
 
-/** Tab Thêm: tài khoản, chuyển Nhóm, sửa Nhóm và Mở sổ, giao diện, đăng xuất. */
+/** Tab Thêm: tài khoản, chuyển Nhóm, mở trang Tính năng của Nhóm, giao diện, đăng xuất. */
 export function MoreTab() {
   const user = useCurrentUser()
   const { group } = useCurrentGroup()
@@ -64,29 +64,12 @@ export function MoreTab() {
         <SectionTitle>Nhóm</SectionTitle>
         <GroupList currentGroupId={group.id} />
         <LinkButton onClick={() => navigate(paths.newGroup)}>+ Tạo Nhóm mới</LinkButton>
-
-        <SectionTitle>{group.name}</SectionTitle>
         <OptionRow
-          icon="edit"
-          title="Sửa Nhóm và Mở sổ"
-          subtitle="Tên Nhóm, ngày Mở sổ, Số dư mở sổ, cầu ban đầu"
-          onClick={() => navigate(paths.groupSettings(group.id))}
+          icon="grid"
+          title="Tính năng của Nhóm"
+          subtitle={`Danh bạ, Sổ, Công nợ… của ${group.name}`}
+          onClick={() => navigate(paths.features(group.id))}
         />
-        <OptionRow
-          icon="users"
-          title="Danh bạ"
-          subtitle="Thành viên cố định và Khách"
-          onClick={() => navigate(paths.roster(group.id))}
-        />
-        <OptionRow icon="list" title="Sổ" subtitle="Toàn bộ khoản thu và chi của Quỹ" onClick={() => navigate(paths.ledger(group.id))} />
-        <OptionRow icon="alert" title="Công nợ" subtitle="Ai còn nợ Quỹ, nợ khoản gì" onClick={() => navigate(paths.debts(group.id))} />
-        <OptionRow
-          icon="swap"
-          title="Giao dịch khác"
-          subtitle="Mua lưới, tài trợ…"
-          onClick={() => navigate(paths.otherTransactions(group.id))}
-        />
-        <OptionRow icon="cash" title="Kiểm quỹ" subtitle="Đối chiếu tiền mặt thực tế" onClick={() => navigate(paths.cashCount(group.id))} />
 
         <SectionTitle>Giao diện</SectionTitle>
         <Segmented label="Giao diện" options={THEME_OPTIONS} value={theme} onChange={setTheme} />

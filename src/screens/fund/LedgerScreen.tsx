@@ -42,7 +42,7 @@ export function LedgerScreen() {
 
   return (
     <Screen>
-      <TopBar title="Sổ" backTo={paths.group(group.id)} />
+      <TopBar title="Sổ" backTo={paths.features(group.id)} />
       <div className="pad">
         {warnings.map((warning) => (
           <p key={`${warning.kind}/${warning.month}/${warning.playerId}`} className="warning" role="status">

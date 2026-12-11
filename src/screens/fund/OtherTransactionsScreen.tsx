@@ -14,7 +14,7 @@ export function OtherTransactionsScreen() {
 
   return (
     <Screen withDock>
-      <TopBar title="Giao dịch khác" backTo={paths.group(group.id, 'more')} />
+      <TopBar title="Giao dịch khác" backTo={paths.features(group.id)} />
       <div className="pad">
         <p className="note">Khoản thu hoặc chi của Quỹ không thuộc Buổi chơi, Phí tháng hay Lần nhập cầu (mua lưới, tài trợ…).</p>
         <div role="list" aria-label="Giao dịch khác">

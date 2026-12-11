@@ -9,7 +9,7 @@ export function GroupSettingsScreen() {
   const { group } = useCurrentGroup()
   const goBack = useGoBack()
   const toast = useToast()
-  const back = paths.group(group.id, 'more')
+  const back = paths.features(group.id)
 
   function save(values: GroupFormValues) {
     // Không chờ server (có thể đang offline): thay đổi hiện ngay từ bộ nhớ đệm.

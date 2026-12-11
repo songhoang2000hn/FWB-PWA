@@ -7,8 +7,8 @@ import {
   currentMonthInVietnam,
   fundBalance,
   monthText,
-  openMoreItem,
   openRoster,
+  openShortcut,
   openTab,
   shuttleStock,
   signIn,
@@ -152,7 +152,7 @@ test.describe('smoke', () => {
 
     // Mất mạng sau khi app đã tải xong Nhóm.
     await context.setOffline(true)
-    await openMoreItem(page, 'Giao dịch khác')
+    await openShortcut(page, 'Giao dịch', 'Giao dịch khác')
     await page.getByRole('button', { name: 'Ghi thu hoặc chi' }).click()
     await page.getByLabel('Mô tả').fill('Mua lưới')
     await page.getByLabel('Số tiền').fill('120000')

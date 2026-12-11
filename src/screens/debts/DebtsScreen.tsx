@@ -58,7 +58,7 @@ export function DebtsScreen() {
 
   return (
     <Screen>
-      <TopBar title="Công nợ" backTo={paths.group(group.id)} />
+      <TopBar title="Công nợ" backTo={paths.features(group.id)} />
       <section className="hero" aria-label="Tổng Công nợ">
         <div className="label">Tổng Công nợ</div>
         <div className="figure" data-testid="debts-total">

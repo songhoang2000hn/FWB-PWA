@@ -76,11 +76,24 @@ export function nextMonthOf(month: string): string {
   return m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, '0')}`
 }
 
-/** Mở Danh bạ từ tab Thêm. */
+/** Dải lối tắt dưới thẻ Số dư Quỹ trên Tổng quan. */
+export function shortcutStrip(page: Page) {
+  return page.getByRole('navigation', { name: 'Lối tắt' })
+}
+
+/**
+ * Mở một màn qua chip lối tắt trên Tổng quan (mặc định ghim Danh bạ và Giao dịch khác) và chờ tiêu đề
+ * của nó. Quay lại thì về Tổng quan.
+ */
+export async function openShortcut(page: Page, chip: 'Danh bạ' | 'Giao dịch', title: string) {
+  await openTab(page, 'Tổng quan')
+  await shortcutStrip(page).getByRole('button', { name: chip, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
+}
+
+/** Mở Danh bạ qua lối tắt trên Tổng quan. */
 export async function openRoster(page: Page) {
-  await openTab(page, 'Thêm')
-  await page.getByRole('button', { name: /^Danh bạ/ }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Danh bạ' })).toBeVisible()
+  await openShortcut(page, 'Danh bạ', 'Danh bạ')
 }
 
 /** Tháng ngay trước `month`. */
@@ -104,9 +117,27 @@ export function shuttleStock(page: Page) {
   return { count: page.getByTestId('shuttle-count'), summary: page.getByTestId('shuttle-summary') }
 }
 
-/** Mở một mục của Nhóm từ tab Thêm (Sổ, Công nợ, Giao dịch khác, Kiểm quỹ...) và chờ tiêu đề của nó. */
-export async function openMoreItem(page: Page, title: 'Sổ' | 'Công nợ' | 'Giao dịch khác' | 'Kiểm quỹ' | 'Danh bạ') {
+/** Mở trang Tính năng của Nhóm từ tab Thêm. */
+export async function openFeatures(page: Page) {
   await openTab(page, 'Thêm')
-  await page.getByRole('button', { name: new RegExp(`^${title}`) }).click()
+  await page.getByRole('button', { name: /^Tính năng của Nhóm/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tính năng' })).toBeVisible()
+}
+
+/** Danh sách tính năng trên trang Tính năng. */
+export function featureList(page: Page) {
+  return page.getByRole('list', { name: 'Tính năng của Nhóm' })
+}
+
+/**
+ * Mở một tính năng của Nhóm (Sổ, Công nợ, Giao dịch khác, Kiểm quỹ...) qua tab Thêm → Tính năng của Nhóm,
+ * và chờ tiêu đề của nó. Quay lại thì về trang Tính năng (không có thanh tab), quay lại lần nữa về tab Thêm.
+ */
+export async function openFeature(
+  page: Page,
+  title: 'Sửa Nhóm và Mở sổ' | 'Sổ' | 'Công nợ' | 'Giao dịch khác' | 'Kiểm quỹ' | 'Danh bạ',
+) {
+  await openFeatures(page)
+  await featureList(page).getByRole('listitem', { name: title, exact: true }).getByRole('button', { name: new RegExp(`^${title}`) }).click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
