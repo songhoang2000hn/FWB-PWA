@@ -32,6 +32,17 @@ test('Kho cầu: ghi Lần nhập cầu theo giá ống có quả lẻ, sửa T�
   await page.getByLabel('Số quả lẻ').fill('6')
   await expect(page.getByRole('button', { name: 'Tính theo giá ống' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('Tổng tiền')).toHaveValue('750.000')
+  await page.getByLabel('Tổng tiền').fill('123000')
+  // Tổng tiền gõ tay khác số theo giá: link "Dùng số này" ở cuối trang không bị Dock che, bấm được.
+  const useSuggested = page.getByRole('button', { name: 'Dùng số này' })
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await useSuggested.scrollIntoViewIfNeeded()
+  await expect(useSuggested).toBeInViewport()
+  const linkBox = await useSuggested.boundingBox()
+  const dockBox = await page.locator('.dock').boundingBox()
+  expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(dockBox!.y)
+  await useSuggested.click()
+  await expect(page.getByLabel('Tổng tiền')).toHaveValue('750.000')
   // Kho cầu 42 quả, Giá bình quân (240.000 + 750.000) / 42 ≈ 23.571đ.
   await expect(page.getByTestId('stock-after')).toHaveText('12 → 42 quả')
   await expect(page.getByTestId('average-cost-after')).toHaveText('23.571đ/quả')
