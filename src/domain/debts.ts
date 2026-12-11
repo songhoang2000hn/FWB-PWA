@@ -7,7 +7,7 @@ import type { GroupData, IsoDate } from './types'
  * Công nợ tính đến `asOf`:
  * - Phí tháng chưa đóng của các tháng đến hết tháng chứa `asOf` (chỉ tháng đã có mức Phí tháng > 0);
  * - ở Buổi chơi đã Chốt cầu có ngày ≤ `asOf`: Phần chia chưa trả của Khách trong Mẫu số chia, và
- *   Chi phí riêng chưa hoàn lại của những người còn lại (Thành viên cố định, Khách Vắng, không trả).
+ *   Chi phí riêng chưa hoàn lại của những người còn lại (Thành viên cố định, Khách Vắng, miễn).
  * Buổi chơi Chưa chốt cầu không sinh Công nợ.
  */
 export function deriveDebts(

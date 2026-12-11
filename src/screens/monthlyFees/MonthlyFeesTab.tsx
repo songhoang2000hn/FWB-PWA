@@ -33,6 +33,7 @@ import {
   formatVnd,
   useToast,
   Initials,
+  Empty,
 } from '../../ui'
 import { AddMemberSheet, MembershipActionsSheet } from '../roster'
 import { useMonthlyFeeWrites } from './monthlyFeeWrites'
@@ -164,7 +165,7 @@ export function MonthlyFeesTab() {
             </div>
           ))}
         </div>
-        {state.members.length === 0 && <p className="empty">Tháng này chưa có Thành viên cố định.</p>}
+        {state.members.length === 0 && <Empty>Tháng này chưa có Thành viên cố định.</Empty>}
         {state.fee === null && state.members.length > 0 && (
           <p className="note">Đặt mức Phí tháng trước khi đánh dấu đã đóng.</p>
         )}

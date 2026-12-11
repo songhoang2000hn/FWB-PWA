@@ -75,6 +75,47 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="section-title">{children}</h2>
 }
 
+/**
+ * Một khối nội dung có đầu khối riêng (icon, tiêu đề, phần phụ bên phải) và thân khối viền bo góc, để
+ * nội dung con tách bạch với tiêu đề và với các khối khác. `label` là tên vùng cho trình đọc màn hình.
+ */
+export function Panel({
+  icon,
+  title,
+  aside,
+  label,
+  children,
+}: {
+  icon: IconName
+  title: ReactNode
+  aside?: ReactNode
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <section className="panel" aria-label={label}>
+      <header>
+        <Icon name={icon} />
+        <h2 className="grow">{title}</h2>
+        {aside}
+      </header>
+      <div className="panel-body">{children}</div>
+    </section>
+  )
+}
+
+/** Trạng thái trống của một danh sách (chưa có dữ liệu, không tìm thấy): icon khay trống và lời nhắn. */
+export function Empty({ icon = 'empty', children }: { icon?: IconName; children: ReactNode }) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon" aria-hidden="true">
+        <Icon name={icon} />
+      </span>
+      <p>{children}</p>
+    </div>
+  )
+}
+
 /** Chỗ trống cho nội dung chưa làm. */
 export function Placeholder({ children }: { children: ReactNode }) {
   return <p className="placeholder">{children}</p>

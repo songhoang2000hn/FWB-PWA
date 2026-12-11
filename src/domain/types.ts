@@ -73,8 +73,8 @@ export interface PersonalCost {
 /**
  * Trạng thái của Người tham gia. Tư cách (Thành viên cố định hay Khách) không lưu ở đây mà suy ra
  * từ Kỳ thành viên theo tháng của Buổi chơi, nên:
- * - `absentCounted` là "Vắng, vẫn tính phần" với Thành viên cố định và "Vắng, vẫn trả" với Khách;
- * - `absentNotCounted` là "Vắng, không tính" (với Khách gọi là "Vắng, không trả").
+ * - `absentCounted` là "Vắng, tính": vắng nhưng vẫn trong Mẫu số chia (Thành viên cố định: Quỹ gánh; Khách: vẫn trả);
+ * - `absentNotCounted` là "Vắng, miễn": không trong Mẫu số chia.
  */
 export type ParticipantStatus = 'present' | 'absentCounted' | 'absentNotCounted'
 

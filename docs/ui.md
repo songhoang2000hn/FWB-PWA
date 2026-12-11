@@ -1,28 +1,36 @@
 # Quy ước giao diện
 
-Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test thủ công (issue #28, PR #29, #30). Prototype trên nhánh `prototype/ui` là điểm xuất phát; khi khác nhau thì tài liệu này đúng hơn. Thành phần dùng chung nằm ở `src/ui/`, màn hình chỉ import từ đó.
+Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test thủ công (issue #28, PR #29, #30, #32). Prototype trên nhánh `prototype/ui` là điểm xuất phát; khi khác nhau thì tài liệu này đúng hơn. Thành phần dùng chung nằm ở `src/ui/`, màn hình chỉ import từ đó.
 
 ## Điều hướng
 
 - **Nút quay lại về trang trước trong app**, không về một trang cố định (ADR 0008). `TopBar backTo` chỉ là trang dự phòng khi không có trang trước (mở thẳng bằng link, tải lại ở trang đầu). Lưu hoặc xoá trong form cũng quay về trang trước (`useGoBack`). Riêng tạo Buổi chơi mới thì thay form bằng chi tiết Buổi chơi vừa tạo.
 - **Lối tắt trên Tổng quan**: đầu mỗi khối có mũi tên sang màn đầy đủ: Công nợ → Công nợ, Tháng → Sổ của tháng đó, Kho cầu → tab Kho cầu, Thu chi gần đây → Sổ. Lối tắt là icon, không dùng link chữ.
+- **Header dính đổ bóng khi cuộn** (`installScrollShadow` ghi `data-scrolled` lên `<html>`), để header tách khỏi nội dung.
+- **Không cho phóng to** trên PWA: thẻ viewport `user-scalable=no`; với iOS (bỏ qua thẻ này) thì chặn thêm cử chỉ chụm ngón (`preventZoom`) và chạm hai lần (`touch-action: manipulation`). Ô nhập dùng chữ 16px để iOS không tự phóng to.
 - **Dòng bấm được có mũi tên ở mép phải** (Danh bạ) và bấm được cả dòng (`.list-row.row-link`). Các nút khác trong dòng (nút `…`) vẫn bấm riêng.
 
 ## Người chơi và Buổi chơi
 
 - **Avatar chữ viết tắt** (`Initials`): lấy chữ đầu của từ đầu và chữ đầu của từ cuối (`Nguyễn Tiến Tài` → `NT`); tên một từ thì một chữ; bỏ phần trong ngoặc. Màu cố định theo tên. Avatar có ở mọi danh sách Người chơi: Danh bạ, sheet Thêm Khách / Thêm Thành viên cố định, form và chi tiết Buổi chơi, Phí tháng, Công nợ, khối Công nợ trên Tổng quan. Avatar chỉ để trang trí (`aria-hidden`), tên đầy đủ luôn hiện bên cạnh.
-- **Danh sách Buổi chơi**: đầu dòng là avatar thứ (`T2`…`T7`, `CN`; ngày thường xanh, cuối tuần cam). Tiêu đề là ngày `dd/mm`, vì tháng đã có ở bộ chọn tháng.
+- **Danh sách Buổi chơi**: đầu dòng là avatar thứ hình vuông bo góc (`T2`…`T7`, `CN`; ngày thường xanh, cuối tuần cam), để khác avatar tròn của người. Tiêu đề là ngày `dd/mm`, vì tháng đã có ở bộ chọn tháng. Dòng phụ là tổng số Người tham gia và số quả (`3 người · 6 quả`).
+- **Trạng thái Người tham gia** dùng một bộ tên cho cả Thành viên cố định và Khách, ở mọi màn: **Có mặt / Vắng, tính / Vắng, miễn** (`GLOSSARY.md`).
 - **Danh bạ**: hai nút dưới là "Giao lưu" (thêm Người chơi, chơi với tư cách Khách) và "Cố định" (thêm Thành viên cố định). Nút xác nhận trong sheet Thêm Người chơi là "Thêm".
 - **Form Buổi chơi**:
   - Tiêu đề phần người là "Người tham gia (N)", với N là số Người tham gia. Mẫu số chia chỉ hiện ở thanh dưới.
-  - Nút trạng thái dùng tên rút gọn **Có mặt / Vắng, tính / Vắng, miễn** để vừa một dòng. Tên đầy đủ theo `GLOSSARY.md` là nhãn cho trình đọc màn hình.
+  - Không có dòng giải thích dưới tiêu đề Chi phí chung.
+  - Thanh dưới ghi tổng chi phí dạng `281.250đ / 2 người`.
   - Sheet Thêm Khách chọn nhiều người một lần, rồi bấm "Thêm N người". Khách mới gõ tên chỉ được lưu vào Danh bạ khi bấm Thêm.
 - **Chi tiết Buổi chơi**:
+  - Khung xanh ghi `281.250đ / 2 người · 3 quả cầu` (dùng `/` thay chữ "chia").
   - Mỗi dòng có hai hàng. Hàng trên là tên, rồi nhãn Cố định/Khách và nhãn Đã trả/Chưa trả ở góc phải; "Chưa trả" là nhãn cam đặc cho nổi bật. Hàng dưới là nút trạng thái, rồi số tiền và công tắc đã trả ở góc phải.
   - Bấm nút trạng thái mở sheet để đổi nhanh, không cần vào màn Sửa.
   - Sửa nhanh số cầu bằng cách bấm chữ "N quả cầu" trên khung xanh, hoặc icon bút đứng trước số tiền ở dòng Tiền cầu. Cả hai mở sheet Chốt cầu, hoặc sheet Sửa số cầu nếu buổi đã Chốt cầu.
   - Nút Sửa Buổi chơi chỉ có trên header.
-- **Lịch sử Kho cầu**: mỗi loại dòng có icon riêng: Lần nhập cầu là mũi tên vào (xanh lá), Buổi chơi là quả cầu, Mở sổ là cuốn sổ. Ngày (`T6 11/12`) hiện thành nhãn nổi.
+- **Lịch sử Kho cầu**: mỗi loại dòng có icon riêng: Lần nhập cầu là mũi tên vào (xanh lá), Buổi chơi là quả cầu, Mở sổ là cuốn sổ. Ngày (`T6 11/12`) hiện thành nhãn nổi, cách tên dòng một khoảng.
+- **Tổng quan**: không ai nợ Quỹ thì ẩn hẳn khối Công nợ.
+- **Chi tiết Người chơi**: mỗi phần (Công nợ hiện tại, Kỳ thành viên, Buổi chơi đã tham gia, Phí tháng đã đóng) là một khối `Panel`: đầu khối nền nhạt có icon, tiêu đề, số đếm hoặc tổng nợ ở góc phải; nội dung nằm trong thân khối viền bo góc. Buổi chơi trong khối dùng avatar thứ như danh sách Buổi chơi.
+- **Trạng thái trống** (`Empty`): icon khay trống trong ô tròn và lời nhắn, dùng cho mọi danh sách chưa có dữ liệu hoặc không tìm thấy; trong sheet thì nhỏ hơn. Trong một `Panel` thì chỉ ghi một dòng chữ.
 
 ## Màu và thao tác
 

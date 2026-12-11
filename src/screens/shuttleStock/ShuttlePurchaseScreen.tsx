@@ -23,7 +23,8 @@ import {
   formatNumber,
   formatVnd,
   useToast,
-  useGoBack
+  useGoBack,
+  Empty,
 } from '../../ui'
 import { lastTubePrice, loosePriceFromTube, totalFromPrices } from './purchasePrices'
 import { useShuttlePurchaseWrites, type ShuttlePurchaseInput } from './purchaseWrites'
@@ -112,7 +113,7 @@ export function ShuttlePurchaseScreen() {
     return (
       <Screen>
         <TopBar title="Lần nhập cầu" backTo={paths.shuttleStock(group.id)} />
-        <p className="empty">Không tìm thấy Lần nhập cầu này. Có thể đã bị xoá.</p>
+        <Empty>Không tìm thấy Lần nhập cầu này. Có thể đã bị xoá.</Empty>
       </Screen>
     )
   }

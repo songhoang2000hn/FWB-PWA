@@ -97,44 +97,39 @@ export function OverviewTab() {
         </div>
       )}
 
-      <OverviewSection
-        tone="debt"
-        icon="alert"
-        title="Công nợ"
-        link={{ label: 'Mở Công nợ', onClick: () => navigate(paths.debts(group.id)) }}
-        aside={
-          <span className="amount" data-testid="overview-debts-total">
-            {formatVnd(debtTotal)}
-          </span>
-        }
-      >
-        {ledger.debts.length === 0 ? (
+      {/* Không ai nợ Quỹ thì ẩn khối Công nợ. */}
+      {ledger.debts.length > 0 && (
+        <OverviewSection
+          tone="debt"
+          icon="alert"
+          title="Công nợ"
+          link={{ label: 'Mở Công nợ', onClick: () => navigate(paths.debts(group.id)) }}
+          aside={
+            <span className="amount" data-testid="overview-debts-total">
+              {formatVnd(debtTotal)}
+            </span>
+          }
+        >
           <p className="note" data-testid="overview-debtor-count">
-            Không ai nợ Quỹ.
+            {ledger.debts.length} người đang nợ
           </p>
-        ) : (
-          <>
-            <p className="note" data-testid="overview-debtor-count">
-              {ledger.debts.length} người đang nợ
-            </p>
-            <div role="list" aria-label="Người đang nợ">
-              {ledger.debts.slice(0, DEBTORS_SHOWN).map((debt) => (
-                <div role="listitem" key={debt.playerId} className="list-row">
-                  <Initials name={playerName(data, debt.playerId)} />
-                  <button type="button" className="row-button" onClick={() => navigate(paths.debts(group.id))}>
-                    <b>{playerName(data, debt.playerId)}</b>
-                    <small>{debt.items.length} khoản</small>
-                  </button>
-                  <span className="amount owed">{formatVnd(debt.total)}</span>
-                </div>
-              ))}
-            </div>
-            <LinkButton onClick={() => navigate(paths.debts(group.id))}>
-              {ledger.debts.length > DEBTORS_SHOWN ? `Xem cả ${ledger.debts.length} người` : 'Xem Công nợ'}
-            </LinkButton>
-          </>
-        )}
-      </OverviewSection>
+          <div role="list" aria-label="Người đang nợ">
+            {ledger.debts.slice(0, DEBTORS_SHOWN).map((debt) => (
+              <div role="listitem" key={debt.playerId} className="list-row">
+                <Initials name={playerName(data, debt.playerId)} />
+                <button type="button" className="row-button" onClick={() => navigate(paths.debts(group.id))}>
+                  <b>{playerName(data, debt.playerId)}</b>
+                  <small>{debt.items.length} khoản</small>
+                </button>
+                <span className="amount owed">{formatVnd(debt.total)}</span>
+              </div>
+            ))}
+          </div>
+          <LinkButton onClick={() => navigate(paths.debts(group.id))}>
+            {ledger.debts.length > DEBTORS_SHOWN ? `Xem cả ${ledger.debts.length} người` : 'Xem Công nợ'}
+          </LinkButton>
+        </OverviewSection>
+      )}
 
       {summary && (
         <OverviewSection

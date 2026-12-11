@@ -2,7 +2,7 @@ import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { Session, SessionResult, YearMonth } from '../../domain'
-import { Button, Dock, Initials, MonthField, Tag, TopBar, formatDayMonth, formatNumber, formatVnd, formatWeekday } from '../../ui'
+import { Button, Dock, Initials, MonthField, Tag, TopBar, formatDayMonth, formatNumber, formatVnd, formatWeekday, Empty } from '../../ui'
 import { unpaidLines } from './sessionText'
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -33,7 +33,7 @@ export function SessionsTab() {
             />
           ))}
         </div>
-        {sessions.length === 0 && <p className="empty">Tháng này chưa có Buổi chơi nào.</p>}
+        {sessions.length === 0 && <Empty>Tháng này chưa có Buổi chơi nào.</Empty>}
       </div>
       <Dock aboveTabs>
         <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newSession(group.id))}>
@@ -45,18 +45,17 @@ export function SessionsTab() {
 }
 
 function SessionRow({ session, result, onOpen }: { session: Session; result: SessionResult; onOpen: () => void }) {
-  const guests = result.shares.filter((line) => line.role === 'guest').length
   const unpaid = result.unsettled ? 0 : unpaidLines(result).length
   const anyDue = result.shares.some((line) => line.amountDue > 0)
   const weekday = formatWeekday(session.date)
   const weekend = weekday === 'T7' || weekday === 'CN'
   return (
     <div role="listitem" className="list-row">
-      <Initials text={weekday} tone={weekend ? 'weekend' : 'weekday'} />
+      <Initials text={weekday} tone={weekend ? 'weekend' : 'weekday'} shape="square" />
       <button type="button" className="row-button" onClick={onOpen}>
         <b>{formatDayMonth(session.date)}</b>
         <small>
-          {result.splitCount} người tính phần · {guests} Khách ·{' '}
+          {result.shares.length} người ·{' '}
           {result.unsettled ? 'chưa nhập số cầu' : `${formatNumber(result.shuttlesUsed ?? 0)} quả`}
         </small>
       </button>

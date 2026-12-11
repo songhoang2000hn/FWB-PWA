@@ -42,7 +42,7 @@ export interface ShareLine {
   /** Ai gánh Phần chia (không kể Chi phí riêng): Quỹ với Thành viên cố định, tự trả với Khách. */
   bearer: 'fund' | 'self'
   status: ParticipantStatus
-  /** Có trong Mẫu số chia (không phải Vắng, không tính). */
+  /** Có trong Mẫu số chia (không phải Vắng, miễn). */
   inSplitCount: boolean
   /** Phần chia đã làm tròn lên 1.000đ (gồm Chi phí riêng); 0 với người không trong Mẫu số chia. */
   share: Vnd
@@ -50,7 +50,7 @@ export interface ShareLine {
   personalCosts: Vnd
   /**
    * Số tiền người này phải trả cho Quỹ ở Buổi chơi này (khi Buổi chơi đã Chốt cầu):
-   * Khách trong Mẫu số chia trả Phần chia; Thành viên cố định và người Vắng, không tính chỉ trả
+   * Khách trong Mẫu số chia trả Phần chia; Thành viên cố định và người Vắng, miễn chỉ trả
    * tổng Chi phí riêng.
    */
   amountDue: Vnd
@@ -81,7 +81,7 @@ export interface FundState {
  * Một dòng sổ của Quỹ (tiền mặt). `sourceId` là `id` của bản ghi gốc; loại bản ghi suy ra từ `kind`:
  * - `monthlyFee`: Phí tháng đã đóng, theo ngày đóng → `MonthlyFee` (`month`, khoá `playerId` trong `paidOn`);
  * - `guestShare`: Khách đã trả Phần chia → Người tham gia `playerId` của Buổi chơi `sourceId`;
- * - `personalCostReimbursement`: hoàn lại Chi phí riêng (Thành viên cố định, hoặc Khách Vắng, không trả)
+ * - `personalCostReimbursement`: hoàn lại Chi phí riêng (Thành viên cố định, hoặc Khách Vắng, miễn)
  *   → Người tham gia `playerId` của Buổi chơi `sourceId`;
  * - `sessionExpense`: chi của Buổi chơi `sourceId` (Tiền sân + Chi phí chung + Chi phí riêng), một dòng
  *   mỗi Buổi chơi, kể cả Chưa chốt cầu (ADR 0004); không bao giờ gồm tiền cầu (ADR 0002);

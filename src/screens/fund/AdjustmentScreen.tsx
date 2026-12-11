@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { ConfirmDelete, ListRow, OptionRow, Screen, TopBar, formatDate, formatDayMonth, formatSignedVnd, useToast, useGoBack } from '../../ui'
+import { ConfirmDelete, ListRow, OptionRow, Screen, TopBar, formatDate, formatDayMonth, formatSignedVnd, useToast, useGoBack, Empty } from '../../ui'
 import { useFundWrites } from './fundWrites'
 
 /** Chi tiết một Điều chỉnh (sinh ra từ Kiểm quỹ) và xoá khi Kiểm quỹ nhầm (user story 67). */
@@ -20,7 +20,7 @@ export function AdjustmentScreen() {
     return (
       <Screen>
         <TopBar title="Điều chỉnh" backTo={back} />
-        <p className="empty">Không tìm thấy Điều chỉnh này. Có thể đã bị xoá.</p>
+        <Empty>Không tìm thấy Điều chỉnh này. Có thể đã bị xoá.</Empty>
       </Screen>
     )
   }

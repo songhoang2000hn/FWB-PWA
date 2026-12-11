@@ -12,7 +12,7 @@ import {
   type Player,
   type YearMonth,
 } from '../../domain'
-import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast, Initials } from '../../ui'
+import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast, Initials, Empty } from '../../ui'
 import { membershipProblemText, membershipRange, membershipStatusText, monthInSentence } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
 
@@ -116,7 +116,7 @@ function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         )}
         {candidates.length === 0 && !canAddNew && (
-          <p className="empty">{q ? 'Không có ai tên như vậy.' : 'Mọi người trong Danh bạ đều đã là Thành viên cố định. Gõ tên để thêm người mới.'}</p>
+          <Empty>{q ? 'Không có ai tên như vậy.' : 'Mọi người trong Danh bạ đều đã là Thành viên cố định. Gõ tên để thêm người mới.'}</Empty>
         )}
       </div>
     </Sheet>

@@ -19,7 +19,8 @@ import {
   formatDayMonth,
   formatSignedVnd,
   useToast,
-  useGoBack
+  useGoBack,
+  Empty,
 } from '../../ui'
 import { useFundWrites, type OtherTransactionInput } from './fundWrites'
 
@@ -47,7 +48,7 @@ export function OtherTransactionFormScreen() {
     return (
       <Screen>
         <TopBar title="Giao dịch khác" backTo={paths.otherTransactions(group.id)} />
-        <p className="empty">Không tìm thấy Giao dịch khác này. Có thể đã bị xoá.</p>
+        <Empty>Không tìm thấy Giao dịch khác này. Có thể đã bị xoá.</Empty>
       </Screen>
     )
   }
