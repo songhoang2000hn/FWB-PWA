@@ -169,13 +169,20 @@ p {
   padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 
-/* Trang có thanh tab và/hoặc thanh thao tác dưới: chừa chỗ để không bị che. */
+/*
+ * Trang có thanh tab và/hoặc thanh thao tác dưới: chừa chỗ để không bị che. `--dock-height` là chiều
+ * cao thật của Dock đang hiện (Dock tự đo, gồm cả vùng an toàn khi Dock nằm sát đáy); không có Dock thì 0.
+ */
 .screen.with-tabs {
-  padding-bottom: calc(var(--tabbar-height) + 96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--tabbar-height) + var(--dock-height, 0px) + var(--space-5) + env(safe-area-inset-bottom, 0px));
 }
 
 .screen.with-dock {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--dock-height, 0px) + var(--space-5) + env(safe-area-inset-bottom, 0px));
+}
+
+.screen.with-tabs.with-dock {
+  padding-bottom: calc(var(--tabbar-height) + var(--dock-height, 0px) + var(--space-5) + env(safe-area-inset-bottom, 0px));
 }
 
 .pad {
@@ -1200,6 +1207,66 @@ dialog.sheet::backdrop {
   padding: var(--space-3);
   font-size: 14px;
   white-space: pre-wrap;
+}
+
+/* Nút liên kết nằm trên nền xanh của hero (Kiểm quỹ trên Tổng quan). */
+.link-button.on-hero {
+  color: inherit;
+  text-decoration: underline;
+  padding: 0;
+  min-height: 0;
+  font-size: inherit;
+}
+
+/* Khối của Tổng quan: đầu khối có màu theo loại, nội dung bên dưới. */
+.overview-section {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  margin: 14px var(--space-4) 0;
+  overflow: hidden;
+}
+
+.overview-section > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-3) 14px;
+  background: var(--panel);
+}
+
+.overview-section > header h2 {
+  margin: 0;
+  font: 600 16px/1.3 var(--font-figure);
+}
+
+.overview-section > header .link-button {
+  padding: 0;
+  min-height: 0;
+}
+
+.overview-section > .body {
+  padding: 0 14px 6px;
+}
+
+.overview-section.warn,
+.overview-section.debt {
+  border-color: color-mix(in srgb, var(--warn) 40%, var(--line));
+}
+
+.overview-section.warn > header,
+.overview-section.debt > header {
+  background: var(--warnsoft);
+  color: var(--warn);
+}
+
+.overview-section.month > header {
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.overview-section.stock > header {
+  background: var(--goodsoft);
+  color: var(--good);
 }
 
 @media (prefers-reduced-motion: reduce) {

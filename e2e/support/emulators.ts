@@ -198,3 +198,16 @@ export function seedShuttlePurchase(
     amount: input.amount,
   })
 }
+
+/** Thêm Giao dịch khác (`amount` dương, chiều thu/chi ở `direction`); trả về id. */
+export function seedOtherTransaction(
+  groupId: string,
+  input: { date: string; direction: 'income' | 'expense'; description: string; amount: number },
+): Promise<string> {
+  return seedRecord(groupId, 'otherTransactions', input)
+}
+
+/** Thêm Điều chỉnh (`amount` có dấu: dương là thu, âm là chi); trả về id. */
+export function seedAdjustment(groupId: string, input: { date: string; amount: number; note?: string }): Promise<string> {
+  return seedRecord(groupId, 'adjustments', input)
+}

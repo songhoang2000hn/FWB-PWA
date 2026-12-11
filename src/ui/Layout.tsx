@@ -1,11 +1,12 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
 import { IconButton } from './Button'
 import { Icon, type IconName } from './Icon'
 
 /**
- * Khung một màn hình: cột điện thoại, chừa chỗ cho thanh tab (`withTabs`) hoặc thanh thao tác
- * dưới (`withDock`) để nội dung cuối trang không bị che.
+ * Khung một màn hình: cột điện thoại, chừa chỗ cho thanh tab (`withTabs`) và thanh thao tác dưới
+ * (`Dock`, theo chiều cao thật của nó) để nội dung cuối trang không bị che. `withDock` cho trang
+ * không có thanh tab nhưng có Dock.
  */
 export function Screen({ withTabs, withDock, children }: { withTabs?: boolean; withDock?: boolean; children: ReactNode }) {
   const classes = ['screen', withTabs && 'with-tabs', withDock && 'with-dock']
@@ -35,10 +36,32 @@ export function TopBar({ title, backTo, onBack, actions }: TopBarProps) {
   )
 }
 
-/** Thanh thao tác chính ghim ở đáy (trên thanh tab khi `aboveTabs`). */
+/** Biến CSS giữ chiều cao thật của Dock đang hiện, để `Screen` chừa đúng khoảng đệm dưới. */
+const DOCK_HEIGHT_VAR = '--dock-height'
+
+/**
+ * Thanh thao tác chính ghim ở đáy (trên thanh tab khi `aboveTabs`). Đo chiều cao thật của mình
+ * (đổi theo cỡ chữ hệ thống, số dòng chữ…) vào biến CSS `--dock-height`, để nội dung cuối trang
+ * không bị Dock che.
+ */
 export function Dock({ aboveTabs, children }: { aboveTabs?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const dock = ref.current
+    if (!dock) return
+    const root = document.documentElement.style
+    const update = () => root.setProperty(DOCK_HEIGHT_VAR, `${dock.offsetHeight}px`)
+    update()
+    if (typeof ResizeObserver === 'undefined') return () => root.removeProperty(DOCK_HEIGHT_VAR)
+    const observer = new ResizeObserver(update)
+    observer.observe(dock)
+    return () => {
+      observer.disconnect()
+      root.removeProperty(DOCK_HEIGHT_VAR)
+    }
+  }, [])
   return (
-    <div className={aboveTabs ? 'dock above-tabs' : 'dock'}>
+    <div ref={ref} className={aboveTabs ? 'dock above-tabs' : 'dock'}>
       <div>{children}</div>
     </div>
   )

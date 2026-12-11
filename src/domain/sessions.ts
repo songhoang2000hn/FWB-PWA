@@ -1,6 +1,6 @@
 // Mẫu số chia, tiền cầu và Phần chia của từng Buổi chơi (spec #1, Quy tắc tính; GLOSSARY mục Buổi chơi).
 
-import type { SessionResult, SessionWarning, ShareLine } from './ledger'
+import type { LedgerState, SessionResult, SessionWarning, ShareLine } from './ledger'
 import { isMember } from './membership'
 import { deriveShuttleStock } from './shuttleStock'
 import type { GroupData, IsoDate, Participant, Session, Vnd } from './types'
@@ -107,4 +107,14 @@ export function defaultCourtFee(sessions: readonly Session[], date: IsoDate): Vn
     if (!latest || s.date > latest.date || (s.date === latest.date && s.createdAt > latest.createdAt)) latest = s
   }
   return latest?.courtFee ?? null
+}
+
+/**
+ * Buổi chơi Chưa chốt cầu có ngày trước `ledger.asOf` (đã qua ngày mà chưa nhập số quả cầu), cũ
+ * nhất trước — để nhắc Thủ quỹ Chốt cầu. Buổi chơi của chính ngày `asOf` chưa tính là quá hạn.
+ */
+export function unsettledPastSessions(ledger: Pick<LedgerState, 'asOf' | 'sessions'>): SessionResult[] {
+  return Object.values(ledger.sessions)
+    .filter((s) => s.unsettled && s.date < ledger.asOf)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
