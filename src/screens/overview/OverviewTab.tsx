@@ -16,6 +16,7 @@ import {
   formatTubes,
   formatVnd,
   type IconName,
+  Initials,
 } from '../../ui'
 import { GroupButton, GroupSwitcherSheet } from '../GroupSwitcher'
 import { LedgerRow, ledgerEntryKey, playerName } from '../fund'
@@ -119,6 +120,7 @@ export function OverviewTab() {
             <div role="list" aria-label="Người đang nợ">
               {ledger.debts.slice(0, DEBTORS_SHOWN).map((debt) => (
                 <div role="listitem" key={debt.playerId} className="list-row">
+                  <Initials name={playerName(data, debt.playerId)} />
                   <button type="button" className="row-button" onClick={() => navigate(paths.debts(group.id))}>
                     <b>{playerName(data, debt.playerId)}</b>
                     <small>{debt.items.length} khoản</small>

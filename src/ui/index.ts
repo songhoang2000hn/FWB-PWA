@@ -2,6 +2,8 @@
 // CSS: theme.css (token màu/khoảng cách/chữ, sáng/tối, lớp của các thành phần), nạp một lần ở main.tsx.
 export { Button, IconButton, LinkButton, Spinner, Tag, Toggle, type ButtonProps, type IconButtonProps } from './Button'
 export { Icon, type IconName } from './Icon'
+export { Initials } from './Initials'
+export { nameInitials } from './nameInitials'
 export {
   Dock,
   ListRow,
@@ -36,6 +38,7 @@ export { ToastProvider } from './ToastProvider'
 export { useToast, type ShowToast } from './toastContext'
 export { UpdatePrompt } from './UpdatePrompt'
 export { SHEET_EXIT_MS, usePresence } from './presence'
+export { canGoBack, installHistoryDepth, useGoBack } from './history'
 export {
   formatDate,
   formatDayMonth,

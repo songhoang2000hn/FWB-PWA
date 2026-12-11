@@ -34,6 +34,8 @@ import {
   formatNumber,
   formatVnd,
   useToast,
+  useGoBack,
+  Initials,
 } from '../../ui'
 import { participantStatusShortText, participantStatusText } from '../roster'
 import { AddParticipantSheet } from './AddParticipantSheet'
@@ -138,6 +140,7 @@ export function SessionFormScreen() {
 function SessionForm({ session }: { session?: Session }) {
   const { group, data, today } = useCurrentGroup()
   const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useSessionWrites()
   const toast = useToast()
   const [initial] = useState(() => (session ? draftOf(session) : newDraft(data, today)))
@@ -222,7 +225,7 @@ function SessionForm({ session }: { session?: Session }) {
     if (session) {
       writes.updateSession(session.id, input)
       toast('Đã lưu Buổi chơi')
-      navigate(paths.session(group.id, session.id), { replace: true })
+      goBack(back)
     } else {
       const id = writes.createSession(input)
       toast(`Đã lưu Buổi chơi ${formatDayMonth(input.date)}`)
@@ -237,7 +240,7 @@ function SessionForm({ session }: { session?: Session }) {
     <Screen withDock>
       <TopBar
         title={session ? `Sửa Buổi chơi ${formatDayMonth(session.date)}` : 'Thêm Buổi chơi'}
-        onBack={() => (dirty ? setConfirmingDiscard(true) : navigate(back))}
+        onBack={() => (dirty ? setConfirmingDiscard(true) : goBack(back))}
       />
       <form id="session-form" className="pad" onSubmit={submit} noValidate>
         <div className="two-columns">
@@ -355,7 +358,7 @@ function SessionForm({ session }: { session?: Session }) {
         title="Bỏ thay đổi?"
         message="Những gì vừa nhập cho Buổi chơi này sẽ không được lưu."
         confirmLabel="Bỏ thay đổi"
-        onConfirm={() => navigate(back)}
+        onConfirm={() => goBack(back)}
         onCancel={() => setConfirmingDiscard(false)}
       />
     </Screen>
@@ -385,6 +388,7 @@ function ParticipantCard({
   return (
     <div role="listitem" aria-label={name} className={off ? 'participant-card off' : 'participant-card'}>
       <div className="head">
+        <Initials name={name} />
         <b>{name}</b>
         <Tag tone={role === 'member' ? 'member' : 'guest'}>{role === 'member' ? 'Cố định' : 'Khách'}</Tag>
         <IconButton icon="trash" tone="danger" label={`Bỏ ${name} khỏi Buổi chơi`} onClick={onRemove} />

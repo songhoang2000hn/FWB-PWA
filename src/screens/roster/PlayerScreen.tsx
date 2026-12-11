@@ -18,6 +18,7 @@ import {
   formatVnd,
   formatWeekday,
   useToast,
+  useGoBack
 } from '../../ui'
 import { MembershipActionsSheet, MembershipFormSheet } from './MembershipSheets'
 import { PlayerFormSheet } from './PlayerFormSheet'
@@ -46,6 +47,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
   const { group, data, ledger, today } = useCurrentGroup()
   const month = today.slice(0, 7)
   const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useRosterWrites()
   const toast = useToast()
   const [editing, setEditing] = useState(false)
@@ -181,7 +183,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         what={player.name}
         consequence={`${player.name} sẽ bị xoá khỏi Danh bạ.`}
         onConfirm={() => {
-          navigate(back)
+          goBack(back)
           writes.removePlayer(player.id)
           toast(`Đã xoá ${player.name}`)
         }}

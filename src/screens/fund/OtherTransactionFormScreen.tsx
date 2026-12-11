@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useParams } from 'wouter'
+import { useParams } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { IsoDate, OtherTransaction, Vnd } from '../../domain'
@@ -19,6 +19,7 @@ import {
   formatDayMonth,
   formatSignedVnd,
   useToast,
+  useGoBack
 } from '../../ui'
 import { useFundWrites, type OtherTransactionInput } from './fundWrites'
 
@@ -55,7 +56,7 @@ export function OtherTransactionFormScreen() {
 
 function OtherTransactionForm({ transaction }: { transaction?: OtherTransaction }) {
   const { group, data, today } = useCurrentGroup()
-  const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const writes = useFundWrites()
   const toast = useToast()
   const [initial] = useState<Draft>(() =>
@@ -106,7 +107,7 @@ function OtherTransactionForm({ transaction }: { transaction?: OtherTransaction 
       writes.createOtherTransaction(input)
       toast(`Đã ghi ${draft.direction === 'income' ? 'khoản thu' : 'khoản chi'} ${input.description}`)
     }
-    navigate(back, { replace: true })
+    goBack(back)
   }
 
   const signed = (draft.amount ?? 0) * (draft.direction === 'income' ? 1 : -1)
@@ -115,7 +116,7 @@ function OtherTransactionForm({ transaction }: { transaction?: OtherTransaction 
     <Screen withDock>
       <TopBar
         title={transaction ? `Sửa Giao dịch khác ${formatDayMonth(transaction.date)}` : 'Ghi thu hoặc chi'}
-        onBack={() => (dirty ? setConfirmingDiscard(true) : navigate(back))}
+        onBack={() => (dirty ? setConfirmingDiscard(true) : goBack(back))}
       />
       <form id="other-transaction-form" className="pad" onSubmit={submit} noValidate>
         <Segmented label="Thu hay chi" options={DIRECTIONS} value={draft.direction} onChange={(direction) => update({ direction })} />
@@ -164,7 +165,7 @@ function OtherTransactionForm({ transaction }: { transaction?: OtherTransaction 
         title="Bỏ thay đổi?"
         message="Những gì vừa nhập cho Giao dịch khác này sẽ không được lưu."
         confirmLabel="Bỏ thay đổi"
-        onConfirm={() => navigate(back)}
+        onConfirm={() => goBack(back)}
         onCancel={() => setConfirmingDiscard(false)}
       />
       {transaction && (
@@ -173,7 +174,7 @@ function OtherTransactionForm({ transaction }: { transaction?: OtherTransaction 
           what={`Giao dịch khác "${transaction.description}"`}
           consequence="Số dư sẽ được tính lại như chưa có khoản này."
           onConfirm={() => {
-            navigate(back, { replace: true })
+            goBack(back)
             writes.removeOtherTransaction(transaction.id)
             toast(`Đã xoá Giao dịch khác "${transaction.description}"`)
           }}

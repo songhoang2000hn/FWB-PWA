@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { isMember, playerNameTaken, type YearMonth } from '../../domain'
-import { Button, Icon, SearchInput, Sheet, usePresence, useToast } from '../../ui'
+import { Button, Icon, SearchInput, Sheet, usePresence, useToast, Initials } from '../../ui'
 import { useRosterWrites } from '../roster'
 
 export interface AddParticipantSheetProps {
@@ -128,6 +128,7 @@ function AddParticipant({ open, month, excluded, onAdd, onClose }: AddParticipan
 function PickRow({ title, subtitle, selected, onClick }: { title: string; subtitle: string; selected: boolean; onClick: () => void }) {
   return (
     <button type="button" className="option-row pick-row" aria-pressed={selected} onClick={onClick}>
+      <Initials name={title} />
       <span className="grow">
         <b>{title}</b>
         <small className="sub">{subtitle}</small>

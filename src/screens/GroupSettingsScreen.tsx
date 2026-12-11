@@ -1,14 +1,13 @@
-import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../app/groupLedger'
 import { paths } from '../app/routes'
 import { dataLayer } from '../data'
-import { Screen, TopBar, useToast } from '../ui'
+import { Screen, TopBar, useToast, useGoBack } from '../ui'
 import { GroupForm, type GroupFormValues } from './GroupForm'
 
 /** Sửa tên Nhóm và Mở sổ; mọi con số tự tính lại từ dữ liệu gốc. */
 export function GroupSettingsScreen() {
   const { group } = useCurrentGroup()
-  const [, navigate] = useLocation()
+  const goBack = useGoBack()
   const toast = useToast()
   const back = paths.group(group.id, 'more')
 
@@ -16,7 +15,7 @@ export function GroupSettingsScreen() {
     // Không chờ server (có thể đang offline): thay đổi hiện ngay từ bộ nhớ đệm.
     dataLayer.updateGroup(group.id, values).catch(() => toast('Không lưu được thay đổi lên máy chủ.'))
     toast('Đã lưu')
-    navigate(back)
+    goBack(back)
   }
 
   return (
