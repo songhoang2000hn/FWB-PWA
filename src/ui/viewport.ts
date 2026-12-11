@@ -1,3 +1,6 @@
+import { useLayoutEffect } from 'react'
+import { useLocation } from 'wouter'
+
 /** Ngưỡng cuộn (px) để coi là đã cuộn khỏi đầu trang. */
 const SCROLLED_AFTER = 4
 
@@ -30,4 +33,20 @@ export function preventZoom(): void {
     },
     { passive: false },
   )
+}
+
+/**
+ * Về đầu trang mỗi khi đường dẫn đổi: mở trang mới, đổi tab, kể cả bấm quay lại (tắt việc trình duyệt tự
+ * khôi phục vị trí cuộn bằng `history.scrollRestoration = 'manual'`). Chỉ đổi tham số trên URL trong cùng
+ * trang (`?month=`) thì giữ nguyên vị trí cuộn, vì `useLocation` của wouter không gồm phần tham số.
+ */
+export function ScrollToTop(): null {
+  const [path] = useLocation()
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+  }, [])
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [path])
+  return null
 }

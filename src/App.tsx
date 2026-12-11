@@ -7,11 +7,12 @@ import { GroupShell } from './screens/GroupShell'
 import { LoginScreen, SplashScreen } from './screens/LoginScreen'
 import { NewGroupScreen } from './screens/NewGroupScreen'
 import { StartScreen } from './screens/StartScreen'
-import { ToastProvider, UpdatePrompt } from './ui'
+import { ScrollToTop, ToastProvider, UpdatePrompt } from './ui'
 
 export function App() {
   return (
     <ToastProvider>
+      <ScrollToTop />
       <AuthProvider>
         <Root />
       </AuthProvider>

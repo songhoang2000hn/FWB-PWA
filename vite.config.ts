@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'FWB – Sổ quỹ cầu lông',
+        name: 'Friends with Badminton',
         short_name: 'FWB',
         description: 'Sổ quỹ cầu lông cho Thủ quỹ',
         lang: 'vi',
