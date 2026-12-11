@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isMember } from './index'
+import { defaultParticipants, isMember, overlappingMemberships } from './index'
 import { aGroup } from './testing/groupBuilder'
 
 describe('Tư cách theo tháng', () => {
@@ -28,5 +28,65 @@ describe('Tư cách theo tháng', () => {
 
   it('Người chơi không có Kỳ thành viên nào là Khách', () => {
     expect(isMember(memberships, 'Khách', '2026-03')).toBe(false)
+  })
+})
+
+describe('Kỳ thành viên chồng lấn', () => {
+  const { memberships } = aGroup()
+    .player('An')
+    .membership('An', '2026-01', '2026-04', { id: 'an-1' })
+    .membership('An', '2026-08', null, { id: 'an-2' })
+    .player('Bình')
+    .membership('Bình', '2026-01', null, { id: 'binh-1' })
+    .build()
+
+  const ids = (candidate: Parameters<typeof overlappingMemberships>[1]) =>
+    overlappingMemberships(memberships, candidate).map((m) => m.id)
+
+  it('Kỳ thành viên mới nằm gọn trong khoảng trống giữa hai Kỳ thành viên thì không chồng lấn', () => {
+    expect(ids({ playerId: 'An', startMonth: '2026-05', endMonth: '2026-07' })).toEqual([])
+  })
+
+  it('chung một tháng ở đầu hoặc cuối là chồng lấn', () => {
+    expect(ids({ playerId: 'An', startMonth: '2026-04', endMonth: '2026-06' })).toEqual(['an-1'])
+    expect(ids({ playerId: 'An', startMonth: '2026-06', endMonth: '2026-08' })).toEqual(['an-2'])
+  })
+
+  it('Kỳ thành viên còn mở chồng lấn mọi Kỳ thành viên về sau', () => {
+    expect(ids({ playerId: 'An', startMonth: '2026-05', endMonth: null })).toEqual(['an-2'])
+    expect(ids({ playerId: 'An', startMonth: '2025-01', endMonth: null })).toEqual(['an-1', 'an-2'])
+  })
+
+  it('chỉ so với Kỳ thành viên của cùng Người chơi', () => {
+    expect(ids({ playerId: 'Cường', startMonth: '2026-01', endMonth: null })).toEqual([])
+  })
+
+  it('khi sửa, không so Kỳ thành viên với chính nó', () => {
+    expect(ids({ id: 'an-1', playerId: 'An', startMonth: '2026-01', endMonth: '2026-07' })).toEqual([])
+    expect(ids({ id: 'an-1', playerId: 'An', startMonth: '2026-01', endMonth: null })).toEqual(['an-2'])
+  })
+})
+
+describe('Người tham gia mặc định khi tạo Buổi chơi', () => {
+  const group = aGroup()
+    .member('An', '2026-01')
+    .player('Khách')
+    .member('Bình', '2026-01', '2026-03')
+    .member('Cường', '2026-04')
+    .build()
+
+  it('mọi Thành viên cố định của tháng của ngày Buổi chơi, có mặt, theo thứ tự Danh bạ', () => {
+    expect(defaultParticipants(group, '2026-03-31')).toEqual([
+      { playerId: 'An', status: 'present', personalCosts: [], paid: false },
+      { playerId: 'Bình', status: 'present', personalCosts: [], paid: false },
+    ])
+  })
+
+  it('người đã Rời nhóm không còn được thêm sẵn; người mới vào thì có', () => {
+    expect(defaultParticipants(group, '2026-04-01').map((p) => p.playerId)).toEqual(['An', 'Cường'])
+  })
+
+  it('không có Thành viên cố định nào thì danh sách rỗng', () => {
+    expect(defaultParticipants(group, '2025-12-31')).toEqual([])
   })
 })
