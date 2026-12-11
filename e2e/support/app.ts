@@ -82,3 +82,19 @@ export async function openRoster(page: Page) {
   await page.getByRole('button', { name: /^Danh bạ/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Danh bạ' })).toBeVisible()
 }
+
+/** Tháng ngay trước `month`. */
+export function previousMonthOf(month: string): string {
+  const [year, m] = month.split('-').map(Number) as [number, number]
+  return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, '0')}`
+}
+
+/** `2026-03-05` → `05/03/2026`, như app hiển thị ngày đầy đủ. */
+export function dateText(date: string): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`
+}
+
+/** Dòng của một Thành viên cố định trong tab Phí tháng. */
+export function monthlyFeeRow(page: Page, name: string) {
+  return page.getByRole('list', { name: 'Thành viên cố định trong tháng' }).getByRole('listitem', { name, exact: true })
+}

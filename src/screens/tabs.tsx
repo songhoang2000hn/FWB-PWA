@@ -1,5 +1,5 @@
-// Các tab của Nhóm. Nội dung chi tiết do các issue sau làm (#11 Phí tháng,
-// #12 Kho cầu, #13 Tổng quan); ở đây là khung có tiêu đề.
+// Các tab của Nhóm. Nội dung chi tiết do các issue sau làm (#12 Kho cầu,
+// #13 Tổng quan); tab Phí tháng ở `monthlyFees/`; ở đây là khung có tiêu đề.
 import { useState } from 'react'
 import { useCurrentGroup } from '../app/groupLedger'
 import { Placeholder, TopBar, formatVnd } from '../ui'
@@ -26,15 +26,6 @@ export function OverviewTab() {
       </section>
       <Placeholder>Kho cầu, Công nợ và thu chi gần đây sẽ hiện ở đây.</Placeholder>
       <GroupSwitcherSheet open={switching} onClose={() => setSwitching(false)} currentGroupId={group.id} />
-    </>
-  )
-}
-
-export function MonthlyFeesTab() {
-  return (
-    <>
-      <TopBar title="Phí tháng" />
-      <Placeholder>Phí tháng của Thành viên cố định sẽ hiện ở đây.</Placeholder>
     </>
   )
 }

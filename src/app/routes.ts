@@ -36,6 +36,11 @@ export const paths = {
     const base = paths.group(groupId, 'sessions')
     return month ? `${base}?month=${month}` : base
   },
+  /** Tab Phí tháng; có `month` thì mở tháng đó. */
+  monthlyFees(groupId: string, month?: string): string {
+    const base = paths.group(groupId, 'monthly-fees')
+    return month ? `${base}?month=${month}` : base
+  },
   /** Tạo Buổi chơi mới. */
   newSession(groupId: string): string {
     return paths.group(groupId, 'sessions', 'new')
