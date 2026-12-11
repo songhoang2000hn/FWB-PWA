@@ -116,4 +116,4 @@ Một lần **Quỹ** chi tiền mua cầu, gồm một số **Ống cầu** và
 _Avoid_: Nhập kho (khi nói về khoản chi)
 
 **Giá bình quân** (Average cost):
-Giá một quả cầu dùng để tính tiền cầu trong **Buổi chơi**: tổng tiền đã trả cho số cầu đang có trong **Kho cầu** chia cho số quả đó.
+Giá một quả cầu dùng để tính tiền cầu trong **Buổi chơi**: tổng tiền đã trả cho số cầu đang có trong **Kho cầu** chia cho số quả đó. Khi **Kho cầu** về 0 hoặc âm thì giữ giá gần nhất (ADR 0006).
