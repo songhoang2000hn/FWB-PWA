@@ -172,3 +172,32 @@ test('Chi tiết Người chơi: lịch sử, Công nợ, bắt đầu lại K�
   await expect(page.getByTestId('membership-status')).toHaveText('Đã Rời nhóm sau tháng 3/2026')
   await expect(page.getByRole('list', { name: 'Kỳ thành viên' }).getByRole('listitem')).toHaveCount(1)
 })
+
+test('Danh bạ dài hiện dần 20 người mỗi lần khi cuộn, đổi ô tìm thì bắt đầu lại', async ({ page }) => {
+  const { user, groupId } = await seedUserWithGroup()
+  const names = Array.from({ length: 45 }, (_, i) => `Khách ${String(i + 1).padStart(2, '0')}`)
+  await Promise.all(names.map((name) => seedPlayer(groupId, name)))
+  await page.goto('/')
+  await signIn(page, user)
+  await expect(fundBalance(page)).toHaveText('500.000đ')
+  await openRoster(page)
+
+  const rows = othersList(page).getByRole('listitem')
+  const loader = page.getByTestId('more-loader')
+  await expect(page.getByRole('heading', { name: 'Người chơi khác (45)' })).toBeVisible()
+  await expect(rows).toHaveCount(20)
+  await expect(rows.last()).toContainText('Khách 20')
+
+  // Cuộn tới cuối danh sách thì hiện thêm 20 người, rồi phần còn lại.
+  await loader.scrollIntoViewIfNeeded()
+  await expect(rows).toHaveCount(40)
+  await loader.scrollIntoViewIfNeeded()
+  await expect(rows).toHaveCount(45)
+  await expect(rows.last()).toContainText('Khách 45')
+  await expect(loader).toHaveCount(0)
+
+  // Đổi ô tìm: bắt đầu lại từ 20 dòng đầu của kết quả.
+  await page.getByLabel('Tìm Người chơi').fill('Khách')
+  await expect(rows).toHaveCount(20)
+  await expect(loader).toBeVisible()
+})

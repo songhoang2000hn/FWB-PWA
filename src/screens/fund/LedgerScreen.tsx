@@ -1,7 +1,19 @@
 import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { Icon, LinkButton, ListRow, MonthField, Panel, Screen, TopBar, formatSignedVnd, formatVnd } from '../../ui'
+import {
+  Icon,
+  LinkButton,
+  ListRow,
+  MonthField,
+  MoreLoader,
+  Panel,
+  Screen,
+  TopBar,
+  formatSignedVnd,
+  formatVnd,
+  useIncrementalList,
+} from '../../ui'
 import { fundWarningText, ledgerEntryKey } from './fundText'
 import { LedgerRow } from './LedgerRow'
 
@@ -26,6 +38,7 @@ export function LedgerScreen() {
 
   const summary = monthlySummaries.find((s) => s.month === month)
   const monthEntries = entries.filter((e) => e.date.slice(0, 7) === month).reverse()
+  const list = useIncrementalList(monthEntries, month)
 
   return (
     <Screen>
@@ -67,10 +80,11 @@ export function LedgerScreen() {
 
         <Panel icon="list" title="Thu chi" label="Thu chi trong tháng" aside={<span className="panel-count">{monthEntries.length}</span>}>
           <div role="list" aria-label="Dòng sổ">
-            {monthEntries.map((entry) => (
+            {list.shown.map((entry) => (
               <LedgerRow key={ledgerEntryKey(entry)} entry={entry} />
             ))}
           </div>
+          {list.loader && <MoreLoader {...list.loader} />}
           {monthEntries.length === 0 && <p className="panel-note">Tháng này chưa có khoản thu chi nào.</p>}
         </Panel>
       </div>

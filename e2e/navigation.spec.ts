@@ -22,6 +22,9 @@ test('chuyển trang luôn bắt đầu ở đầu trang, kể cả khi bấm qu
   await expect(fundBalance(page)).toBeVisible()
   await openRoster(page)
   const others = page.getByRole('list', { name: 'Người chơi khác' })
+  // Danh bạ hiện dần 20 người mỗi lần: cuộn tới cuối để hiện hết.
+  await expect(others.getByRole('listitem')).toHaveCount(20)
+  await page.getByTestId('more-loader').scrollIntoViewIfNeeded()
   await expect(others.getByRole('listitem')).toHaveCount(names.length)
 
   // Cuộn xuống cuối Danh bạ rồi mở Người chơi cuối cùng: trang chi tiết bắt đầu ở đầu trang.
@@ -35,7 +38,8 @@ test('chuyển trang luôn bắt đầu ở đầu trang, kể cả khi bấm qu
   // Bấm quay lại (của trình duyệt): Danh bạ cũng bắt đầu ở đầu trang, không về chỗ đã cuộn.
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1, name: 'Danh bạ' })).toBeVisible()
-  await expect(others.getByRole('listitem')).toHaveCount(names.length)
+  // Đổi đường dẫn thì danh sách bắt đầu lại từ 20 dòng đầu.
+  await expect(others.getByRole('listitem')).toHaveCount(20)
   await expect.poll(() => scrollY(page)).toBe(0)
   expect(await page.evaluate(() => window.history.scrollRestoration)).toBe('manual')
 })

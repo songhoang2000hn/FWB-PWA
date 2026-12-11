@@ -2,7 +2,21 @@ import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { ShuttleStockEntry, YearMonth } from '../../domain'
-import { Button, Dock, Icon, SectionTitle, Tag, TopBar, formatMonth, formatNumber, formatTubes, formatVnd, type IconName } from '../../ui'
+import {
+  Button,
+  Dock,
+  Icon,
+  MoreLoader,
+  SectionTitle,
+  Tag,
+  TopBar,
+  formatMonth,
+  formatNumber,
+  formatTubes,
+  formatVnd,
+  useIncrementalList,
+  type IconName,
+} from '../../ui'
 import { sessionTitle } from '../sessions'
 import { averageCostLabel, purchaseQuantityText, stockChangeText } from './shuttleStockText'
 
@@ -15,7 +29,9 @@ export function ShuttleStockTab() {
   const { group, ledger } = useCurrentGroup()
   const [, navigate] = useLocation()
   const { count, averageCost, history } = ledger.shuttleStock
-  const months = groupByMonth([...history].reverse())
+  // Hiện dần theo dòng (mới nhất trước), rồi mới chia theo tháng.
+  const list = useIncrementalList([...history].reverse())
+  const months = groupByMonth(list.shown)
 
   return (
     <>
@@ -40,6 +56,7 @@ export function ShuttleStockTab() {
             </div>
           </section>
         ))}
+        {list.loader && <MoreLoader {...list.loader} />}
       </div>
       <Dock aboveTabs>
         <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newShuttlePurchase(group.id))}>
