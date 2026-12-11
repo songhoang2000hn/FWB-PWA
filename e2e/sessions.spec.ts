@@ -104,7 +104,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(page.getByTestId('split-count')).toHaveText('3 người')
   await expect(shareLine(page, 'Dũng')).toContainText('150.000đ')
   await expect(shareLine(page, 'Dũng')).toContainText('Chưa trả')
-  await expect(shareLine(page, 'An')).toContainText('Quỹ gánh Phần chia')
+  await expect(shareLine(page, 'An')).not.toContainText('Quỹ gánh Phần chia')
   await expect(shareLine(page, 'An')).toContainText('Chưa hoàn lại 20.000đ')
   await expect(shareLine(page, 'Bình')).toContainText('Vắng, miễn')
   await expect(page.getByTestId('share-message')).toContainText('3 người, mỗi người 150k. Khách: Dũng 150k, Em 150k.')
