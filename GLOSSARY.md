@@ -32,7 +32,7 @@ _Avoid_: Xoá thành viên
 
 **Khách** (Guest):
 **Người chơi** tham gia một **Buổi chơi** mà không phải **Thành viên cố định** tại thời điểm đó; trả tiền mặt cho phần chia của mình.
-_Avoid_: Giao lưu, vãng lai
+_Avoid_: Giao lưu, vãng lai. Ngoại lệ đã chốt với Thủ quỹ: nút "Giao lưu" ở Danh bạ (thêm Người chơi chơi với tư cách Khách), đặt cạnh nút "Cố định" cho ngắn gọn. Ở mọi chỗ khác vẫn gọi là Khách.
 
 ## Tiền
 
@@ -69,7 +69,7 @@ Một lần nhóm thuê sân chơi, có **Tiền sân**, số quả cầu dùng,
 _Avoid_: Trận, ca
 
 **Người tham gia** (Participant):
-Một **Người chơi** có tên trong **Buổi chơi**, kèm trạng thái có mặt hay vắng. **Thành viên cố định** bị bỏ khỏi Buổi chơi thì không phải Người tham gia và không được tính gì.
+Một **Người chơi** có tên trong **Buổi chơi**, kèm trạng thái có mặt hay vắng. Trên nút chọn trạng thái, UI dùng tên rút gọn **Có mặt / Vắng, tính / Vắng, miễn** cho cả Thành viên cố định và Khách; tên đầy đủ bên dưới vẫn là nhãn cho trình đọc màn hình và dùng ở mọi chỗ khác. **Thành viên cố định** bị bỏ khỏi Buổi chơi thì không phải Người tham gia và không được tính gì.
 
 **Chưa chốt cầu** (Unsettled):
 Trạng thái của **Buổi chơi** chưa nhập số quả cầu đã dùng, thường vì được tạo trước khi đánh. **Phần chia** chỉ là tạm tính, chưa sinh **Công nợ** cho **Khách** và chưa ghi nhận Khách đã trả.

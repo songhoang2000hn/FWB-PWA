@@ -1,6 +1,6 @@
 # FWB-PWA
 
-Sổ quỹ cầu lông cho Thủ quỹ, dạng PWA cài lên điện thoại. Spec: issue #1. Thuật ngữ: `GLOSSARY.md`. Quyết định kiến trúc: `docs/adr/`.
+Sổ quỹ cầu lông cho Thủ quỹ, dạng PWA cài lên điện thoại. Spec: issue #1. Thuật ngữ: `GLOSSARY.md`. Quyết định kiến trúc: `docs/adr/`. Quy ước giao diện: `docs/ui.md`.
 
 ## Công nghệ
 
@@ -13,7 +13,7 @@ Sổ quỹ cầu lông cho Thủ quỹ, dạng PWA cài lên điện thoại. Sp
 - `src/domain/` — module domain, TypeScript thuần. Mọi quy tắc tính tiền nằm ở đây. Lint chặn module này import Firebase, React hay code ngoài `src/domain`.
 - `src/firebase.ts` — khởi tạo Firebase (Firestore có offline persistence), tự nối emulator khi `VITE_USE_EMULATORS=true`.
 - `src/data/` — lớp dữ liệu: đăng nhập Google, đọc/ghi dữ liệu gốc của Nhóm trên Firestore, ánh xạ sang kiểu của module domain. Không tính toán gì.
-- `src/ui/` — hệ thống giao diện theo prototype (nhánh `prototype/ui`): `theme.css` (token màu/khoảng cách/chữ, sáng/tối), thành phần dùng chung (nút, ô nhập, ô nhập tiền gõ nhanh nghìn đồng, bottom sheet, hộp xác nhận xoá, toast, danh sách dòng, header), định dạng tiền và ngày kiểu Việt Nam. Màn hình chỉ import từ `src/ui`.
+- `src/ui/` — hệ thống giao diện theo prototype (nhánh `prototype/ui`): `theme.css` (token màu/khoảng cách/chữ, sáng/tối), thành phần dùng chung (nút, ô nhập, ô nhập tiền gõ nhanh nghìn đồng, ô chọn ngày, bottom sheet có animation mở/đóng qua `usePresence`, hộp xác nhận xoá, toast, danh sách dòng, header, avatar chữ viết tắt), nút quay lại về trang trước (`history.ts`, ADR 0008), định dạng tiền và ngày kiểu Việt Nam. Màn hình chỉ import từ `src/ui`. Quy ước giao diện (điều hướng, màu, chuyển động...) ở `docs/ui.md`.
 - `src/app/` — nối app: người dùng đăng nhập, danh sách Nhóm, đường dẫn (`routes.ts`, router wouter), Nhóm mở lần cuối, hook `useGroupLedger` / `useCurrentGroup` (dữ liệu gốc + `deriveLedger` memo hoá).
 - `src/screens/` — các màn hình: Đăng nhập, tạo/sửa Nhóm và Mở sổ, khung Nhóm (`GroupShell`, thanh tab), các tab.
 - `e2e/` — test Playwright, chạy trên bản build thật và Firebase emulator. `e2e/support/` có tiện ích dùng chung: đăng nhập Google qua popup của Auth emulator, xoá sạch emulator, tạo nhanh Nhóm đã Mở sổ.
