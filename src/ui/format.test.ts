@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatNumber,
   formatSignedVnd,
+  formatTubes,
   formatVnd,
   formatWeekday,
   parseMoneyInput,
@@ -77,5 +78,22 @@ describe('Ô nhập tiền', () => {
     expect(appendThousand(null)).toBeNull()
     expect(appendThousand(0)).toBe(0)
     expect(appendThousand(123_456_789_012)).toBe(123_456_789_012)
+  })
+})
+
+describe('Định dạng số quả quy ra Ống cầu', () => {
+  it('hiện số Ống cầu và số quả lẻ', () => {
+    expect(formatTubes(30)).toBe('2 ống + 6 quả')
+    expect(formatTubes(1218)).toBe('101 ống + 6 quả')
+  })
+
+  it('bỏ phần bằng 0', () => {
+    expect(formatTubes(24)).toBe('2 ống')
+    expect(formatTubes(5)).toBe('5 quả')
+    expect(formatTubes(0)).toBe('0 quả')
+  })
+
+  it('Kho cầu âm: hiện số quả còn thiếu', () => {
+    expect(formatTubes(-14)).toBe('thiếu 14 quả')
   })
 })

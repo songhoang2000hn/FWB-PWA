@@ -41,6 +41,18 @@ export const paths = {
     const base = paths.group(groupId, 'monthly-fees')
     return month ? `${base}?month=${month}` : base
   },
+  /** Tab Kho cầu: số quả hiện có, Giá bình quân, lịch sử Kho cầu. */
+  shuttleStock(groupId: string): string {
+    return paths.group(groupId, 'shuttle-stock')
+  },
+  /** Ghi Lần nhập cầu mới. */
+  newShuttlePurchase(groupId: string): string {
+    return paths.group(groupId, 'shuttle-stock', 'purchases', 'new')
+  },
+  /** Sửa (hoặc xoá) một Lần nhập cầu. */
+  shuttlePurchase(groupId: string, purchaseId: string): string {
+    return paths.group(groupId, 'shuttle-stock', 'purchases', encodeURIComponent(purchaseId))
+  },
   /** Tạo Buổi chơi mới. */
   newSession(groupId: string): string {
     return paths.group(groupId, 'sessions', 'new')

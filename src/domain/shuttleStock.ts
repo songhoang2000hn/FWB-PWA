@@ -11,6 +11,16 @@ import type { GroupData, IsoDate, Session, ShuttlePurchase, Vnd } from './types'
 
 export const SHUTTLES_PER_TUBE = 12
 
+/**
+ * Quy số quả ra Ống cầu và quả lẻ, ví dụ 30 → 2 Ống cầu + 6 quả. Số âm (Kho cầu âm) cho cả hai phần
+ * mang dấu âm: −14 → −1 Ống cầu − 2 quả.
+ */
+export function splitIntoTubes(count: number): { tubes: number; looseShuttles: number } {
+  const tubes = Math.trunc(count / SHUTTLES_PER_TUBE)
+  // `+ 0` đổi −0 thành 0.
+  return { tubes: tubes + 0, looseShuttles: count - tubes * SHUTTLES_PER_TUBE + 0 }
+}
+
 export type ShuttleStockEntry =
   | {
       kind: 'opening'

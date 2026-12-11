@@ -8,11 +8,12 @@ import { GROUP_TABS, groupRoute, paths } from '../app/routes'
 import { Button, Icon, Screen, SectionTitle, Spinner, TopBar } from '../ui'
 import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { GroupList } from './GroupSwitcher'
-import { OverviewTab, ShuttleStockTab } from './tabs'
+import { OverviewTab } from './tabs'
 import { MonthlyFeesTab } from './monthlyFees'
 import { MoreTab } from './MoreTab'
 import { PlayerScreen, RosterScreen } from './roster'
 import { SessionFormScreen, SessionScreen, SessionsTab } from './sessions'
+import { ShuttlePurchaseScreen, ShuttleStockTab } from './shuttleStock'
 
 const MAX_RETRIES = 5
 const RETRY_DELAY_MS = 1000
@@ -68,6 +69,8 @@ export function GroupShell() {
         <Route path={groupRoute('sessions', 'new')} component={SessionFormScreen} />
         <Route path={groupRoute('sessions', ':sessionId', 'edit')} component={SessionFormScreen} />
         <Route path={groupRoute('sessions', ':sessionId')} component={SessionScreen} />
+        <Route path={groupRoute('shuttle-stock', 'purchases', 'new')} component={ShuttlePurchaseScreen} />
+        <Route path={groupRoute('shuttle-stock', 'purchases', ':purchaseId')} component={ShuttlePurchaseScreen} />
         <Route path={groupRoute('')}>
           <TabScreen groupId={groupId}>
             <OverviewTab />

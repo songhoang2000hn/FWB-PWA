@@ -98,3 +98,8 @@ export function dateText(date: string): string {
 export function monthlyFeeRow(page: Page, name: string) {
   return page.getByRole('list', { name: 'Thành viên cố định trong tháng' }).getByRole('listitem', { name, exact: true })
 }
+
+/** Số quả hiện có và dòng tóm tắt (Ống cầu + quả lẻ, Giá bình quân) trên tab Kho cầu. */
+export function shuttleStock(page: Page) {
+  return { count: page.getByTestId('shuttle-count'), summary: page.getByTestId('shuttle-summary') }
+}

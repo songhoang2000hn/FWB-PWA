@@ -41,6 +41,7 @@ export {
   formatMonth,
   formatNumber,
   formatSignedVnd,
+  formatTubes,
   formatVnd,
   formatWeekday,
   parseMoneyInput,

@@ -5,7 +5,7 @@
 export { deriveLedger } from './deriveLedger'
 export { nextMonth, previousMonth, todayInVietnam } from './dates'
 export { cashCountAdjustment } from './fund'
-export { SHUTTLES_PER_TUBE } from './shuttleStock'
+export { SHUTTLES_PER_TUBE, splitIntoTubes } from './shuttleStock'
 export {
   defaultParticipants,
   isMember,
