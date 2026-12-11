@@ -29,7 +29,12 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        globPatterns: [
+          '**/*.{js,css,html,svg,png,ico,webmanifest}',
+          // Chỉ các bộ chữ cần cho tiếng Việt, để mở offline vẫn đúng font (các bộ chữ khác không bao giờ được tải).
+          '**/inter-{latin,latin-ext,vietnamese}-wght-normal-*.woff2',
+          '**/outfit-{latin,latin-ext}-wght-normal-*.woff2',
+        ],
         navigateFallback: '/index.html',
       },
     }),
