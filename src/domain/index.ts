@@ -1,4 +1,8 @@
 // Module domain: TypeScript thuần, không import Firebase, React hay code ngoài src/domain.
 // Mọi quy tắc tính tiền (Số dư, Kho cầu, Giá bình quân, Phần chia, Công nợ) nằm ở đây (ADR 0001).
 // Lint chặn import sai chỗ — xem .oxlintrc.json.
-export {}
+// Điểm vào công khai duy nhất của module: lớp dữ liệu và UI chỉ import từ đây.
+export { deriveLedger } from './deriveLedger'
+export { SHUTTLES_PER_TUBE } from './shuttleStock'
+export type * from './types'
+export type * from './ledger'
