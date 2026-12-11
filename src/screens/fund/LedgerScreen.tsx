@@ -1,7 +1,7 @@
 import { useLocation, useSearch } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { Icon, LinkButton, ListRow, MonthField, Screen, SectionTitle, TopBar, formatSignedVnd, formatVnd, Empty } from '../../ui'
+import { Icon, LinkButton, ListRow, MonthField, Panel, Screen, TopBar, formatSignedVnd, formatVnd } from '../../ui'
 import { fundWarningText, ledgerEntryKey } from './fundText'
 import { LedgerRow } from './LedgerRow'
 
@@ -50,24 +50,29 @@ export function LedgerScreen() {
         />
 
         {summary && (
-          <section aria-label="Tóm tắt tháng" data-testid="ledger-summary">
-            <ListRow title="Đầu tháng" trailing={<span className="amount">{formatVnd(summary.closingBalance - summary.net)}</span>} />
-            <ListRow title="Thu" trailing={<span className="amount in">{formatSignedVnd(summary.income)}</span>} />
-            <ListRow title="Chi" trailing={<span className="amount out">{formatSignedVnd(-summary.expense)}</span>} />
-            <ListRow
-              title={<b>{month === currentMonth ? 'Số dư hiện tại' : 'Cuối tháng'}</b>}
-              trailing={<b className="amount">{formatVnd(summary.closingBalance)}</b>}
-            />
-          </section>
+          <Panel icon="chart" title="Tóm tắt tháng" label="Tóm tắt tháng">
+            <div data-testid="ledger-summary">
+              <ListRow title="Đầu tháng" trailing={<span className="amount">{formatVnd(summary.closingBalance - summary.net)}</span>} />
+              <ListRow title="Thu" trailing={<span className="amount in">{formatSignedVnd(summary.income)}</span>} />
+              <ListRow title="Chi" trailing={<span className="amount out">{formatSignedVnd(-summary.expense)}</span>} />
+              <div className="panel-total">
+                <ListRow
+                  title={<b>{month === currentMonth ? 'Số dư hiện tại' : 'Cuối tháng'}</b>}
+                  trailing={<b className="amount">{formatVnd(summary.closingBalance)}</b>}
+                />
+              </div>
+            </div>
+          </Panel>
         )}
 
-        <SectionTitle>Thu chi ({monthEntries.length})</SectionTitle>
-        <div role="list" aria-label="Dòng sổ">
-          {monthEntries.map((entry) => (
-            <LedgerRow key={ledgerEntryKey(entry)} entry={entry} />
-          ))}
-        </div>
-        {monthEntries.length === 0 && <Empty>Tháng này chưa có khoản thu chi nào.</Empty>}
+        <Panel icon="list" title="Thu chi" label="Thu chi trong tháng" aside={<span className="panel-count">{monthEntries.length}</span>}>
+          <div role="list" aria-label="Dòng sổ">
+            {monthEntries.map((entry) => (
+              <LedgerRow key={ledgerEntryKey(entry)} entry={entry} />
+            ))}
+          </div>
+          {monthEntries.length === 0 && <p className="panel-note">Tháng này chưa có khoản thu chi nào.</p>}
+        </Panel>
       </div>
     </Screen>
   )
