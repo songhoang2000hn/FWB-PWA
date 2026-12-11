@@ -255,3 +255,12 @@ export async function listRecords(groupId: string, collection: string): Promise<
   const { documents = [] } = (await response.json()) as { documents?: { name: string; fields?: Record<string, Record<string, unknown>> }[] }
   return documents.map((doc) => ({ id: doc.name.split('/').pop()!, fields: fromFirestoreFields(doc.fields ?? {}) }))
 }
+
+/** Đọc thẳng tài liệu Nhóm trên server (Firestore emulator), bỏ qua Security Rules. */
+export async function readGroup(groupId: string): Promise<Record<string, unknown>> {
+  const response = await call(`${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents/groups/${groupId}`, {
+    headers: OWNER,
+  })
+  const { fields = {} } = (await response.json()) as { fields?: Record<string, Record<string, unknown>> }
+  return fromFirestoreFields(fields)
+}

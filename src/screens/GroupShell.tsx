@@ -10,6 +10,7 @@ import { GroupSettingsScreen } from './GroupSettingsScreen'
 import { GroupList } from './GroupSwitcher'
 import { DebtsScreen } from './debts'
 import { FeaturesScreen } from './features'
+import { FundQrScreen } from './fundQr'
 import { AdjustmentScreen, CashCountScreen, LedgerScreen, OtherTransactionFormScreen, OtherTransactionsScreen } from './fund'
 import { MonthlyFeesTab } from './monthlyFees'
 import { MoreTab } from './MoreTab'
@@ -68,6 +69,7 @@ export function GroupShell() {
       <Switch>
         <Route path={groupRoute('features')} component={FeaturesScreen} />
         <Route path={groupRoute('settings')} component={GroupSettingsScreen} />
+        <Route path={groupRoute('qr')} component={FundQrScreen} />
         <Route path={groupRoute('roster')} component={RosterScreen} />
         <Route path={groupRoute('roster', ':playerId')} component={PlayerScreen} />
         <Route path={groupRoute('sessions', 'new')} component={SessionFormScreen} />

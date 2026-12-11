@@ -13,14 +13,23 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
     }
 
+    // QR Quỹ (ADR 0009): không có, hoặc là chuỗi thanh toán dưới 1000 ký tự (mã thật khoảng 200 ký tự).
+    function validFundQr(data) {
+      return !('fundQr' in data)
+        || (data.fundQr is string && data.fundQr.size() > 0 && data.fundQr.size() < 1000);
+    }
+
     match /groups/{groupId} {
       allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
       // Chỉ tạo Nhóm cho chính mình.
-      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && validFundQr(request.resource.data);
       // Không đổi được `ownerId`.
       allow update: if signedIn()
         && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId;
+        && request.resource.data.ownerId == resource.data.ownerId
+        && validFundQr(request.resource.data);
 
       match /{collection}/{recordId} {
         allow read, write: if ownsGroup(groupId)

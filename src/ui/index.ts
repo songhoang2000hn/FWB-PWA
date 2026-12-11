@@ -1,6 +1,17 @@
 // Hệ thống giao diện dùng chung (theo prototype trên nhánh prototype/ui). Màn hình chỉ import từ đây.
 // CSS: theme.css (token màu/khoảng cách/chữ, sáng/tối, lớp của các thành phần), nạp một lần ở main.tsx.
-export { Button, IconButton, LinkButton, Spinner, Tag, Toggle, type ButtonProps, type IconButtonProps } from './Button'
+export {
+  Button,
+  FileButton,
+  IconButton,
+  LinkButton,
+  Spinner,
+  Tag,
+  Toggle,
+  type ButtonProps,
+  type FileButtonProps,
+  type IconButtonProps,
+} from './Button'
 export { Icon, type IconName } from './Icon'
 export { Initials } from './Initials'
 export { nameInitials } from './nameInitials'
@@ -36,6 +47,9 @@ export {
   type TextFieldProps,
 } from './fields'
 export { PlayTimeField, type PlayTimeFieldProps } from './PlayTimeField'
+export { QrCode } from './QrCode'
+export { QrFullscreen, type QrFullscreenProps } from './QrFullscreen'
+export { readQrImage } from './readQrImage'
 export { ConfirmDelete, ConfirmSheet, Sheet, type ConfirmDeleteProps, type ConfirmSheetProps, type SheetProps } from './Sheet'
 export { ToastProvider } from './ToastProvider'
 export { useToast, type ShowToast } from './toastContext'

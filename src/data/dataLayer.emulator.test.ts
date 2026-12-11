@@ -164,6 +164,17 @@ describe('Lớp dữ liệu', () => {
     expect(fee).toEqual({ ...old.monthlyFees.find((f) => f.id === '2026-01'), amount: 160_000 })
   })
 
+  it('QR Quỹ: chưa có thì không có trường fundQr; lưu, đổi rồi xoá được', async () => {
+    expect((await loadGroup(thuQuy, groupId)).group.fundQr).toBeUndefined()
+    await thuQuy.updateGroup(groupId, { fundQr: '000201010211' })
+    expect((await loadGroup(thuQuy, groupId)).group.fundQr).toBe('000201010211')
+    // Sửa tên mà không nhắc tới QR Quỹ thì giữ nguyên QR.
+    await thuQuy.updateGroup(groupId, { name: 'Tối thứ Năm' })
+    expect((await loadGroup(thuQuy, groupId)).group.fundQr).toBe('000201010211')
+    await thuQuy.updateGroup(groupId, { fundQr: null })
+    expect((await loadGroup(thuQuy, groupId)).group.fundQr).toBeUndefined()
+  })
+
   it('đặt Phí tháng về null thì bỏ mức riêng nhưng giữ người đã đóng', async () => {
     await thuQuy.setMonthlyFeeAmount(groupId, '2026-01', null)
     const { data } = await loadGroup(thuQuy, groupId)
@@ -206,12 +217,14 @@ describe('Lớp dữ liệu', () => {
   })
 
   it('danh sách Nhóm chỉ gồm Nhóm của mình, sắp theo thời điểm tạo', async () => {
-    const second = thuQuy.createGroup({ name: 'Cuối tuần', opening })
+    const second = thuQuy.createGroup({ name: 'Cuối tuần', opening, fundQr: '000201010212' })
     await second.committed
-    const groups = await new Promise<{ id: string }[]>((resolve, reject) => {
+    const groups = await new Promise<{ id: string; fundQr?: string }[]>((resolve, reject) => {
       const stop = thuQuy.subscribeGroups(thuQuyUid, (list) => (stop(), resolve(list)), reject)
     })
     expect(groups.map((g) => g.id)).toEqual([groupId, second.id])
+    // Tạo Nhóm kèm QR Quỹ: danh sách Nhóm đọc luôn QR, không phải đọc thêm (ADR 0009).
+    expect(groups.map((g) => g.fundQr)).toEqual([undefined, '000201010212'])
   })
 
   it('người dùng khác không xem được Nhóm: subscribeGroup báo lỗi, danh sách Nhóm trống', async () => {

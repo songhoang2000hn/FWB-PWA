@@ -8,6 +8,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -80,6 +81,23 @@ describe('Security Rules — chủ Nhóm', () => {
 
   it('không tạo được Nhóm cho người khác', async () => {
     await assertFails(setDoc(doc(asOwner(), 'groups/g3'), { ...group, ownerId: 'khac' }))
+  })
+
+  it('lưu, đổi, xoá được QR Quỹ (chuỗi dưới 1000 ký tự), kể cả khi tạo Nhóm', async () => {
+    const db = asOwner()
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1'), { fundQr: '000201010211' }))
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1'), { fundQr: '0'.repeat(999) }))
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1'), { fundQr: deleteField() }))
+    await assertSucceeds(setDoc(doc(db, 'groups/g4'), { ...group, fundQr: '000201010211' }))
+  })
+
+  it('không lưu được QR Quỹ quá dài, rỗng hoặc không phải chuỗi', async () => {
+    const db = asOwner()
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: '0'.repeat(1000) }))
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: '' }))
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: 123 }))
+    await assertFails(updateDoc(doc(db, 'groups/g1'), { fundQr: { data: '000201' } }))
+    await assertFails(setDoc(doc(db, 'groups/g5'), { ...group, fundQr: '0'.repeat(1000) }))
   })
 
   it('không ghi được vào subcollection lạ', async () => {

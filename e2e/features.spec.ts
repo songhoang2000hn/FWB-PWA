@@ -16,17 +16,18 @@ test('ghim, bỏ ghim lối tắt Tổng quan; tối đa 4 mục; "Tất cả" m
   await signIn(page, user)
   await expect(fundBalance(page)).toHaveText('300.000đ')
 
-  // Mặc định: Danh bạ, Giao dịch khác; chip cuối luôn là "Tất cả".
+  // Mặc định: QR Quỹ, Danh bạ, Giao dịch khác (theo thứ tự danh sách); chip cuối luôn là "Tất cả".
   const chips = shortcutStrip(page).getByRole('button')
-  await expect(chips).toHaveText(['Danh bạ', 'Giao dịch', 'Tất cả'])
+  await expect(chips).toHaveText(['QR Quỹ', 'Danh bạ', 'Giao dịch', 'Tất cả'])
 
   // "Tất cả" mở trang Tính năng.
   await shortcutStrip(page).getByRole('button', { name: 'Tất cả' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Tính năng' })).toBeVisible()
   const preview = page.getByRole('list', { name: 'Lối tắt đang ghim' }).getByRole('listitem')
-  await expect(preview).toHaveText(['Danh bạ', 'Giao dịch', 'Còn trống', 'Còn trống'])
+  await expect(preview).toHaveText(['QR Quỹ', 'Danh bạ', 'Giao dịch', 'Còn trống'])
   await expect(featureList(page).getByRole('listitem')).toHaveText([
     /^Sửa Nhóm và Mở sổ/,
+    /^QR QuỹChưa có/,
     /^Danh bạ/,
     /^Sổ/,
     /^Công nợ/,
@@ -37,7 +38,9 @@ test('ghim, bỏ ghim lối tắt Tổng quan; tối đa 4 mục; "Tất cả" m
   await expect(pin('Danh bạ')).toHaveAttribute('aria-pressed', 'true')
   await expect(pin('Sổ')).toHaveAttribute('aria-pressed', 'false')
 
-  // Ghim thêm Kiểm quỹ và Sổ: lối tắt xếp theo thứ tự danh sách, không theo thứ tự ghim.
+  // Bỏ ghim QR Quỹ, ghim thêm Kiểm quỹ và Sổ: lối tắt xếp theo thứ tự danh sách, không theo thứ tự ghim.
+  await pin('QR Quỹ').click()
+  await expect(pin('QR Quỹ')).toHaveAttribute('aria-pressed', 'false')
   await pin('Kiểm quỹ').click()
   await pin('Sổ').click()
   await expect(pin('Sổ')).toHaveAttribute('aria-pressed', 'true')
