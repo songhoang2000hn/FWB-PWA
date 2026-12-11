@@ -16,20 +16,23 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 ## Người chơi và Buổi chơi
 
 - **Avatar chữ viết tắt** (`Initials`): lấy chữ đầu của từ đầu và chữ đầu của từ cuối (`Nguyễn Tiến Tài` → `NT`); tên một từ thì một chữ; bỏ phần trong ngoặc. Màu cố định theo tên. Avatar có ở mọi danh sách Người chơi: Danh bạ, sheet Thêm Khách / Thêm Thành viên cố định, form và chi tiết Buổi chơi, Phí tháng, Công nợ, khối Công nợ trên Tổng quan. Avatar chỉ để trang trí (`aria-hidden`), tên đầy đủ luôn hiện bên cạnh.
-- **Danh sách Buổi chơi**: đầu dòng là avatar thứ hình vuông bo góc (`T2`…`T7`, `CN`; ngày thường xanh, cuối tuần cam), để khác avatar tròn của người. Tiêu đề là ngày `dd/mm`, vì tháng đã có ở bộ chọn tháng. Dòng phụ là tổng số Người tham gia và số quả (`3 người · 6 quả`).
+- **Danh sách Buổi chơi**: đầu dòng là avatar thứ hình vuông bo góc (`T2`…`T7`, `CN`; ngày thường xanh, cuối tuần cam), để khác avatar tròn của người. Tiêu đề là ngày `dd/mm` kèm Giờ chơi (`10/12 · 18:30–20:30`), vì tháng đã có ở bộ chọn tháng. Dòng phụ là tổng số Người tham gia và số quả (`3 người · 6 quả`). Mới nhất trước; các Buổi chơi cùng ngày xếp theo giờ bắt đầu.
+- **Tên Buổi chơi** (`sessionTitle`) có Giờ chơi ở mọi chỗ: `T5 10/12 · 18:30–20:30` (Sổ, Thu chi gần đây, Chưa chốt cầu trên Tổng quan, lịch sử Kho cầu). Riêng tiêu đề header chi tiết Buổi chơi chỉ ghi ngày (`Buổi chơi T5 10/12`) vì Giờ chơi đã có trên khung xanh. Thứ tự dòng sổ vẫn theo ADR 0003, Giờ chơi không ảnh hưởng.
 - **Trạng thái Người tham gia** dùng một bộ tên cho cả Thành viên cố định và Khách, ở mọi màn: **Có mặt / Vắng, tính / Vắng, miễn** (`GLOSSARY.md`).
 - **Danh bạ**: hai nút dưới là "Giao lưu" (thêm Người chơi, chơi với tư cách Khách) và "Cố định" (thêm Thành viên cố định). Nút xác nhận trong sheet Thêm Người chơi là "Thêm".
 - **Form Buổi chơi**:
+  - Thứ tự ô: Ngày, Giờ chơi, Tiền sân. Giờ chơi là hai ô Bắt đầu – Kết thúc (`PlayTimeField`); bấm vào ô mở sheet chọn giờ: lưới giờ 00–23 sáu cột, hàng phút `:00 :15 :30 :45`, nút "Xong · HH:mm" (kiểu B trong prototype nhánh `prototype/qr-time-groups`). Không dùng `<input type="time">` vì iOS bỏ qua `step`.
+  - Giờ chơi mặc định theo Buổi chơi trước (như Tiền sân), chưa có thì 18:30–20:30. Giờ kết thúc không sau giờ bắt đầu thì ô Kết thúc viền đỏ và báo lỗi ngay dưới ô, không chờ bấm Lưu.
   - Tiêu đề phần người là "Người tham gia (N)", với N là số Người tham gia. Mẫu số chia chỉ hiện ở thanh dưới.
   - Không có dòng giải thích dưới tiêu đề Chi phí chung.
   - Thanh dưới ghi tổng chi phí dạng `281.250đ / 2 người`.
   - Sheet Thêm Khách chọn nhiều người một lần, rồi bấm "Thêm N người". Khách mới gõ tên chỉ được lưu vào Danh bạ khi bấm Thêm.
 - **Chi tiết Buổi chơi**:
-  - Khung xanh ghi `281.250đ / 2 người · 3 quả cầu` (dùng `/` thay chữ "chia").
+  - Dòng dưới số Phần chia trên khung xanh có icon đứng trước từng mục, chữ rút gọn: đồng hồ `18:30–20:30`, người `389.583đ / 6` (tổng chi phí / Mẫu số chia, dùng `/` thay chữ "chia"), quả cầu `7 quả` (hoặc "chưa nhập số cầu").
   - Mỗi dòng có hai hàng. Hàng trên là tên, rồi nhãn Cố định/Khách và nhãn Đã trả/Chưa trả ở góc phải; "Chưa trả" là nhãn cam đặc cho nổi bật. Hàng dưới là nút trạng thái, rồi số tiền và công tắc đã trả ở góc phải.
   - Dưới dòng chỉ ghi Chi phí riêng và "tạm tính" (Khách khi chưa Chốt cầu); không ghi "Quỹ gánh Phần chia" cho Thành viên cố định vì nhãn Cố định đã đủ nghĩa. Form Buổi chơi và chi tiết Người chơi cũng không ghi câu này; ở form, thẻ Thành viên cố định chỉ có dòng chú thích khi có Chi phí riêng.
   - Bấm nút trạng thái mở sheet để đổi nhanh, không cần vào màn Sửa.
-  - Sửa nhanh số cầu bằng cách bấm chữ "N quả cầu" trên khung xanh, hoặc icon bút đứng trước số tiền ở dòng Tiền cầu. Cả hai mở sheet Chốt cầu, hoặc sheet Sửa số cầu nếu buổi đã Chốt cầu.
+  - Sửa nhanh số cầu bằng cách bấm chữ "N quả" trên khung xanh, hoặc icon bút đứng trước số tiền ở dòng Tiền cầu. Cả hai mở sheet Chốt cầu, hoặc sheet Sửa số cầu nếu buổi đã Chốt cầu.
   - Nút Sửa Buổi chơi chỉ có trên header.
 - **Lịch sử Kho cầu**: mỗi loại dòng có icon riêng: Lần nhập cầu là mũi tên vào (xanh lá), Buổi chơi là quả cầu, Mở sổ là cuốn sổ. Ngày (`T6 11/12`) hiện thành nhãn nổi, cách tên dòng một khoảng.
 - **Tổng quan**: không ai nợ Quỹ thì ẩn hẳn khối Công nợ.

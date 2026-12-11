@@ -1547,6 +1547,111 @@ dialog.sheet:focus {
   outline: none;
 }
 
+/* ---------- Ô Giờ chơi ---------- */
+/* Hai ô Bắt đầu – Kết thúc; bấm vào ô mở sheet chọn giờ (lưới 6 cột) và phút. */
+.time-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.time-row .dash {
+  padding-bottom: 14px;
+  color: var(--mute);
+}
+
+.sub-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.time-box {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 18px var(--font-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-box svg.icon {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--mute);
+}
+
+.time-box.invalid {
+  border-color: var(--danger);
+}
+
+.hour-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: var(--space-3);
+}
+
+.min-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: var(--space-2);
+}
+
+.hour-grid button,
+.min-row button {
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 16px var(--font-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-grid button[aria-pressed='true'],
+.min-row button[aria-pressed='true'] {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: var(--skyink);
+}
+
+/* Dòng dưới số Phần chia trên khung xanh của chi tiết Buổi chơi: mỗi mục có icon đứng trước. */
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: var(--space-1);
+  font-size: 13px;
+}
+
+.hero-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hero-meta svg.icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.hero-meta .time-tag {
+  font-family: var(--font-figure);
+  font-weight: 600;
+}
+
 /* ---------- Danh sách: dòng bấm được cả dòng ---------- */
 /* Nút tên phủ vùng bấm lên cả dòng; các nút khác trong dòng nằm trên lớp đó. */
 .list-row.row-link {

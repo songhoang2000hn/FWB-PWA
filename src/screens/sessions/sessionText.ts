@@ -1,10 +1,16 @@
 // Chữ hiển thị dùng chung cho các màn hình Buổi chơi (theo GLOSSARY).
-import type { IsoDate, SessionResult, SessionWarning, ShareLine } from '../../domain'
+import type { IsoDate, PlayTime, SessionResult, SessionWarning, ShareLine } from '../../domain'
 import { formatDayMonth, formatNumber, formatWeekday } from '../../ui'
 
-/** Tên ngắn của Buổi chơi: `T7 13/12`. */
-export function sessionTitle(date: IsoDate): string {
-  return `${formatWeekday(date)} ${formatDayMonth(date)}`
+/** Tên ngắn của Buổi chơi: `T7 13/12 · 18:30–20:30`; không có Giờ chơi thì chỉ có ngày (`T7 13/12`). */
+export function sessionTitle(date: IsoDate, playTime?: PlayTime): string {
+  const day = `${formatWeekday(date)} ${formatDayMonth(date)}`
+  return playTime ? `${day} · ${playTimeText(playTime)}` : day
+}
+
+/** Giờ chơi: `18:30–20:30`. */
+export function playTimeText(playTime: PlayTime): string {
+  return `${playTime.start}–${playTime.end}`
 }
 
 /** Cảnh báo của một Buổi chơi (user stories 55, 56). */

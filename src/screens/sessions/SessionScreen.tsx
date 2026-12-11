@@ -30,7 +30,7 @@ import {
 } from '../../ui'
 import { participantStatusText } from '../roster'
 import { useSessionPreview } from './sessionPreview'
-import { paidLabel, sessionTitle, sessionWarningText } from './sessionText'
+import { paidLabel, playTimeText, sessionTitle, sessionWarningText } from './sessionText'
 import { useSessionWrites } from './sessionWrites'
 
 /**
@@ -102,20 +102,29 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
         <div className="figure" data-testid="session-share">
           {formatVnd(result.baseShare)}
         </div>
-        <div className="label">
-          {formatVnd(result.totalCost)} / {result.splitCount} người
-          {' · '}
-          {result.unsettled ? (
-            'chưa nhập số cầu'
-          ) : (
-            <LinkButton
-              className="on-hero"
-              aria-label={`Sửa số cầu: ${formatNumber(result.shuttlesUsed ?? 0)} quả cầu`}
-              onClick={() => setSettling(true)}
-            >
-              {formatNumber(result.shuttlesUsed ?? 0)} quả cầu
-            </LinkButton>
-          )}
+        <div className="label hero-meta">
+          <span>
+            <Icon name="clock" />
+            <span className="time-tag">{playTimeText(session.playTime)}</span>
+          </span>
+          <span>
+            <Icon name="users" />
+            {formatVnd(result.totalCost)} / {result.splitCount}
+          </span>
+          <span>
+            <Icon name="shuttlecock" />
+            {result.unsettled ? (
+              'chưa nhập số cầu'
+            ) : (
+              <LinkButton
+                className="on-hero"
+                aria-label={`Sửa số cầu: ${formatNumber(result.shuttlesUsed ?? 0)} quả cầu`}
+                onClick={() => setSettling(true)}
+              >
+                {formatNumber(result.shuttlesUsed ?? 0)} quả
+              </LinkButton>
+            )}
+          </span>
         </div>
       </section>
 

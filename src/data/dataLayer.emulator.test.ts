@@ -65,6 +65,7 @@ describe('Lớp dữ liệu', () => {
     const membership = thuQuy.memberships.create(groupId, { playerId: an.id, startMonth: '2026-01', endMonth: null })
     const session = thuQuy.sessions.create(groupId, {
       date: '2026-01-06',
+      playTime: { start: '07:00', end: '09:15' },
       courtFee: 300_000,
       shuttlesUsed: null,
       sharedCosts: [{ id: 'c1', description: 'Nước', amount: 20_000 }],
@@ -117,6 +118,7 @@ describe('Lớp dữ liệu', () => {
           id: ids.session,
           createdAt,
           date: '2026-01-06',
+          playTime: { start: '07:00', end: '09:15' },
           courtFee: 300_000,
           shuttlesUsed: null,
           sharedCosts: [{ id: 'c1', description: 'Nước', amount: 20_000 }],
@@ -166,6 +168,28 @@ describe('Lớp dữ liệu', () => {
     await thuQuy.setMonthlyFeeAmount(groupId, '2026-01', null)
     const { data } = await loadGroup(thuQuy, groupId)
     expect(data.monthlyFees.find((f) => f.id === '2026-01')).toMatchObject({ amount: null, paidOn: { [ids.an]: '2026-01-03' } })
+  })
+
+  it('Buổi chơi cũ chưa có Giờ chơi đọc ra là 18:30–20:30; chỉ ghi thật khi lưu lại', async () => {
+    // Giả một Buổi chơi tạo trước khi có Giờ chơi: tài liệu không có trường `playTime`.
+    const old = thuQuy.sessions.create(groupId, {
+      date: '2026-01-13',
+      playTime: undefined as never,
+      courtFee: 300_000,
+      shuttlesUsed: null,
+      sharedCosts: [],
+      participants: [],
+    })
+    await old.committed
+    const read = (await loadGroup(thuQuy, groupId, ({ data }) => data.sessions.some((s) => s.id === old.id))).data
+    expect(read.sessions.find((s) => s.id === old.id)?.playTime).toEqual({ start: '18:30', end: '20:30' })
+
+    await thuQuy.sessions.update(groupId, old.id, { playTime: { start: '19:00', end: '21:00' } })
+    const saved = (
+      await loadGroup(thuQuy, groupId, ({ data }) => data.sessions.find((s) => s.id === old.id)?.playTime.start === '19:00')
+    ).data
+    expect(saved.sessions.find((s) => s.id === old.id)?.playTime).toEqual({ start: '19:00', end: '21:00' })
+    await thuQuy.sessions.remove(groupId, old.id)
   })
 
   it('subscribeGroup phát lại khi có thay đổi', async () => {

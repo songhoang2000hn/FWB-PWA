@@ -2,7 +2,7 @@
 // Mỗi phần là một trường riêng của LedgerState; issue sau chỉ bổ sung nội dung hoặc thêm trường,
 // không đổi cấu trúc các phần đã có.
 
-import type { IsoDate, ParticipantStatus, SharedCost, Vnd, YearMonth } from './types'
+import type { IsoDate, ParticipantStatus, PlayTime, SharedCost, Vnd, YearMonth } from './types'
 import type { ShuttleStockState } from './shuttleStock'
 
 export type { ShuttleStockEntry, ShuttleStockState } from './shuttleStock'
@@ -11,6 +11,7 @@ export type { ShuttleStockEntry, ShuttleStockState } from './shuttleStock'
 export interface SessionResult {
   sessionId: string
   date: IsoDate
+  playTime: PlayTime
   /** Chưa chốt cầu: tiền cầu = 0, Phần chia là tạm tính. */
   unsettled: boolean
   courtFee: Vnd

@@ -22,12 +22,14 @@ import type {
   Participant,
   PersonalCost,
   Player,
+  PlayTime,
   Session,
   SharedCost,
   ShuttlePurchase,
   Vnd,
   YearMonth,
 } from '../types'
+import { DEFAULT_PLAY_TIME } from '../playTime'
 
 const CLOCK_START = Date.UTC(2026, 0, 1)
 
@@ -39,6 +41,8 @@ type ParticipantOptions = { personalCosts?: CostInput[]; paid?: boolean }
 
 export type SessionInput = RecordOverrides & {
   date: IsoDate
+  /** Bỏ trống là 18:30–20:30. */
+  playTime?: PlayTime
   courtFee?: Vnd
   /** Bỏ trống hoặc `null` là Chưa chốt cầu. */
   shuttlesUsed?: number | null
@@ -141,6 +145,7 @@ export class GroupBuilder {
     const record: Session = {
       ...this.base('session', input),
       date: input.date,
+      playTime: input.playTime ?? DEFAULT_PLAY_TIME,
       courtFee: input.courtFee ?? 0,
       shuttlesUsed: input.shuttlesUsed ?? null,
       sharedCosts: toCosts(input.sharedCosts),

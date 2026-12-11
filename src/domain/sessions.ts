@@ -2,6 +2,7 @@
 
 import type { LedgerState, SessionResult, SessionWarning, ShareLine } from './ledger'
 import { isMember } from './membership'
+import { compareSessions, latestSessionBefore } from './playTime'
 import { deriveShuttleStock } from './shuttleStock'
 import type { GroupData, IsoDate, Participant, Session, Vnd } from './types'
 
@@ -62,6 +63,7 @@ function deriveSession(
   return {
     sessionId: session.id,
     date: session.date,
+    playTime: session.playTime,
     unsettled: used === null,
     courtFee: session.courtFee,
     shuttlesUsed: used,
@@ -101,20 +103,15 @@ function sum(amounts: number[]): number {
  * tạo sau cùng). `null` khi chưa có Buổi chơi nào trước đó.
  */
 export function defaultCourtFee(sessions: readonly Session[], date: IsoDate): Vnd | null {
-  let latest: Session | null = null
-  for (const s of sessions) {
-    if (s.date >= date) continue
-    if (!latest || s.date > latest.date || (s.date === latest.date && s.createdAt > latest.createdAt)) latest = s
-  }
-  return latest?.courtFee ?? null
+  return latestSessionBefore(sessions, date)?.courtFee ?? null
 }
 
 /**
  * Buổi chơi Chưa chốt cầu có ngày trước `ledger.asOf` (đã qua ngày mà chưa nhập số quả cầu), cũ
- * nhất trước — để nhắc Thủ quỹ Chốt cầu. Buổi chơi của chính ngày `asOf` chưa tính là quá hạn.
+ * nhất trước (cùng ngày theo giờ bắt đầu) — để nhắc Thủ quỹ Chốt cầu. Buổi chơi của chính ngày `asOf` chưa tính là quá hạn.
  */
 export function unsettledPastSessions(ledger: Pick<LedgerState, 'asOf' | 'sessions'>): SessionResult[] {
   return Object.values(ledger.sessions)
     .filter((s) => s.unsettled && s.date < ledger.asOf)
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    .sort(compareSessions)
 }

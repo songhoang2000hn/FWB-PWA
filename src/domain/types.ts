@@ -10,6 +10,9 @@ export type IsoDate = string
 /** Tháng, dạng `YYYY-MM`. */
 export type YearMonth = string
 
+/** Giờ trong ngày, dạng `HH:mm` (24 giờ); phút là 00, 15, 30 hoặc 45. */
+export type ClockTime = string
+
 /**
  * Thời điểm tạo bản ghi, mili giây kể từ epoch (lớp dữ liệu đổi từ Timestamp của Firestore).
  * Dùng để sắp thứ tự các bản ghi cùng ngày, cùng loại (ADR 0003).
@@ -89,8 +92,16 @@ export interface Participant {
   paid: boolean
 }
 
+/** Giờ chơi: giờ bắt đầu và kết thúc trong ngày của Buổi chơi; `end` sau `start`. */
+export interface PlayTime {
+  start: ClockTime
+  end: ClockTime
+}
+
 export interface Session extends SourceRecord {
   date: IsoDate
+  /** Giờ chơi. Không ảnh hưởng Tiền sân hay Phần chia. */
+  playTime: PlayTime
   courtFee: Vnd
   /** Số quả cầu đã dùng; `null` khi Chưa chốt cầu. */
   shuttlesUsed: number | null
