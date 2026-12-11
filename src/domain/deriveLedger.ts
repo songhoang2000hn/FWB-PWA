@@ -1,5 +1,6 @@
 import { todayInVietnam } from './dates'
 import { deriveDebts } from './debts'
+import { deriveFund } from './fund'
 import type { LedgerState } from './ledger'
 import { deriveMonths } from './monthlyFees'
 import { deriveSessions } from './sessions'
@@ -17,8 +18,7 @@ export function deriveLedger(group: GroupData, asOf: IsoDate = todayInVietnam())
     asOf,
     shuttleStock: deriveShuttleStock(group, asOf),
     sessions,
-    // Tạm thời: Số dư mới là Số dư mở sổ; dòng sổ và tóm tắt tháng do issue #6 bổ sung.
-    fund: { balance: group.opening.balance, entries: [], monthlySummaries: [] },
+    fund: deriveFund(group, sessions, asOf),
     months,
     debts: deriveDebts(group, months, sessions, asOf),
   }

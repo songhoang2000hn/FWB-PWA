@@ -3,6 +3,7 @@
 // Lint chặn import sai chỗ — xem .oxlintrc.json.
 // Điểm vào công khai duy nhất của module: lớp dữ liệu và UI chỉ import từ đây.
 export { deriveLedger } from './deriveLedger'
+export { cashCountAdjustment } from './fund'
 export { SHUTTLES_PER_TUBE } from './shuttleStock'
 export { defaultParticipants, isMember, membersInMonth, overlappingMemberships, type MembershipCandidate } from './membership'
 export { effectiveMonthlyFee } from './monthlyFees'
