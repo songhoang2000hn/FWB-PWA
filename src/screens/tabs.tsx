@@ -1,8 +1,8 @@
-// Các tab của Nhóm. Nội dung chi tiết do các issue sau làm (#12 Kho cầu,
-// #13 Tổng quan); tab Phí tháng ở `monthlyFees/`; ở đây là khung có tiêu đề.
+// Tab Tổng quan của Nhóm. Nội dung chi tiết do issue #13 làm; các tab khác nằm trong thư mục riêng
+// (`sessions/`, `monthlyFees/`, `shuttleStock/`).
 import { useState } from 'react'
 import { useCurrentGroup } from '../app/groupLedger'
-import { Placeholder, TopBar, formatVnd } from '../ui'
+import { Placeholder, formatVnd } from '../ui'
 import { GroupButton, GroupSwitcherSheet } from './GroupSwitcher'
 
 /** Tab Tổng quan: header có nút chọn Nhóm, Số dư của Quỹ. */
@@ -26,15 +26,6 @@ export function OverviewTab() {
       </section>
       <Placeholder>Kho cầu, Công nợ và thu chi gần đây sẽ hiện ở đây.</Placeholder>
       <GroupSwitcherSheet open={switching} onClose={() => setSwitching(false)} currentGroupId={group.id} />
-    </>
-  )
-}
-
-export function ShuttleStockTab() {
-  return (
-    <>
-      <TopBar title="Kho cầu" />
-      <Placeholder>Kho cầu và các Lần nhập cầu sẽ hiện ở đây.</Placeholder>
     </>
   )
 }

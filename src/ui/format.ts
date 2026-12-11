@@ -1,6 +1,6 @@
 // Định dạng hiển thị kiểu Việt Nam: tiền `120.000đ`, ngày `11/12/2026`, tháng `Tháng 12/2026`.
 // Chỉ đổi cách hiển thị, không tính toán số liệu (mọi con số đến từ module domain).
-import type { IsoDate, Vnd, YearMonth } from '../domain'
+import { splitIntoTubes, type IsoDate, type Vnd, type YearMonth } from '../domain'
 
 /** Dấu trừ hiển thị (U+2212), dễ đọc hơn gạch nối. */
 const MINUS = '−'
@@ -21,6 +21,18 @@ export function formatVnd(amount: Vnd): string {
 export function formatSignedVnd(amount: Vnd): string {
   if (Math.round(amount) === 0) return '0đ'
   return amount > 0 ? `+${formatVnd(amount)}` : formatVnd(amount)
+}
+
+/**
+ * Số quả trong Kho cầu quy ra Ống cầu + quả lẻ: `30` → `2 ống + 6 quả`, `24` → `2 ống`, `5` → `5 quả`.
+ * Kho cầu âm thì hiện số quả còn thiếu: `-14` → `thiếu 14 quả`.
+ */
+export function formatTubes(count: number): string {
+  if (count < 0) return `thiếu ${formatNumber(-count)} quả`
+  const { tubes, looseShuttles } = splitIntoTubes(count)
+  if (tubes === 0) return `${formatNumber(looseShuttles)} quả`
+  if (looseShuttles === 0) return `${formatNumber(tubes)} ống`
+  return `${formatNumber(tubes)} ống + ${formatNumber(looseShuttles)} quả`
 }
 
 /** Ngày đầy đủ: `2026-12-11` → `11/12/2026`. */

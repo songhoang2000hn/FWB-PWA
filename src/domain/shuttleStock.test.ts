@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deriveLedger, type ShuttleStockState } from './index'
+import { deriveLedger, splitIntoTubes, type ShuttleStockState } from './index'
 import { aGroup } from './testing/groupBuilder'
 
 const ASOF = '2026-12-31'
@@ -322,5 +322,24 @@ describe('Kho cầu và Giá bình quân', () => {
       expect(ledger.asOf).toBe('2026-04-01')
       expect(ledger.shuttleStock.count).toBe(10)
     })
+  })
+})
+
+describe('Quy số quả ra Ống cầu và quả lẻ', () => {
+  it('chia số quả thành số Ống cầu (12 quả) và số quả lẻ còn lại', () => {
+    expect(splitIntoTubes(30)).toEqual({ tubes: 2, looseShuttles: 6 })
+  })
+
+  it('số quả chia hết cho 12 thì không có quả lẻ', () => {
+    expect(splitIntoTubes(24)).toEqual({ tubes: 2, looseShuttles: 0 })
+  })
+
+  it('ít hơn một Ống cầu thì chỉ có quả lẻ', () => {
+    expect(splitIntoTubes(5)).toEqual({ tubes: 0, looseShuttles: 5 })
+    expect(splitIntoTubes(0)).toEqual({ tubes: 0, looseShuttles: 0 })
+  })
+
+  it('Kho cầu âm: cả số Ống cầu và số quả lẻ mang dấu âm', () => {
+    expect(splitIntoTubes(-14)).toEqual({ tubes: -1, looseShuttles: -2 })
   })
 })
