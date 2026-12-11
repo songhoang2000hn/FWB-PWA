@@ -1,5 +1,7 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Button } from './Button'
 
+/** Báo có phiên bản app mới (service worker mới đang chờ) và cho Thủ quỹ chọn lúc cập nhật. */
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -11,12 +13,12 @@ export function UpdatePrompt() {
   return (
     <div className="update-prompt" role="status">
       <span>Có phiên bản mới của app.</span>
-      <button type="button" onClick={() => updateServiceWorker(true)}>
-        Cập nhật
-      </button>
-      <button type="button" className="ghost" onClick={() => setNeedRefresh(false)}>
+      <Button size="sm" className="ghost" onClick={() => setNeedRefresh(false)}>
         Để sau
-      </button>
+      </Button>
+      <Button size="sm" onClick={() => updateServiceWorker(true)}>
+        Cập nhật
+      </Button>
     </div>
   )
 }

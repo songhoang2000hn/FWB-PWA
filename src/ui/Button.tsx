@@ -1,0 +1,66 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Icon, type IconName } from './Icon'
+
+type ButtonVariant = 'default' | 'primary' | 'danger' | 'dashed'
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  size?: 'md' | 'sm'
+  /** Chiếm hết chiều ngang. */
+  full?: boolean
+  icon?: IconName
+  /** Đang xử lý: hiện vòng quay và khoá nút. */
+  busy?: boolean
+}
+
+/** Nút chữ. `primary` cho thao tác chính của màn hình, `danger` cho xoá/đăng xuất. */
+export function Button({
+  variant = 'default',
+  size = 'md',
+  full,
+  icon,
+  busy,
+  className,
+  children,
+  disabled,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  const classes = ['btn', variant !== 'default' && variant, size === 'sm' && 'sm', full && 'full', className]
+  return (
+    <button type={type} className={classes.filter(Boolean).join(' ')} disabled={disabled || busy} {...rest}>
+      {busy ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+      {children}
+    </button>
+  )
+}
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: IconName
+  /** Nhãn cho trình đọc màn hình (bắt buộc vì nút không có chữ). */
+  label: string
+}
+
+/** Nút chỉ có biểu tượng, vùng bấm 44×44. */
+export function IconButton({ icon, label, className, type = 'button', ...rest }: IconButtonProps) {
+  return (
+    <button type={type} className={['icon-button', className].filter(Boolean).join(' ')} aria-label={label} {...rest}>
+      <Icon name={icon} />
+    </button>
+  )
+}
+
+/** Nút trông như liên kết, dùng cho thao tác phụ. */
+export function LinkButton({ className, type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type={type} className={['link-button', className].filter(Boolean).join(' ')} {...rest} />
+}
+
+/** Vòng quay đang tải. */
+export function Spinner({ large, label }: { large?: boolean; label?: string }) {
+  return <span className={large ? 'spinner lg' : 'spinner'} role={label ? 'status' : undefined} aria-label={label} />
+}
+
+/** Nhãn nhỏ (Cố định, Khách, Chưa chốt cầu...). */
+export function Tag({ tone = 'neutral', children }: { tone?: 'member' | 'guest' | 'good' | 'warn' | 'neutral'; children: ReactNode }) {
+  return <span className={`tag ${tone}`}>{children}</span>
+}

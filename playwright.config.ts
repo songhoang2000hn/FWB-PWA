@@ -7,6 +7,8 @@ const PORT = 4173
 
 export default defineConfig({
   testDir: './e2e',
+  // Xoá sạch emulator một lần; mỗi test dùng tài khoản riêng nên chạy song song được (e2e/support).
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

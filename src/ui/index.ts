@@ -1,0 +1,45 @@
+// Hệ thống giao diện dùng chung (theo prototype trên nhánh prototype/ui). Màn hình chỉ import từ đây.
+// CSS: theme.css (token màu/khoảng cách/chữ, sáng/tối, lớp của các thành phần), nạp một lần ở main.tsx.
+export { Button, IconButton, LinkButton, Spinner, Tag, type ButtonProps, type IconButtonProps } from './Button'
+export { Icon, type IconName } from './Icon'
+export {
+  Dock,
+  ListRow,
+  OptionRow,
+  Placeholder,
+  Screen,
+  SectionTitle,
+  Segmented,
+  TopBar,
+  type OptionRowProps,
+  type SegmentedOption,
+  type TopBarProps,
+} from './Layout'
+export {
+  DateField,
+  MoneyField,
+  MoneyInput,
+  NumberStepperField,
+  TextField,
+  type DateFieldProps,
+  type MoneyFieldProps,
+  type MoneyInputProps,
+  type NumberStepperFieldProps,
+  type TextFieldProps,
+} from './fields'
+export { ConfirmDelete, ConfirmSheet, Sheet, type ConfirmDeleteProps, type ConfirmSheetProps, type SheetProps } from './Sheet'
+export { ToastProvider } from './ToastProvider'
+export { useToast, type ShowToast } from './toastContext'
+export { UpdatePrompt } from './UpdatePrompt'
+export {
+  formatDate,
+  formatDayMonth,
+  formatMonth,
+  formatNumber,
+  formatSignedVnd,
+  formatVnd,
+  formatWeekday,
+  parseMoneyInput,
+} from './format'
+export { applyThemePreference, readThemePreference, useThemePreference, type ThemePreference } from './theme'
+export { readLocal, removeLocal, writeLocal } from './storage'

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 
-test('mở trang chủ thấy tiêu đề FWB', async ({ page }) => {
+test('mở app khi chưa đăng nhập thấy màn hình Đăng nhập FWB', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'FWB' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Đăng nhập bằng Google' })).toBeVisible()
   await expect(page).toHaveTitle('FWB')
 })
 
