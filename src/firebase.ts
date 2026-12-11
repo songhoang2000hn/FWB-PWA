@@ -1,6 +1,11 @@
 import { initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth } from 'firebase/auth'
-import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
+import {
+  connectFirestoreEmulator,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore'
 
 const env = import.meta.env
 
@@ -11,11 +16,17 @@ export const app = initializeApp({
   appId: env.VITE_FIREBASE_APP_ID,
 })
 
+/** Auth mặc định giữ phiên trong IndexedDB, nên mở lại app vẫn còn đăng nhập. */
 export const auth = getAuth(app)
-export const db = getFirestore(app)
+
+/** Firestore có offline persistence (IndexedDB), dùng chung được giữa nhiều tab. */
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+})
 
 export const usingEmulators = env.VITE_USE_EMULATORS === 'true'
 
+// Phải nối emulator ngay sau khi khởi tạo, trước mọi lần đọc/ghi.
 if (usingEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectFirestoreEmulator(db, '127.0.0.1', 8080)

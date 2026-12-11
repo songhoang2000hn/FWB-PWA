@@ -6,12 +6,13 @@ Sổ quỹ cầu lông cho Thủ quỹ, dạng PWA cài lên điện thoại. Sp
 
 - React + TypeScript, Vite, vite-plugin-pwa (ADR 0005).
 - Firebase gói Spark: Auth (Google), Firestore, Hosting, không Cloud Functions (ADR 0001).
-- Vitest cho unit test, Playwright cho E2E, oxlint cho lint.
+- Vitest cho unit test và test trên emulator (`@firebase/rules-unit-testing` cho Security Rules), Playwright cho E2E, oxlint cho lint.
 
 ## Cấu trúc
 
 - `src/domain/` — module domain, TypeScript thuần. Mọi quy tắc tính tiền nằm ở đây. Lint chặn module này import Firebase, React hay code ngoài `src/domain`.
-- `src/firebase.ts` — khởi tạo Firebase, tự nối emulator khi `VITE_USE_EMULATORS=true`.
+- `src/firebase.ts` — khởi tạo Firebase (Firestore có offline persistence), tự nối emulator khi `VITE_USE_EMULATORS=true`.
+- `src/data/` — lớp dữ liệu: đăng nhập Google, đọc/ghi dữ liệu gốc của Nhóm trên Firestore, ánh xạ sang kiểu của module domain. Không tính toán gì.
 - `e2e/` — test Playwright, chạy trên bản build thật và Firebase emulator.
 - `firestore.rules` — Security Rules.
 
@@ -39,8 +40,9 @@ npm run dev:e2e         # terminal 2, dùng cấu hình .env.e2e
 ```sh
 npm run typecheck
 npm run lint
-npm test          # Vitest
-npm run test:e2e  # tự bật emulator, build, chạy Playwright
+npm test               # Vitest, unit thuần, không cần emulator
+npm run test:emulator  # tự bật emulator, chạy test Security Rules và lớp dữ liệu (src/**/*.emulator.test.ts)
+npm run test:e2e       # tự bật emulator, chạy test emulator ở trên rồi build và chạy Playwright
 npm run build
 ```
 

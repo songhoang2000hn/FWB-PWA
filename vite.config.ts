@@ -36,6 +36,8 @@ export default defineConfig({
   ],
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    // Test cần Firebase emulator chạy riêng (vitest.emulator.config.ts).
+    exclude: ['**/node_modules/**', 'src/**/*.emulator.test.ts'],
     passWithNoTests: true,
   },
 })

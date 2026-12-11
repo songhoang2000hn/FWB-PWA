@@ -1,10 +1,32 @@
 rules_version = '2';
 
-// Khởi đầu: chặn mọi truy cập. Quy tắc theo ownerId được thêm ở issue lớp dữ liệu (ADR 0001).
+// Chỉ chủ Nhóm (uid bằng `ownerId`) đọc và ghi Nhóm cùng mọi subcollection (ADR 0001, spec #1).
+// `roles` để sẵn cho người xem sau này, hiện chưa cấp quyền gì.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsGroup(groupId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
+    match /groups/{groupId} {
+      allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+      // Chỉ tạo Nhóm cho chính mình.
+      allow create: if signedIn() && request.resource.data.ownerId == request.auth.uid;
+      // Không đổi được `ownerId`.
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      match /{collection}/{recordId} {
+        allow read, write: if ownsGroup(groupId)
+          && collection in ['players', 'memberships', 'monthlyFees', 'sessions',
+                            'shuttlePurchases', 'otherTransactions', 'adjustments'];
+      }
     }
   }
 }
