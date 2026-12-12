@@ -8,6 +8,7 @@
 //                                    người đó đọc được, ADR 0010)
 //   invitations/{id}                 Lời mời { groupId, groupName, inviterId, inviterName, email, kind, playerId?,
 //                                    playerName?, playerNames?, status, createdAt, respondedAt?, responderId?, responderName? }
+//   users/{uid}                      { notificationsReadAt? } (mốc đọc Thông báo; chỉ chính Tài khoản đó đọc, ghi)
 //   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
 //   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
 // `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
@@ -36,6 +37,7 @@ import {
   getDocFromCache,
   getDocs,
   onSnapshot,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -48,7 +50,7 @@ import {
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { DEFAULT_PLAY_TIME, normalizeEmail } from '../domain'
+import { ANSWERED_STATUSES, DEFAULT_PLAY_TIME, normalizeEmail } from '../domain'
 import type {
   Adjustment,
   CreatedAt,
@@ -176,6 +178,15 @@ export interface DataLayer {
     onNext: (invitations: Invitation[]) => void,
     onError?: (error: Error) => void,
   ): Unsubscribe
+  /**
+   * Theo dõi các Lời mời Tài khoản `inviterId` đã gửi (mọi Nhóm) và đã được trả lời: `accepted`, `declined`,
+   * `unlinked` (nguồn Thông báo phía người mời), mới trả lời nhất trước.
+   */
+  subscribeAnsweredInvitations(inviterId: string, onNext: (invitations: Invitation[]) => void, onError?: (error: Error) => void): Unsubscribe
+  /** Theo dõi mốc đọc Thông báo cuối (`users/{uid}.notificationsReadAt`, mili giây); `null` là chưa đọc lần nào. */
+  subscribeNotificationsReadAt(uid: string, onNext: (readAt: number | null) => void, onError?: (error: Error) => void): Unsubscribe
+  /** Ghi mốc đọc Thông báo cuối của Tài khoản `uid` (mili giây). */
+  markNotificationsRead(uid: string, readAt: number): Promise<void>
   /** Theo dõi các Người xem đang vào Nhóm (`accounts`); chỉ Thủ quỹ gọi được. */
   subscribeGroupAccounts(groupId: string, onNext: (accounts: GroupAccount[]) => void, onError?: (error: Error) => void): Unsubscribe
   /**
@@ -399,6 +410,29 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
         where('status', '==', 'pending'),
       )
       return onSnapshot(q, (snap) => onNext(snap.docs.map(toInvitation).sort(newestFirst)), onError)
+    },
+    subscribeAnsweredInvitations(inviterId, onNext, onError) {
+      // Cần chỉ mục ghép inviterId + status + respondedAt (firestore.indexes.json).
+      const q = query(
+        collection(db, 'invitations'),
+        where('inviterId', '==', inviterId),
+        where('status', 'in', ANSWERED_STATUSES),
+        orderBy('respondedAt', 'desc'),
+      )
+      return onSnapshot(q, (snap) => onNext(snap.docs.map(toInvitation)), onError)
+    },
+    subscribeNotificationsReadAt(uid, onNext, onError) {
+      return onSnapshot(
+        doc(db, 'users', uid),
+        (snap) => {
+          const readAt = snap.get('notificationsReadAt')
+          onNext(readAt instanceof Timestamp ? readAt.toMillis() : null)
+        },
+        onError,
+      )
+    },
+    markNotificationsRead(uid, readAt) {
+      return setDoc(doc(db, 'users', uid), { notificationsReadAt: Timestamp.fromMillis(readAt) }, { merge: true })
     },
     subscribeGroupAccounts(groupId, onNext, onError) {
       return onSnapshot(

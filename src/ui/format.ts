@@ -99,7 +99,8 @@ function vietnamParts(ms: number) {
 
 /**
  * Thời điểm gần đây, kiểu tin nhắn: dưới 1 phút "Vừa xong", dưới 1 giờ "5 phút trước", trong hôm nay "14:30",
- * hôm qua "Hôm qua 20:15", năm nay "09/12 18:42", năm khác "09/12/2025". Theo giờ Việt Nam.
+ * hôm qua "Hôm qua 20:15", cũ hơn "09/12 18:42", khác năm thì thêm năm "09/12/2025 18:42". Theo giờ Việt Nam.
+ * `now` truyền vào được để test.
  */
 export function formatRelativeTime(ms: number, now: number = Date.now()): string {
   const minutes = Math.floor((now - ms) / 60_000)
@@ -110,7 +111,7 @@ export function formatRelativeTime(ms: number, now: number = Date.now()): string
   if (at.date === today.date) return at.time
   if (at.date === vietnamParts(now - 24 * 60 * 60 * 1000).date) return `Hôm qua ${at.time}`
   if (at.year === today.year) return `${formatDayMonth(at.date)} ${at.time}`
-  return formatDate(at.date)
+  return `${formatDate(at.date)} ${at.time}`
 }
 
 /** Ngày đầy đủ theo giờ Việt Nam của một thời điểm (mili giây): `11/12/2026`. */

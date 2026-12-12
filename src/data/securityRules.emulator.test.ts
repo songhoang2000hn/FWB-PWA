@@ -1,6 +1,6 @@
 // Security Rules (firestore.rules) trên Firestore emulator: chủ Nhóm đọc/ghi Nhóm và mọi subcollection;
 // Liên kết (`accountId` của Người chơi) chỉ gán được uid của chính chủ Nhóm; Người xem chỉ đọc; Lời mời,
-// đồng ý Lời mời và Huỷ liên kết (issue #64).
+// đồng ý Lời mời và Huỷ liên kết (issue #64); `users/{uid}` (mốc đọc Thông báo, issue #65).
 import {
   assertFails,
   assertSucceeds,
@@ -15,6 +15,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -461,5 +462,47 @@ describe('Security Rules — Huỷ liên kết', () => {
   it('chủ Nhóm Huỷ liên kết được bất kỳ Người xem nào', async () => {
     await assertSucceeds(unlink(asOwner(), 'ban', 'binh', 'ban-vao', 'removed'))
     await assertSucceeds(unlink(asOwner(), 'xem', 'an', 'da-vao', 'removed'))
+  })
+})
+
+// ---------- Thông báo (issue #65) ----------
+
+describe('Security Rules — Thông báo', () => {
+  beforeEach(() =>
+    seedViewerGroup(async (db) => {
+      await setDoc(doc(db, 'users/khac'), { notificationsReadAt: Timestamp.now() })
+    }),
+  )
+
+  it('chỉ chính Tài khoản đọc và ghi được users/{uid} của mình', async () => {
+    const db = asOwner()
+    await assertSucceeds(setDoc(doc(db, 'users/chu'), { notificationsReadAt: Timestamp.now() }, { merge: true }))
+    await assertSucceeds(getDoc(doc(db, 'users/chu')))
+    await assertFails(setDoc(doc(db, 'users/chu'), { notificationsReadAt: 'hôm nay' }))
+  })
+
+  it('không đọc hay ghi được users của người khác, kể cả khi chưa đăng nhập', async () => {
+    for (const db of [asOwner(), asViewer(), asGuest()]) {
+      await assertFails(getDoc(doc(db, 'users/khac')))
+      await assertFails(setDoc(doc(db, 'users/khac'), { notificationsReadAt: Timestamp.now() }))
+      await assertFails(updateDoc(doc(db, 'users/khac'), { notificationsReadAt: Timestamp.now() }))
+      await assertFails(deleteDoc(doc(db, 'users/khac')))
+      await assertFails(getDocs(collection(db, 'users')))
+    }
+  })
+
+  it('người mời truy vấn được Lời mời mình gửi đã được trả lời; người khác thì không', async () => {
+    const answered = (db: Firestore, inviterId: string) =>
+      getDocs(
+        query(
+          collection(db, 'invitations'),
+          where('inviterId', '==', inviterId),
+          where('status', 'in', ['accepted', 'declined', 'unlinked']),
+          orderBy('respondedAt', 'desc'),
+        ),
+      )
+    await assertSucceeds(answered(asOwner(), 'chu'))
+    await assertFails(answered(asViewer(), 'chu'))
+    await assertFails(answered(asOther(), 'chu'))
   })
 })

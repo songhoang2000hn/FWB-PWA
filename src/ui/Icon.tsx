@@ -166,6 +166,12 @@ const PATHS = {
       <path d="M3 9h18M8 2v4M16 2v4" />
     </>
   ),
+  bell: (
+    <>
+      <path d="M6 9a6 6 0 1112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
+      <path d="M10 20a2 2 0 004 0" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof PATHS

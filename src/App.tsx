@@ -3,11 +3,13 @@ import { AuthProvider } from './app/AuthProvider'
 import { useAuthState } from './app/authContext'
 import { GroupsProvider } from './app/GroupsProvider'
 import { MyInvitationsProvider } from './app/InvitationsProvider'
+import { NotificationsProvider } from './app/NotificationsProvider'
 import { routePatterns } from './app/routes'
 import { GroupShell } from './screens/GroupShell'
 import { AcceptInvitationScreen } from './screens/invitations'
 import { LoginScreen, SplashScreen } from './screens/LoginScreen'
 import { NewGroupScreen } from './screens/NewGroupScreen'
+import { NotificationsScreen, WithNotificationBell } from './screens/notifications'
 import { StartScreen } from './screens/StartScreen'
 import { ScrollToTop, ToastProvider, UpdatePrompt } from './ui'
 
@@ -31,15 +33,26 @@ function Root() {
   return (
     <GroupsProvider key={user.uid} uid={user.uid}>
       <MyInvitationsProvider email={user.email}>
-        <Switch>
-          <Route path="/" component={StartScreen} />
-          <Route path={routePatterns.newGroup} component={NewGroupScreen} />
-          <Route path={routePatterns.invitation} component={AcceptInvitationScreen} />
-          <Route path={routePatterns.group} component={GroupShell} />
-          <Route>
-            <Redirect to="/" replace />
-          </Route>
-        </Switch>
+        <NotificationsProvider uid={user.uid}>
+          <Switch>
+            <Route path="/">
+              <WithNotificationBell>
+                <StartScreen />
+              </WithNotificationBell>
+            </Route>
+            <Route path={routePatterns.newGroup} component={NewGroupScreen} />
+            <Route path={routePatterns.notifications} component={NotificationsScreen} />
+            <Route path={routePatterns.invitation} component={AcceptInvitationScreen} />
+            <Route path={routePatterns.group}>
+              <WithNotificationBell>
+                <GroupShell />
+              </WithNotificationBell>
+            </Route>
+            <Route>
+              <Redirect to="/" replace />
+            </Route>
+          </Switch>
+        </NotificationsProvider>
       </MyInvitationsProvider>
     </GroupsProvider>
   )

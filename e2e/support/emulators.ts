@@ -124,6 +124,7 @@ function toFirestoreValue(value: unknown): unknown {
   if (typeof value === 'boolean') return { booleanValue: value }
   if (typeof value === 'number') return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value }
   if (Array.isArray(value)) return { arrayValue: { values: value.map(toFirestoreValue) } }
+  if (value instanceof Date) return { timestampValue: value.toISOString() }
   if (typeof value === 'object') return { mapValue: { fields: toFirestoreFields(value as Record<string, unknown>) } }
   throw new Error(`Không đổi được giá trị ${String(value)} sang Firestore.`)
 }
@@ -307,7 +308,9 @@ export interface SeedInvitation {
   playerName?: string
   playerNames?: string[]
   status?: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'unlinked' | 'removed'
+  respondedAt?: Date
   responderId?: string
+  responderName?: string
 }
 
 /** Tạo thẳng một Lời mời (mặc định đang chờ); trả về id. */
@@ -334,7 +337,9 @@ export async function seedViewer(
     playerId: player.id,
     playerName: player.name,
     status: 'accepted',
+    respondedAt: new Date(),
     responderId: viewer.uid,
+    responderName: player.name,
   })
   await call(`${DOCUMENTS}/groups/${group.id}?updateMask.fieldPaths=${encodeURIComponent(`roles.\`${viewer.uid}\``)}`, {
     method: 'PATCH',

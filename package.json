@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "test:emulator": "firebase emulators:exec --only auth,firestore --project demo-fwb \"vitest run --config vitest.emulator.config.ts\"",
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-fwb \"vitest run --config vitest.emulator.config.ts && playwright test\"",
-    "deploy": "npm run build && firebase deploy --only hosting,firestore:rules"
+    "deploy": "npm run build && firebase deploy --only hosting,firestore:rules,firestore:indexes"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

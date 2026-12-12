@@ -370,3 +370,37 @@ describe('Lớp dữ liệu — Lời mời và Người xem', () => {
     expect(await first<Invitation[]>((next, fail) => moi.subscribeMyInvitations('nguoi-moi@example.com', next, fail))).toEqual([])
   })
 })
+
+describe('Lớp dữ liệu — Thông báo', () => {
+  it('người mời thấy Lời mời đã trả lời (đồng ý, từ chối), mới nhất trước; không thấy Lời mời đã huỷ', async () => {
+    const { data: chu, uid: chuUid } = await signedInAs('chu-thong-bao')
+    const { data: moi } = await signedInAs('nguoi-nhan-tb')
+    const group = chu.createGroup({ name: 'Nhóm Thông báo', opening, myPlayerName: 'Tuấn' })
+    await group.committed
+    const invite = (kind: 'join') => chu.createInvitation({ groupId: group.id, groupName: 'Nhóm Thông báo', inviterName: 'Tuấn', email: 'nguoi-nhan-tb@example.com', kind })
+    const cancelled = invite('join')
+    await cancelled.committed
+    await chu.cancelInvitation(cancelled.id)
+    const declined = invite('join')
+    await declined.committed
+    await moi.declineInvitation(declined.id)
+    const accepted = invite('join')
+    await accepted.committed
+    const [pending] = await first<Invitation[]>((next, fail) => moi.subscribeMyInvitations('nguoi-nhan-tb@example.com', next, fail), (l) => l.length === 1)
+    await moi.acceptInvitation(pending!, { name: 'Phong' })
+
+    const answered = await first<Invitation[]>((next, fail) => chu.subscribeAnsweredInvitations(chuUid, next, fail), (l) => l.length === 2)
+    expect(answered.map((i) => [i.id, i.status])).toEqual([
+      [accepted.id, 'accepted'],
+      [declined.id, 'declined'],
+    ])
+    expect(answered[0]!.responderName).toBe('Phong')
+  })
+
+  it('mốc đọc Thông báo: chưa có là null, ghi rồi đọc lại đúng', async () => {
+    const { data, uid } = await signedInAs('doc-thong-bao')
+    expect(await first<number | null>((next, fail) => data.subscribeNotificationsReadAt(uid, next, fail))).toBeNull()
+    await data.markNotificationsRead(uid, Date.UTC(2026, 11, 12, 8, 0))
+    expect(await first<number | null>((next, fail) => data.subscribeNotificationsReadAt(uid, next, fail), (v) => v !== null)).toBe(Date.UTC(2026, 11, 12, 8, 0))
+  })
+})
