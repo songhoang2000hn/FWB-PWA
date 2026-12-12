@@ -172,6 +172,18 @@ const PATHS = {
       <path d="M10 20a2 2 0 004 0" />
     </>
   ),
+  phone: (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  addSquare: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
 } as const
 
 export type IconName = keyof typeof PATHS

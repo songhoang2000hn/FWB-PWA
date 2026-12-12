@@ -4,6 +4,7 @@ import { useAuthState } from './app/authContext'
 import { GroupsProvider } from './app/GroupsProvider'
 import { MyInvitationsProvider } from './app/InvitationsProvider'
 import { NotificationsProvider } from './app/NotificationsProvider'
+import { PushSync } from './app/PushSync'
 import { routePatterns } from './app/routes'
 import { GroupShell } from './screens/GroupShell'
 import { AcceptInvitationScreen } from './screens/invitations'
@@ -34,6 +35,7 @@ function Root() {
     <GroupsProvider key={user.uid} uid={user.uid}>
       <MyInvitationsProvider email={user.email}>
         <NotificationsProvider uid={user.uid}>
+          <PushSync uid={user.uid} email={user.email} />
           <Switch>
             <Route path="/">
               <WithNotificationBell>

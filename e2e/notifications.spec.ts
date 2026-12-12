@@ -81,6 +81,8 @@ test('Thủ quỹ mời thì người kia thấy số trên chuông; mở trang 
   await expect(notices(page).first()).toContainText(nhom.name)
   await expect(notices(page).first()).toContainText('Vừa xong')
   await expect(notices(page).nth(1)).toContainText('Phong đã đồng ý vào Nhóm và tự thêm mình vào Danh bạ')
+  // Bản build E2E không có VITE_PUSH_WORKER_URL: phần push tắt, không có thẻ "Bật thông báo trên máy này" (issue #66).
+  await expect(page.getByTestId('push-card')).toHaveCount(0)
   // Chấm chưa đọc theo mốc lúc mở trang.
   await expect(page.getByRole('img', { name: 'Chưa đọc' })).toHaveCount(2)
 

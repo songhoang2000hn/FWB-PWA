@@ -11,7 +11,8 @@
     "dist",
     "dev-dist",
     "playwright-report",
-    "test-results"
+    "test-results",
+    "worker/.wrangler"
   ],
   "rules": {
     "react/rules-of-hooks": "error",

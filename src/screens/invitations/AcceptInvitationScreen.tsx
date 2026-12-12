@@ -5,6 +5,7 @@ import { useMyInvitations } from '../../app/invitationsContext'
 import { paths } from '../../app/routes'
 import { dataLayer } from '../../data'
 import { playerNameTaken, type Invitation } from '../../domain'
+import { notifyInvitation } from '../../push'
 import { Button, Dock, Empty, Icon, Initials, Screen, Spinner, TextField, TopBar, useToast } from '../../ui'
 
 /**
@@ -67,8 +68,9 @@ function Accept({ invitation }: { invitation: Invitation }) {
       newPlayer = { name: name.trim().replace(/\s+/g, ' '), note: note.trim() || undefined }
     }
     setBusy('accept')
-    dataLayer
-      .acceptInvitation(invitation, newPlayer)
+    const accepted = dataLayer.acceptInvitation(invitation, newPlayer)
+    notifyInvitation(invitation.id, accepted)
+    accepted
       .then(() => {
         toast(`Đã vào ${invitation.groupName}`)
         navigate(paths.group(invitation.groupId), { replace: true })
@@ -81,8 +83,9 @@ function Accept({ invitation }: { invitation: Invitation }) {
 
   function decline() {
     setBusy('decline')
-    dataLayer
-      .declineInvitation(invitation.id)
+    const declined = dataLayer.declineInvitation(invitation.id)
+    notifyInvitation(invitation.id, declined)
+    declined
       .then(() => {
         toast(`Đã từ chối Lời mời của ${invitation.inviterName}`)
         navigate(paths.home, { replace: true })

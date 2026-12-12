@@ -1,9 +1,12 @@
 // Ghi Lời mời và Huỷ liên kết của Nhóm đang mở (issue #64). Tạo, huỷ Lời mời không chờ server (hiện ngay từ bộ
-// nhớ đệm); Huỷ liên kết chờ server vì Security Rules kiểm tra cả batch.
+// nhớ đệm); Huỷ liên kết chờ server vì Security Rules kiểm tra cả batch. Server nhận Lời mời mới hoặc Người xem tự
+// Huỷ liên kết thì báo Worker gửi push (issue #66).
 import { useMemo } from 'react'
 import { useCurrentGroup } from '../../app/groupLedger'
+import { useCurrentUser } from '../../app/authContext'
 import { dataLayer } from '../../data'
 import type { Invitation, InviteProblem, Player } from '../../domain'
+import { notifyInvitation } from '../../push'
 import { useToast } from '../../ui'
 import { useMyPlayer } from '../roster/myPlayer'
 
@@ -24,6 +27,7 @@ export function useAccountWrites(): AccountWrites {
   const { group, data } = useCurrentGroup()
   const myPlayer = useMyPlayer()
   const toast = useToast()
+  const me = useCurrentUser().uid
   const groupId = group.id
   const groupName = group.name
   // Tên hiển thị luôn là tên Người chơi; Thủ quỹ chưa Liên kết (Nhóm cũ) thì ghi "Thủ quỹ", không dùng tên Google.
@@ -42,16 +46,19 @@ export function useAccountWrites(): AccountWrites {
             ...(player ? { kind: 'link', playerId: player.id, playerName: player.name } : { kind: 'join', playerNames }),
           })
           committed.catch(() => toast('Không lưu được Lời mời lên máy chủ.'))
+          notifyInvitation(id, committed)
           return id
         },
         cancel(invitation) {
           dataLayer.cancelInvitation(invitation.id).catch(() => toast('Không huỷ được Lời mời trên máy chủ.'))
         },
-        unlink(uid) {
-          return dataLayer.unlinkAccount(groupId, uid)
+        async unlink(uid) {
+          const invitationId = await dataLayer.unlinkAccount(groupId, uid)
+          // Thủ quỹ Huỷ liên kết người khác (`removed`) không tạo Thông báo, nên không cần push.
+          if (uid === me) notifyInvitation(invitationId)
         },
       }) satisfies AccountWrites,
-    [groupId, groupName, inviterName, playerNames, toast],
+    [groupId, groupName, inviterName, playerNames, toast, me],
   )
 }
 
