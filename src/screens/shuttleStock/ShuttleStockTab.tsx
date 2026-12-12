@@ -1,5 +1,5 @@
 import { useLocation } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { SHUTTLES_PER_TUBE, type ShuttleStockEntry, type YearMonth } from '../../domain'
 import {
@@ -27,6 +27,7 @@ import { averageCostLabel, purchaseQuantityText, stockChangeText } from './shutt
  */
 export function ShuttleStockTab() {
   const { group, ledger } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const [, navigate] = useLocation()
   const { count, averageCost, history } = ledger.shuttleStock
   // Hiện dần theo dòng (mới nhất trước), rồi mới chia theo tháng.
@@ -53,18 +54,25 @@ export function ShuttleStockTab() {
             <SectionTitle>{formatMonth(month)}</SectionTitle>
             <div role="list">
               {entries.map((entry) => (
-                <HistoryRow key={entryKey(entry)} entry={entry} onOpen={() => navigate(entryPath(group.id, entry))} />
+                <HistoryRow
+                  key={entryKey(entry)}
+                  entry={entry}
+                  // Người xem chỉ mở được Buổi chơi; Lần nhập cầu và Mở sổ là form sửa.
+                  onOpen={canWrite || entry.kind === 'session' ? () => navigate(entryPath(group.id, entry)) : undefined}
+                />
               ))}
             </div>
           </section>
         ))}
         {list.loader && <MoreLoader {...list.loader} />}
       </div>
-      <Dock aboveTabs>
-        <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newShuttlePurchase(group.id))}>
-          Nhập cầu
-        </Button>
-      </Dock>
+      {canWrite && (
+        <Dock aboveTabs>
+          <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newShuttlePurchase(group.id))}>
+            Nhập cầu
+          </Button>
+        </Dock>
+      )}
     </>
   )
 }
@@ -76,7 +84,7 @@ const KIND_ICON: Record<ShuttleStockEntry['kind'], { icon: IconName; tone: strin
   opening: { icon: 'book', tone: 'neutral' },
 }
 
-function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () => void }) {
+function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen?: () => void }) {
   const { data } = useCurrentGroup()
   let title: string
   let detail: string
@@ -96,20 +104,30 @@ function HistoryRow({ entry, onOpen }: { entry: ShuttleStockEntry; onOpen: () =>
   const shortage = entry.kind === 'session' ? entry.shortage : 0
   const kind = KIND_ICON[entry.kind]
 
+  const content = (
+    <>
+      <b>{title}</b>
+      <span className="row-date">{date}</span>
+      <small>{detail}</small>
+      <small>
+        Còn {formatNumber(entry.count)} quả · {averageCostLabel(entry.averageCost)}
+      </small>
+      {shortage > 0 && <Tag tone="warn">Dùng quá Kho cầu {formatNumber(shortage)} quả</Tag>}
+    </>
+  )
+
   return (
-    <div role="listitem" className="list-row row-link history-row">
+    <div role="listitem" className={onOpen ? 'list-row row-link history-row' : 'list-row history-row'}>
       <span className={`kind-icon ${kind.tone}`} aria-hidden="true">
         <Icon name={kind.icon} />
       </span>
-      <button type="button" className="row-button" onClick={onOpen}>
-        <b>{title}</b>
-        <span className="row-date">{date}</span>
-        <small>{detail}</small>
-        <small>
-          Còn {formatNumber(entry.count)} quả · {averageCostLabel(entry.averageCost)}
-        </small>
-        {shortage > 0 && <Tag tone="warn">Dùng quá Kho cầu {formatNumber(shortage)} quả</Tag>}
-      </button>
+      {onOpen ? (
+        <button type="button" className="row-button" onClick={onOpen}>
+          {content}
+        </button>
+      ) : (
+        <div className="grow">{content}</div>
+      )}
       <span className={entry.change < 0 ? 'amount out' : 'amount in'}>{stockChangeText(entry.change)}</span>
     </div>
   )

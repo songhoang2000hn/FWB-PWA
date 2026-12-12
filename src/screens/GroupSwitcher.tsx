@@ -44,11 +44,11 @@ export function GroupSwitcherSheet({ open, onClose, currentGroupId }: { open: bo
   )
 }
 
-/** Nút trên header hiện tên Nhóm đang xem, bấm để chuyển Nhóm. */
-export function GroupButton({ name, onClick }: { name: string; onClick: () => void }) {
+/** Nút trên header hiện tên Nhóm đang xem, bấm để chuyển Nhóm. `viewer`: mình là Người xem của Nhóm này. */
+export function GroupButton({ name, viewer, onClick }: { name: string; viewer?: boolean; onClick: () => void }) {
   return (
     <button type="button" className="group-button" onClick={onClick} aria-label={`Nhóm: ${name}. Chuyển Nhóm`}>
-      <small>Nhóm</small>
+      <small>{viewer ? 'Nhóm · Người xem' : 'Nhóm'}</small>
       <b>
         <span>{name}</span>
         <Icon name="down" />

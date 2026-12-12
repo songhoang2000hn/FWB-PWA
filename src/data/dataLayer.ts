@@ -4,6 +4,10 @@
 // Cấu trúc Firestore:
 //   groups/{groupId}                 { name, ownerId, roles, opening, fundQr?, createdAt, deletedAt? }
 //   groups/{groupId}/players/{id}    Người chơi { name, note?, accountId?, createdAt }
+//   groups/{groupId}/accounts/{uid}  Người xem { email, playerId, invitationId, joinedAt } (chỉ Thủ quỹ và chính
+//                                    người đó đọc được, ADR 0010)
+//   invitations/{id}                 Lời mời { groupId, groupName, inviterId, inviterName, email, kind, playerId?,
+//                                    playerName?, playerNames?, status, createdAt, respondedAt?, responderId?, responderName? }
 //   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
 //   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
 // `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
@@ -12,6 +16,8 @@
 // mỗi uid Liên kết với nhiều nhất một Người chơi: Security Rules không truy vấn được nên app giữ điều này
 // (chỉ cho Liên kết khi Tài khoản chưa có Người chơi nào, xem `linkedPlayer`). Tạo Nhóm thì ghi luôn Người chơi
 // của Thủ quỹ (là Khách, không có Kỳ thành viên) trong cùng batch với tài liệu Nhóm.
+// `roles` là map uid → 'viewer' (Người xem). Đồng ý Lời mời và Huỷ liên kết là một batch, Security Rules kiểm tra
+// chéo các tài liệu trong batch (firestore.rules).
 
 import {
   GoogleAuthProvider,
@@ -28,6 +34,7 @@ import {
   doc,
   getDoc,
   getDocFromCache,
+  getDocs,
   onSnapshot,
   query,
   setDoc,
@@ -38,13 +45,17 @@ import {
   type DocumentReference,
   type DocumentSnapshot,
   type Firestore,
+  type Query,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { DEFAULT_PLAY_TIME } from '../domain'
+import { DEFAULT_PLAY_TIME, normalizeEmail } from '../domain'
 import type {
   Adjustment,
   CreatedAt,
+  GroupAccount,
   GroupData,
+  Invitation,
+  InvitationKind,
   IsoDate,
   Membership,
   MonthlyFee,
@@ -73,6 +84,8 @@ export interface Group {
   id: string
   name: string
   ownerId: string
+  /** uid → `'viewer'`: các Người xem của Nhóm (`groupRole`). */
+  roles: Record<string, string>
   opening: Opening
   /** QR Quỹ: chuỗi thanh toán đã giải mã từ ảnh QR (ADR 0009); không có là Nhóm chưa có QR Quỹ. */
   fundQr?: string
@@ -126,12 +139,13 @@ export interface DataLayer {
   onUserChanged(callback: (user: CurrentUser | null) => void): Unsubscribe
 
   /**
-   * Theo dõi danh sách Nhóm mà `ownerId` là chủ (gồm cả Nhóm đã xoá), sắp theo thời điểm tạo. `fromCache`
-   * là danh sách chỉ đọc từ bộ nhớ đệm, có thể thiếu Nhóm (ví dụ mới chỉ có Nhóm vừa mở); khi server trả
-   * lời thì phát lại với `fromCache: false`, kể cả khi danh sách không đổi.
+   * Theo dõi danh sách Nhóm Tài khoản `uid` vào được: Nhóm `uid` là chủ gộp với Nhóm `uid` là Người xem (gồm
+   * cả Nhóm đã xoá), sắp theo thời điểm tạo. Chỉ phát khi cả hai truy vấn đã có kết quả. `fromCache` là danh
+   * sách chỉ đọc từ bộ nhớ đệm, có thể thiếu Nhóm (ví dụ mới chỉ có Nhóm vừa mở); khi server trả lời thì phát
+   * lại với `fromCache: false`, kể cả khi danh sách không đổi.
    */
   subscribeGroups(
-    ownerId: string,
+    uid: string,
     onNext: (groups: Group[], fromCache: boolean) => void,
     onError?: (error: Error) => void,
   ): Unsubscribe
@@ -152,6 +166,48 @@ export interface DataLayer {
    * quyền, Nhóm không tồn tại) thì gọi `onError` một lần và ngừng theo dõi.
    */
   subscribeGroup(groupId: string, onNext: (loaded: LoadedGroup) => void, onError?: (error: Error) => void): Unsubscribe
+
+  /** Theo dõi các Lời mời đang chờ gửi tới `email` (người được mời đọc khi chưa vào Nhóm), mới nhất trước. */
+  subscribeMyInvitations(email: string, onNext: (invitations: Invitation[]) => void, onError?: (error: Error) => void): Unsubscribe
+  /** Theo dõi các Lời mời đang chờ của Nhóm `groupId` mà Thủ quỹ `inviterId` đã gửi, mới nhất trước. */
+  subscribeGroupInvitations(
+    groupId: string,
+    inviterId: string,
+    onNext: (invitations: Invitation[]) => void,
+    onError?: (error: Error) => void,
+  ): Unsubscribe
+  /** Theo dõi các Người xem đang vào Nhóm (`accounts`); chỉ Thủ quỹ gọi được. */
+  subscribeGroupAccounts(groupId: string, onNext: (accounts: GroupAccount[]) => void, onError?: (error: Error) => void): Unsubscribe
+  /**
+   * Thủ quỹ tạo Lời mời (kiểm tra `inviteProblem` trước khi gọi). Email được chuẩn hoá (viết thường).
+   * `playerNames` (Lời mời vào Nhóm) là tên các Người chơi trong Danh bạ, để người được mời được cảnh báo trùng tên.
+   */
+  createInvitation(input: {
+    groupId: string
+    groupName: string
+    inviterName: string
+    email: string
+    kind: InvitationKind
+    playerId?: string
+    playerName?: string
+    playerNames?: string[]
+  }): Created
+  /** Thủ quỹ huỷ một Lời mời đang chờ. */
+  cancelInvitation(invitationId: string): Promise<void>
+  /** Người được mời từ chối Lời mời. */
+  declineInvitation(invitationId: string): Promise<void>
+  /**
+   * Người được mời đồng ý, trong một batch: Lời mời thành `accepted`, `roles.<uid> = 'viewer'`, tạo
+   * `accounts/<uid>`, và Liên kết Người chơi trong Lời mời (Lời mời Liên kết) hoặc thêm Người chơi `newPlayer`
+   * (là Khách) mang Liên kết của mình (Lời mời vào Nhóm). Promise xong khi server đã nhận.
+   */
+  acceptInvitation(invitation: Invitation, newPlayer?: { name: string; note?: string }): Promise<void>
+  /**
+   * Huỷ liên kết Người xem `accountUid` khỏi Nhóm, trong một batch: Lời mời đã đồng ý thành `unlinked` (Người xem
+   * tự làm) hoặc `removed` (Thủ quỹ làm), bỏ `roles.<uid>`, xoá `accounts/<uid>`, bỏ `accountId` của Người chơi.
+   * Người chơi và lịch sử giữ nguyên. Promise xong khi server đã nhận.
+   */
+  unlinkAccount(groupId: string, accountUid: string): Promise<void>
 
   players: RecordStore<Player>
   memberships: RecordStore<Membership>
@@ -225,14 +281,36 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
       )
     },
 
-    subscribeGroups(ownerId, onNext, onError) {
-      const q = query(collection(db, 'groups'), where('ownerId', '==', ownerId))
-      return onSnapshot(
-        q,
-        { includeMetadataChanges: true },
-        (snap) => onNext(snap.docs.map(toGroup).sort((a, b) => a.createdAt - b.createdAt), snap.metadata.fromCache),
-        onError,
-      )
+    subscribeGroups(uid, onNext, onError) {
+      // Hai truy vấn được Security Rules chứng minh: `ownerId == uid` và `roles.<uid> == 'viewer'`.
+      const results: { owned?: { groups: Group[]; fromCache: boolean }; viewing?: { groups: Group[]; fromCache: boolean } } = {}
+      let failed = false
+      const emit = () => {
+        const { owned, viewing } = results
+        if (failed || !owned || !viewing) return
+        const byId = new Map([...owned.groups, ...viewing.groups].map((group) => [group.id, group]))
+        onNext([...byId.values()].sort((a, b) => a.createdAt - b.createdAt), owned.fromCache || viewing.fromCache)
+      }
+      const fail = (error: Error) => {
+        if (failed) return
+        failed = true
+        onError?.(error)
+      }
+      const watch = (key: 'owned' | 'viewing', q: Query) =>
+        onSnapshot(
+          q,
+          { includeMetadataChanges: true },
+          (snap) => {
+            results[key] = { groups: snap.docs.map(toGroup), fromCache: snap.metadata.fromCache }
+            emit()
+          },
+          fail,
+        )
+      const unsubscribes = [
+        watch('owned', query(collection(db, 'groups'), where('ownerId', '==', uid))),
+        watch('viewing', query(collection(db, 'groups'), where(`roles.${uid}`, '==', 'viewer'))),
+      ]
+      return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
     },
     createGroup({ name, opening, fundQr, myPlayerName }) {
       const ownerId = auth.currentUser?.uid
@@ -309,6 +387,97 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
       return stop
     },
 
+    subscribeMyInvitations(email, onNext, onError) {
+      const q = query(collection(db, 'invitations'), where('email', '==', normalizeEmail(email)), where('status', '==', 'pending'))
+      return onSnapshot(q, (snap) => onNext(snap.docs.map(toInvitation).sort(newestFirst)), onError)
+    },
+    subscribeGroupInvitations(groupId, inviterId, onNext, onError) {
+      const q = query(
+        collection(db, 'invitations'),
+        where('groupId', '==', groupId),
+        where('inviterId', '==', inviterId),
+        where('status', '==', 'pending'),
+      )
+      return onSnapshot(q, (snap) => onNext(snap.docs.map(toInvitation).sort(newestFirst)), onError)
+    },
+    subscribeGroupAccounts(groupId, onNext, onError) {
+      return onSnapshot(
+        collection(db, 'groups', groupId, 'accounts'),
+        (snap) => onNext(snap.docs.map(toAccount).sort((a, b) => a.joinedAt - b.joinedAt)),
+        onError,
+      )
+    },
+    createInvitation({ groupId, groupName, inviterName, email, kind, playerId, playerName, playerNames }) {
+      const inviterId = auth.currentUser?.uid
+      if (!inviterId) throw new Error('Cần đăng nhập trước khi mời.')
+      const ref = doc(collection(db, 'invitations'))
+      const fields = withoutUndefined({
+        groupId,
+        groupName,
+        inviterId,
+        inviterName,
+        email: normalizeEmail(email),
+        kind,
+        ...(kind === 'link' ? { playerId, playerName } : { playerNames }),
+        status: 'pending',
+        createdAt: Timestamp.now(),
+      })
+      return { id: ref.id, committed: setDoc(ref, fields) }
+    },
+    cancelInvitation(invitationId) {
+      return updateDoc(doc(db, 'invitations', invitationId), { status: 'cancelled', respondedAt: Timestamp.now() })
+    },
+    declineInvitation(invitationId) {
+      return updateDoc(doc(db, 'invitations', invitationId), { status: 'declined', respondedAt: Timestamp.now() })
+    },
+    acceptInvitation(invitation, newPlayer) {
+      const user = auth.currentUser
+      if (!user?.email) return Promise.reject(new Error('Cần đăng nhập trước khi đồng ý Lời mời.'))
+      const now = Timestamp.now()
+      const groupId = invitation.groupId
+      const batch = writeBatch(db)
+      let playerId: string
+      let responderName: string
+      if (invitation.kind === 'link') {
+        if (!invitation.playerId) return Promise.reject(new Error('Lời mời Liên kết thiếu Người chơi.'))
+        playerId = invitation.playerId
+        responderName = invitation.playerName ?? ''
+        batch.update(doc(recordsRef(groupId, 'players'), playerId), { accountId: user.uid })
+      } else {
+        if (!newPlayer) return Promise.reject(new Error('Cần tên để thêm vào Danh bạ.'))
+        const ref = doc(recordsRef(groupId, 'players'))
+        playerId = ref.id
+        responderName = newPlayer.name
+        batch.set(ref, withoutUndefined({ name: newPlayer.name, note: newPlayer.note, accountId: user.uid, createdAt: now }))
+      }
+      batch.update(doc(db, 'invitations', invitation.id), { status: 'accepted', respondedAt: now, responderId: user.uid, responderName })
+      batch.update(groupRef(groupId), { [`roles.${user.uid}`]: 'viewer' })
+      batch.set(doc(db, 'groups', groupId, 'accounts', user.uid), {
+        email: normalizeEmail(user.email),
+        playerId,
+        invitationId: invitation.id,
+        joinedAt: now,
+      })
+      return batch.commit()
+    },
+    async unlinkAccount(groupId, accountUid) {
+      const me = auth.currentUser?.uid
+      const snap = await getDoc(doc(db, 'groups', groupId, 'accounts', accountUid))
+      if (!snap.exists()) throw new Error('Tài khoản này không còn trong Nhóm.')
+      const account = toAccount(snap)
+      const batch = writeBatch(db)
+      batch.update(doc(db, 'invitations', account.invitationId), {
+        status: accountUid === me ? 'unlinked' : 'removed',
+        respondedAt: Timestamp.now(),
+      })
+      batch.update(groupRef(groupId), { [`roles.${accountUid}`]: deleteField() })
+      batch.delete(snap.ref)
+      // Người chơi có thể đã bị đổi Liên kết từ trước: chỉ bỏ khi vẫn Liên kết với Tài khoản này.
+      const players = await getDocs(query(recordsRef(groupId, 'players'), where('accountId', '==', accountUid)))
+      players.docs.forEach((player) => batch.update(player.ref, { accountId: deleteField() }))
+      await batch.commit()
+    },
+
     players: recordStore<Player>('players'),
     memberships: recordStore<Membership>('memberships'),
     sessions: recordStore<Session>('sessions'),
@@ -349,10 +518,48 @@ function toMillis(value: unknown): CreatedAt {
 
 function toGroup(snap: DocumentSnapshot): Group {
   const data = snap.data()!
-  const group: Group = { id: snap.id, name: data.name, ownerId: data.ownerId, opening: data.opening, createdAt: toMillis(data.createdAt) }
+  const group: Group = {
+    id: snap.id,
+    name: data.name,
+    ownerId: data.ownerId,
+    roles: data.roles ?? {},
+    opening: data.opening,
+    createdAt: toMillis(data.createdAt),
+  }
   if (typeof data.fundQr === 'string' && data.fundQr) group.fundQr = data.fundQr
   if (data.deletedAt instanceof Timestamp) group.deletedAt = data.deletedAt.toMillis()
   return group
+}
+
+function toInvitation(snap: DocumentSnapshot): Invitation {
+  const data = snap.data()!
+  const invitation: Invitation = {
+    id: snap.id,
+    groupId: data.groupId,
+    groupName: data.groupName ?? '',
+    inviterId: data.inviterId,
+    inviterName: data.inviterName ?? '',
+    email: data.email,
+    kind: data.kind === 'link' ? 'link' : 'join',
+    status: data.status,
+    createdAt: toMillis(data.createdAt),
+  }
+  if (typeof data.playerId === 'string') invitation.playerId = data.playerId
+  if (typeof data.playerName === 'string') invitation.playerName = data.playerName
+  if (Array.isArray(data.playerNames)) invitation.playerNames = data.playerNames
+  if (data.respondedAt instanceof Timestamp) invitation.respondedAt = data.respondedAt.toMillis()
+  if (typeof data.responderId === 'string') invitation.responderId = data.responderId
+  if (typeof data.responderName === 'string') invitation.responderName = data.responderName
+  return invitation
+}
+
+function toAccount(snap: DocumentSnapshot): GroupAccount {
+  const data = snap.data()!
+  return { uid: snap.id, email: data.email, playerId: data.playerId, invitationId: data.invitationId, joinedAt: toMillis(data.joinedAt) }
+}
+
+function newestFirst(a: { createdAt: number }, b: { createdAt: number }): number {
+  return b.createdAt - a.createdAt
 }
 
 function toRecord(snap: DocumentSnapshot): SourceRecord {

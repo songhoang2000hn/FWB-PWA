@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import { useCurrentUser } from '../../app/authContext'
 import { useCurrentGroup } from '../../app/groupLedger'
-import { membershipStatus, playerNameTaken } from '../../domain'
+import { useGroupAccess } from '../../app/invitationsContext'
+import { membershipStatus, pendingInvitationOf, playerNameTaken } from '../../domain'
 import {
   Button,
   Empty,
@@ -79,6 +80,7 @@ function SelfLink({ open, onClose }: { open: boolean; onClose: () => void }) {
   const user = useCurrentUser()
   const writes = useRosterWrites()
   const toast = useToast()
+  const { invitations } = useGroupAccess()
   const [query, setQuery] = useState('')
   const [pick, setPick] = useState<Pick | null>(null)
   const [newName, setNewName] = useState(user.displayName ?? '')
@@ -129,14 +131,23 @@ function SelfLink({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div role="radiogroup" aria-label="Người chơi của bạn" style={{ marginTop: 8 }}>
         {list.shown.map((p) => {
           const taken = p.accountId !== undefined
+          // Đang có Lời mời Liên kết chờ người khác trả lời thì cũng không chọn được.
+          const invited = !taken && pendingInvitationOf(invitations, p.id) !== undefined
           const selected = pick !== null && pick !== 'new' && pick.playerId === p.id
           return (
             <RadioRow
               key={p.id}
               name={p.name}
-              subtitle={taken ? 'Đã Liên kết người khác' : membershipStatusText(membershipStatus(data.memberships, p.id, month))}
+              subtitle={
+                taken
+                  ? 'Đã Liên kết người khác'
+                  : invited
+                    ? 'Đang có Lời mời'
+                    : membershipStatusText(membershipStatus(data.memberships, p.id, month))
+              }
               linked={taken}
-              disabled={taken}
+              pending={invited}
+              disabled={taken || invited}
               selected={selected}
               onClick={() => setPick({ playerId: p.id })}
             />
@@ -182,6 +193,7 @@ function RadioRow({
   name,
   subtitle,
   linked,
+  pending,
   disabled,
   selected,
   onClick,
@@ -189,13 +201,14 @@ function RadioRow({
   name: string
   subtitle: string
   linked: boolean
+  pending: boolean
   disabled: boolean
   selected: boolean
   onClick: () => void
 }) {
   return (
     <button type="button" role="radio" aria-checked={selected} className="option-row pick-row" disabled={disabled} onClick={onClick}>
-      <Initials name={name} linked={linked} />
+      <Initials name={name} linked={linked} pending={pending} />
       <span className="grow">
         <b>{name}</b>
         <small className="sub">{subtitle}</small>

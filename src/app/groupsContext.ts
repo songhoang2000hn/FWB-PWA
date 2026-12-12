@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Group } from '../data'
 
-/** Danh sách Nhóm của Thủ quỹ. */
+/** Danh sách Nhóm của Tài khoản: Nhóm của mình và Nhóm mình là Người xem. */
 export type GroupsState =
   | { status: 'loading' }
   | { status: 'error'; error: Error }
@@ -10,7 +10,10 @@ export type GroupsState =
 
 export const GroupsContext = createContext<GroupsState>({ status: 'loading' })
 
-/** Các Nhóm của Thủ quỹ (gồm cả Nhóm đã xoá, tách bằng `splitGroups`), sắp theo thời điểm tạo. */
+/**
+ * Các Nhóm của Tài khoản: Nhóm của mình (gồm cả Nhóm đã xoá, tách bằng `splitGroups`) và Nhóm mình là Người xem
+ * (chỉ Nhóm chưa bị xoá), sắp theo thời điểm tạo.
+ */
 export function useGroups(): GroupsState {
   return useContext(GroupsContext)
 }

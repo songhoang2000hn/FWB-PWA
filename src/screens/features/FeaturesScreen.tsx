@@ -1,40 +1,42 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
 import { useCurrentUser } from '../../app/authContext'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { useGroups } from '../../app/groupsContext'
-import { forgetLastGroupId } from '../../app/lastGroup'
+import { markGroupGone } from '../../app/lastGroup'
 import { paths } from '../../app/routes'
 import { dataLayer } from '../../data'
 import { ConfirmSheet, Icon, IconButton, OptionRow, Screen, SectionTitle, TopBar, useToast } from '../../ui'
 import { splitGroups, visibleGroups } from '../groups'
-import { FEATURES, MAX_PINNED, featureSubtitle, pinnedFeatures } from './featureList'
+import { MAX_PINNED, featureSubtitle, pinnedFeatures, visibleFeatures } from './featureList'
 import { usePinnedFeatures } from './usePinnedFeatures'
 
 /**
  * Trang Tính năng của Nhóm: mọi màn của Nhóm ngoài các tab, và nút ☆ để ghim lối tắt lên Tổng quan
- * (tối đa 4 mục, xếp theo thứ tự danh sách). Cuối trang là dòng Xoá Nhóm (màu đỏ, không ghim được).
+ * (tối đa 4 mục, xếp theo thứ tự danh sách). Cuối trang là dòng Xoá Nhóm (màu đỏ, không ghim được). Người xem
+ * không thấy Sửa Nhóm, Kiểm quỹ, Tài khoản liên kết và Xoá Nhóm.
  */
 export function FeaturesScreen() {
   const { group } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const user = useCurrentUser()
   const groups = useGroups()
   const toast = useToast()
   const [, navigate] = useLocation()
   const [pinned, togglePin] = usePinnedFeatures()
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const shown = pinnedFeatures(pinned)
+  const shown = pinnedFeatures(pinned, canWrite)
 
   /**
    * Xoá Nhóm (xoá mềm): chuyển sang Nhóm đang dùng khác (đầu danh sách A–Z) trước rồi mới ghi, để khung Nhóm
-   * không kịp thấy Nhóm đang xem bị xoá. Không còn Nhóm đang dùng nào thì về màn tạo Nhóm.
+   * không kịp thấy Nhóm đang xem bị xoá. Không còn Nhóm đang dùng nào thì về màn bắt đầu (Khôi phục được ở đó).
    */
   function deleteGroup() {
     const others = groups.status === 'ready' ? splitGroups(groups.groups).active.filter((g) => g.id !== group.id) : []
     const next = visibleGroups(others, undefined, '')[0]
     setConfirmingDelete(false)
-    forgetLastGroupId(user.uid, group.id)
-    navigate(next ? paths.group(next.id) : paths.newGroup, { replace: true })
+    markGroupGone(user.uid, group.id)
+    navigate(next ? paths.group(next.id) : paths.home, { replace: true })
     toast(`Đã xoá ${group.name}`)
     dataLayer.deleteGroup(group.id).catch(() => toast(`Không xoá được ${group.name}. Thử lại sau.`))
   }
@@ -61,7 +63,7 @@ export function FeaturesScreen() {
 
         <SectionTitle>{group.name}</SectionTitle>
         <div role="list" aria-label="Tính năng của Nhóm">
-          {FEATURES.map((feature) => {
+          {visibleFeatures(canWrite).map((feature) => {
             const isPinned = pinned.includes(feature.id)
             return (
               <div role="listitem" key={feature.id} aria-label={feature.title} className="list-row row-link">
@@ -70,7 +72,7 @@ export function FeaturesScreen() {
                 </span>
                 <button type="button" className="row-button" onClick={() => navigate(feature.path(group.id))}>
                   <b>{feature.title}</b>
-                  <small>{featureSubtitle(feature, group)}</small>
+                  <small>{featureSubtitle(feature, group, canWrite)}</small>
                 </button>
                 <IconButton
                   icon="star"
@@ -84,16 +86,18 @@ export function FeaturesScreen() {
           })}
         </div>
 
-        <div style={{ marginTop: 8 }}>
-          <OptionRow
-            icon="trash"
-            title="Xoá Nhóm"
-            subtitle="Ẩn Nhóm khỏi mọi danh sách, Khôi phục được ở màn Các Nhóm"
-            danger
-            trailing={null}
-            onClick={() => setConfirmingDelete(true)}
-          />
-        </div>
+        {canWrite && (
+          <div style={{ marginTop: 8 }}>
+            <OptionRow
+              icon="trash"
+              title="Xoá Nhóm"
+              subtitle="Ẩn Nhóm khỏi mọi danh sách, Khôi phục được ở màn Các Nhóm"
+              danger
+              trailing={null}
+              onClick={() => setConfirmingDelete(true)}
+            />
+          </div>
+        )}
       </div>
       <ConfirmSheet
         open={confirmingDelete}

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useLocation, useParams } from 'wouter'
 import { useCurrentUser } from '../../app/authContext'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useGroupAccess } from '../../app/invitationsContext'
+import { markGroupGone } from '../../app/lastGroup'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { isPlayerReferenced, membershipStatus, playerHistory, type Membership, type Player } from '../../domain'
+import { isPlayerReferenced, membershipStatus, pendingInvitationOf, playerHistory, type Membership, type Player } from '../../domain'
 import {
   Button,
   ConfirmDelete,
@@ -16,7 +18,9 @@ import {
   Initials,
   Tag,
   TopBar,
+  ConfirmSheet,
   formatDate,
+  formatDateOf,
   formatDayMonth,
   formatMonth,
   formatVnd,
@@ -31,8 +35,12 @@ import { playTimeText } from '../sessions/sessionText'
 import { debtItemText, membershipRange, membershipStatusText, participantStatusText } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
 import { useMyPlayer } from './myPlayer'
+import { InviteSheet, UnlinkConfirm, useAccountWrites, useShareInvitation } from '../accounts'
 
-/** Chi tiết một Người chơi: tư cách, Tài khoản Liên kết, Công nợ, Kỳ thành viên, Buổi chơi, Phí tháng (user story 26). */
+/**
+ * Chi tiết một Người chơi: tư cách, Tài khoản Liên kết, Công nợ, Kỳ thành viên, Buổi chơi, Phí tháng (user story 26).
+ * Người xem chỉ xem: không có nút sửa, Kỳ thành viên, xoá.
+ */
 export function PlayerScreen() {
   const { playerId } = useParams<{ playerId: string }>()
   const { group, data } = useCurrentGroup()
@@ -52,6 +60,8 @@ export function PlayerScreen() {
 
 function PlayerDetail({ player, back }: { player: Player; back: string }) {
   const { group, data, ledger, today } = useCurrentGroup()
+  const canWrite = useCanWrite()
+  const { invitations } = useGroupAccess()
   const month = today.slice(0, 7)
   const [, navigate] = useLocation()
   const goBack = useGoBack()
@@ -67,6 +77,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
   const referenced = isPlayerReferenced(data, player.id)
   const user = useCurrentUser()
   const isMine = player.accountId === user.uid
+  const invited = pendingInvitationOf(invitations, player.id) !== undefined
   const hasOpenMembership = status.kind === 'member' || status.kind === 'upcoming'
 
   return (
@@ -74,7 +85,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
       <TopBar
         title={player.name}
         backTo={back}
-        actions={<IconButton icon="edit" label="Sửa tên Người chơi" onClick={() => setEditing(true)} />}
+        actions={canWrite && <IconButton icon="edit" label="Sửa tên Người chơi" onClick={() => setEditing(true)} />}
       />
       <div className="pad">
         <div className="card">
@@ -83,7 +94,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
           </Tag>
           <p data-testid="membership-status" style={{ margin: '6px 0 12px' }}>{membershipStatusText(status)}</p>
           {player.note && <p className="note">{player.note}</p>}
-          {hasOpenMembership ? (
+          {!canWrite ? null : hasOpenMembership ? (
             <Button full onClick={() => setActionsOpen(true)}>
               {status.kind === 'upcoming'
                 ? 'Huỷ thêm Thành viên cố định'
@@ -127,11 +138,18 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
           <div role="list" aria-label="Kỳ thành viên">
             {history.memberships.map((m) => (
               <div role="listitem" key={m.id}>
-                <OptionRow
-                  title={membershipRange(m)}
-                  subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
-                  onClick={() => setMembershipForm({ membership: m })}
-                />
+                {canWrite ? (
+                  <OptionRow
+                    title={membershipRange(m)}
+                    subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
+                    onClick={() => setMembershipForm({ membership: m })}
+                  />
+                ) : (
+                  <ListRow
+                    title={<b>{membershipRange(m)}</b>}
+                    subtitle={m.endMonth === null ? 'Chưa Rời nhóm' : `Rời nhóm sau ${formatMonth(m.endMonth).toLowerCase()}`}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -186,12 +204,19 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
           {history.monthlyFeesPaid.length === 0 && <p className="panel-note">Chưa đóng Phí tháng nào.</p>}
         </Panel>
 
+        {canWrite && (
         <div style={{ marginTop: 24 }}>
-          {isMine ? (
+          {isMine || player.accountId !== undefined || invited ? (
             <OptionRow
               icon="trash"
               title="Xoá Người chơi"
-              subtitle="Không xoá được Người chơi của Thủ quỹ."
+              subtitle={
+                isMine
+                  ? 'Không xoá được Người chơi của Thủ quỹ.'
+                  : invited
+                    ? 'Không xoá được khi đang có Lời mời. Huỷ Lời mời trước.'
+                    : 'Không xoá được Người chơi đang Liên kết. Huỷ liên kết trước.'
+              }
               danger
               disabled
               trailing={null}
@@ -205,6 +230,7 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
             <OptionRow icon="trash" title="Xoá Người chơi" danger trailing={null} onClick={() => setConfirmingDelete(true)} />
           )}
         </div>
+        )}
       </div>
 
       <PlayerFormSheet open={editing} player={player} onClose={() => setEditing(false)} />
@@ -231,32 +257,35 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
 }
 
 /**
- * Khối Tài khoản: Liên kết của Người chơi này. Người chơi của Thủ quỹ thì hiện "Tài khoản của bạn" kèm
- * email, không Huỷ liên kết được. Người chơi chưa Liên kết thì Thủ quỹ chưa có Liên kết trong Nhóm bấm
- * "Đây là tôi" để tự Liên kết.
+ * Khối Tài khoản: Liên kết của Người chơi này.
+ * - Người chơi của mình: "Tài khoản của bạn" kèm email và tag Thủ quỹ hoặc Người xem; Người xem có nút "Huỷ liên kết"
+ *   để thôi vào Nhóm.
+ * - Thủ quỹ xem Người chơi khác: Đã liên kết (email, Huỷ liên kết), Đang mời (email, thời gian, Chia sẻ lại, Huỷ Lời
+ *   mời), Chưa liên kết ("Mời Liên kết"; "Đây là tôi" khi Thủ quỹ chưa có Liên kết).
+ * - Người xem xem Người chơi khác: chỉ biết đã Liên kết hay chưa, không thấy email (ADR 0010).
  */
 function AccountPanel({ player }: { player: Player }) {
+  const { role } = useCurrentGroup()
   const user = useCurrentUser()
   const myPlayer = useMyPlayer()
   const writes = useRosterWrites()
   const toast = useToast()
+  const access = useGroupAccess()
+  const accountWrites = useAccountWrites()
+  const share = useShareInvitation()
+  const [inviting, setInviting] = useState(false)
+  const [unlinking, setUnlinking] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const linked = player.accountId !== undefined
   const mine = player.accountId === user.uid
+  const treasurer = role === 'treasurer'
+  const account = access.accounts.find((a) => a.uid === player.accountId)
+  const invitation = pendingInvitationOf(access.invitations, player.id)
 
-  return (
-    <Panel
-      icon="users"
-      title="Tài khoản"
-      label="Khối Tài khoản"
-      aside={
-        linked && (
-          <span className="link-mark-inline" role="img" aria-label="Đã Liên kết">
-            <Icon name="link" />
-          </span>
-        )
-      }
-    >
-      {mine ? (
+  let body
+  if (mine) {
+    body = (
+      <>
         <div className="list-row">
           <span className="round-icon" aria-hidden="true">
             <Icon name="link" />
@@ -265,28 +294,145 @@ function AccountPanel({ player }: { player: Player }) {
             <b>Tài khoản của bạn</b>
             <small>{user.email}</small>
           </div>
-          <Tag tone="good">Thủ quỹ</Tag>
+          {treasurer ? <Tag tone="good">Thủ quỹ</Tag> : <Tag tone="member">Người xem</Tag>}
         </div>
-      ) : linked ? (
-        <p className="panel-note">Đã Liên kết với một Tài khoản khác.</p>
-      ) : (
-        <>
-          <p className="panel-note">Chưa có Tài khoản nào Liên kết với {player.name}.</p>
-          {!myPlayer && (
-            <Button
-              full
-              icon="link"
-              onClick={() => {
-                writes.linkMe(player.id)
-                toast(`Đã Liên kết bạn với ${player.name}`)
-              }}
-            >
-              Đây là tôi
-            </Button>
-          )}
-        </>
-      )}
+        {!treasurer && (
+          <Button full variant="cancel" icon="unlink" onClick={() => setLeaving(true)}>
+            Huỷ liên kết
+          </Button>
+        )}
+      </>
+    )
+  } else if (!treasurer) {
+    body = <p className="panel-note">{linked ? `${player.name} đã Liên kết với một Tài khoản.` : `Chưa có Tài khoản nào Liên kết với ${player.name}.`}</p>
+  } else if (linked) {
+    body = (
+      <>
+        <div className="list-row">
+          <span className="round-icon" aria-hidden="true">
+            <Icon name="link" />
+          </span>
+          <div className="grow">
+            <b>{account?.email ?? 'Tài khoản khác'}</b>
+            {account && <small>Liên kết từ {formatDateOf(account.joinedAt)}</small>}
+          </div>
+          <Tag tone="member">Người xem</Tag>
+        </div>
+        {account && (
+          <Button full variant="cancel" icon="unlink" onClick={() => setUnlinking(true)}>
+            Huỷ liên kết
+          </Button>
+        )}
+      </>
+    )
+  } else if (invitation) {
+    body = (
+      <>
+        <div className="list-row">
+          <span className="round-icon mute" aria-hidden="true">
+            <Icon name="mail" />
+          </span>
+          <div className="grow">
+            <b>{invitation.email}</b>
+            <small>Gửi {formatDateOf(invitation.createdAt)} · Người xem</small>
+          </div>
+          <Tag tone="warn">Đang chờ</Tag>
+        </div>
+        <div className="panel-actions">
+          <Button
+            size="sm"
+            variant="cancel"
+            onClick={() => {
+              accountWrites.cancel(invitation)
+              toast('Đã huỷ Lời mời')
+            }}
+          >
+            Huỷ Lời mời
+          </Button>
+          <Button size="sm" icon="share" onClick={() => share(invitation)}>
+            Chia sẻ lại
+          </Button>
+        </div>
+      </>
+    )
+  } else {
+    body = (
+      <>
+        <p className="panel-note">Chưa có Tài khoản nào Liên kết với {player.name}.</p>
+        <Button full icon="plus" disabled={!access.ready} onClick={() => setInviting(true)}>
+          Mời Liên kết
+        </Button>
+        {!myPlayer && (
+          <Button
+            full
+            icon="link"
+            style={{ marginTop: 8 }}
+            onClick={() => {
+              writes.linkMe(player.id)
+              toast(`Đã Liên kết bạn với ${player.name}`)
+            }}
+          >
+            Đây là tôi
+          </Button>
+        )}
+      </>
+    )
+  }
+
+  return (
+    <Panel
+      icon="users"
+      title="Tài khoản"
+      label="Khối Tài khoản"
+      aside={
+        linked ? (
+          <span className="link-mark-inline" role="img" aria-label="Đã Liên kết">
+            <Icon name="link" />
+          </span>
+        ) : (
+          invitation && (
+            <span className="link-mark-inline pending" role="img" aria-label="Đang mời Liên kết">
+              <Icon name="hourglass" />
+            </span>
+          )
+        )
+      }
+    >
+      {body}
+      {treasurer && <InviteSheet open={inviting} player={player} onClose={() => setInviting(false)} />}
+      {treasurer && <UnlinkConfirm account={unlinking ? (account ?? null) : null} name={player.name} onDone={() => setUnlinking(false)} />}
+      {!treasurer && mine && <LeaveGroupConfirm open={leaving} player={player} onClose={() => setLeaving(false)} />}
     </Panel>
+  )
+}
+
+/**
+ * Người xem tự Huỷ liên kết (thôi vào Nhóm): hỏi lại, rồi về màn bắt đầu hoặc Nhóm khác. Rời trang trước khi ghi để
+ * khung Nhóm không kịp báo "Không mở được Nhóm" khi quyền đọc mất đi.
+ */
+function LeaveGroupConfirm({ open, player, onClose }: { open: boolean; player: Player; onClose: () => void }) {
+  const { group } = useCurrentGroup()
+  const user = useCurrentUser()
+  const writes = useAccountWrites()
+  const toast = useToast()
+  const [, navigate] = useLocation()
+  return (
+    <ConfirmSheet
+      open={open}
+      title="Huỷ liên kết?"
+      message={`Bạn sẽ không vào được ${group.name} nữa. ${player.name} và lịch sử trong Danh bạ giữ nguyên.`}
+      confirmLabel="Huỷ liên kết"
+      onCancel={onClose}
+      onConfirm={() => {
+        onClose()
+        markGroupGone(user.uid, group.id)
+        navigate(paths.home, { replace: true })
+        writes.unlink(user.uid).then(
+          () => toast(`Đã thôi vào ${group.name}`),
+          () => toast('Không huỷ liên kết được. Thử lại sau.'),
+        )
+      }}
+    />
   )
 }
 

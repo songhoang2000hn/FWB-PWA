@@ -28,6 +28,15 @@ export async function signIn(page: Page, user: TestUser): Promise<string> {
   return lookupUid(user.email)
 }
 
+/**
+ * Màn bắt đầu (Tài khoản chưa vào Nhóm nào): bấm "Tạo Nhóm mới và làm Thủ quỹ" rồi chờ form "Tạo Nhóm đầu tiên".
+ */
+export async function openFirstGroupForm(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhóm của bạn' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tạo Nhóm mới và làm Thủ quỹ' }).click()
+  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+}
+
 /** Điền form Tạo Nhóm (đang mở) và bấm Tạo Nhóm; chờ tới Tổng quan của Nhóm mới. */
 export async function createGroupViaForm(page: Page, { name, opening }: { name: string; opening: SeedOpening }) {
   await page.getByLabel('Tên Nhóm').fill(name)

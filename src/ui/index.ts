@@ -59,9 +59,12 @@ export { canGoBack, installHistoryDepth, useGoBack } from './history'
 export { installScrollShadow, preventZoom, ScrollToTop } from './viewport'
 export {
   formatDate,
+  formatDateOf,
   formatDayMonth,
+  formatDayMonthOf,
   formatMonth,
   formatNumber,
+  formatRelativeTime,
   formatSignedVnd,
   formatTubes,
   formatVnd,

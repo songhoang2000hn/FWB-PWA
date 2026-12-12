@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { unsettledPastSessions } from '../../domain'
 import {
@@ -21,9 +21,10 @@ import {
 import { GroupButton, GroupSwitcherSheet } from '../GroupSwitcher'
 import { ShortcutStrip } from '../features'
 import { LedgerRow, ledgerEntryKey, playerName } from '../fund'
-import { SelfLinkBanner } from '../roster'
+import { SelfLinkBanner, useMyPlayer } from '../roster'
 import { sessionTitle } from '../sessions'
 import { averageCostText } from '../shuttleStock'
+import { MyBlock } from './MyBlock'
 
 /** Số người nợ hiện trên Tổng quan; xem hết ở màn hình Công nợ. */
 const DEBTORS_SHOWN = 4
@@ -31,14 +32,17 @@ const DEBTORS_SHOWN = 4
 const RECENT_ENTRIES = 4
 
 /**
- * Tab Tổng quan (user stories 12–17): gợi ý Liên kết khi Thủ quỹ chưa có Người chơi của mình (Nhóm cũ), Số dư, dải lối tắt (trang Tính năng), cảnh báo Buổi chơi Chưa chốt cầu đã qua ngày, Công nợ
+ * Tab Tổng quan (user stories 12–17): khối "Tôi" khi đã Liên kết (issue #64), gợi ý Liên kết khi Thủ quỹ chưa có
+ * Người chơi của mình (Nhóm cũ), Số dư, dải lối tắt (trang Tính năng), cảnh báo Buổi chơi Chưa chốt cầu đã qua ngày, Công nợ
  * (tổng và số người nợ), thu/chi tháng này, Kho cầu và Giá bình quân, vài dòng sổ gần nhất.
- * Mọi con số lấy từ `ledger`.
+ * Mọi con số lấy từ `ledger`. Người xem không thấy Dock, link Kiểm quỹ và gợi ý Liên kết.
  */
 export function OverviewTab() {
   const { group, data, ledger, today } = useCurrentGroup()
   const [, navigate] = useLocation()
   const [switching, setSwitching] = useState(false)
+  const canWrite = useCanWrite()
+  const myPlayer = useMyPlayer()
 
   const overdue = unsettledPastSessions(ledger)
   const debtTotal = ledger.debts.reduce((sum, d) => sum + d.total, 0)
@@ -54,21 +58,24 @@ export function OverviewTab() {
         <span className="logo">
           <img src="/favicon.svg" alt="FWB" width={32} height={32} />
         </span>
-        <GroupButton name={group.name} onClick={() => setSwitching(true)} />
+        <GroupButton name={group.name} viewer={!canWrite} onClick={() => setSwitching(true)} />
       </header>
       <h1 className="visually-hidden">Tổng quan</h1>
-      <SelfLinkBanner />
+      {canWrite && <SelfLinkBanner />}
+      {myPlayer && <MyBlock player={myPlayer} />}
       <section className="hero" aria-label="Số dư Quỹ">
         <div className="label">Số dư Quỹ</div>
         <div className="figure" data-testid="fund-balance">
           {formatVnd(ledger.fund.balance)}
         </div>
-        <div className="label">
-          Đếm lại tiền mặt?{' '}
-          <LinkButton className="on-hero" onClick={() => navigate(paths.cashCount(group.id))}>
-            Kiểm quỹ
-          </LinkButton>
-        </div>
+        {canWrite && (
+          <div className="label">
+            Đếm lại tiền mặt?{' '}
+            <LinkButton className="on-hero" onClick={() => navigate(paths.cashCount(group.id))}>
+              Kiểm quỹ
+            </LinkButton>
+          </div>
+        )}
       </section>
       <ShortcutStrip />
 
@@ -191,14 +198,16 @@ export function OverviewTab() {
         {recent.length === 0 && <p className="note">Chưa có khoản thu chi nào.</p>}
       </OverviewSection>
 
-      <Dock aboveTabs>
-        <Button style={{ flex: 1 }} onClick={() => navigate(paths.newShuttlePurchase(group.id))}>
-          Nhập cầu
-        </Button>
-        <Button style={{ flex: 2 }} variant="primary" icon="plus" onClick={() => navigate(paths.newSession(group.id))}>
-          Thêm Buổi chơi
-        </Button>
-      </Dock>
+      {canWrite && (
+        <Dock aboveTabs>
+          <Button style={{ flex: 1 }} onClick={() => navigate(paths.newShuttlePurchase(group.id))}>
+            Nhập cầu
+          </Button>
+          <Button style={{ flex: 2 }} variant="primary" icon="plus" onClick={() => navigate(paths.newSession(group.id))}>
+            Thêm Buổi chơi
+          </Button>
+        </Dock>
+      )}
       <GroupSwitcherSheet open={switching} onClose={() => setSwitching(false)} currentGroupId={group.id} />
     </>
   )

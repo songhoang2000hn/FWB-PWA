@@ -3,7 +3,7 @@ import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app'
 import { GoogleAuthProvider, connectAuthEmulator, getAuth, signInWithCredential } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { GroupData, Opening, Session } from '../domain'
+import type { GroupAccount, GroupData, Invitation, Opening, Session } from '../domain'
 import { createDataLayer, type DataLayer, type LoadedGroup } from './dataLayer'
 
 const apps: FirebaseApp[] = []
@@ -18,7 +18,7 @@ async function signedInAs(sub: string): Promise<{ data: DataLayer; uid: string }
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
   const { user } = await signInWithCredential(
     auth,
-    GoogleAuthProvider.credential(JSON.stringify({ sub, email: `${sub}@example.com` })),
+    GoogleAuthProvider.credential(JSON.stringify({ sub, email: `${sub}@example.com`, email_verified: true })),
   )
   return { data: createDataLayer(db, auth), uid: user.uid }
 }
@@ -104,7 +104,7 @@ describe('Lớp dữ liệu', () => {
     const { group, data } = await loadGroup(thuQuy, groupId)
     const createdAt = expect.any(Number)
 
-    expect(group).toEqual({ id: groupId, name: 'Cầu lông tối thứ Ba', ownerId: thuQuyUid, opening, createdAt })
+    expect(group).toEqual({ id: groupId, name: 'Cầu lông tối thứ Ba', ownerId: thuQuyUid, roles: {}, opening, createdAt })
     const expected: GroupData = {
       opening,
       players: byId([
@@ -275,5 +275,98 @@ describe('Lớp dữ liệu', () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
     stop()
     expect(users).toEqual(['thu-quy@example.com', null])
+  })
+})
+
+/** Chờ lần phát đầu tiên thoả `accept` của một hàm subscribe. */
+function first<T>(subscribe: (onNext: (value: T) => void, onError: (error: Error) => void) => () => void, accept: (value: T) => boolean = () => true) {
+  return new Promise<T>((resolve, reject) => {
+    let stop: (() => void) | undefined
+    let done = false
+    stop = subscribe(
+      (value) => {
+        if (done || !accept(value)) return
+        done = true
+        setTimeout(() => stop?.())
+        resolve(value)
+      },
+      reject,
+    )
+  })
+}
+
+describe('Lớp dữ liệu — Lời mời và Người xem', () => {
+  it('mời Liên kết, đồng ý, Thủ quỹ thấy Người xem; Người xem tự Huỷ liên kết thì không mở được Nhóm nữa', async () => {
+    const { data: chu, uid: chuUid } = await signedInAs('chu-moi')
+    const { data: xem, uid: xemUid } = await signedInAs('nguoi-xem')
+    const group = chu.createGroup({ name: 'Nhóm có Người xem', opening, myPlayerName: 'Tuấn' })
+    await group.committed
+    const binh = chu.players.create(group.id, { name: 'Bình' })
+    await binh.committed
+
+    const invited = chu.createInvitation({
+      groupId: group.id,
+      groupName: 'Nhóm có Người xem',
+      inviterName: 'Tuấn',
+      email: ' Nguoi-Xem@example.com ',
+      kind: 'link',
+      playerId: binh.id,
+      playerName: 'Bình',
+    })
+    await invited.committed
+    const pending = await first<Invitation[]>((next, fail) => chu.subscribeGroupInvitations(group.id, chuUid, next, fail), (l) => l.length === 1)
+    expect(pending[0]).toMatchObject({ email: 'nguoi-xem@example.com', kind: 'link', playerId: binh.id, status: 'pending' })
+
+    const mine = await first<Invitation[]>((next, fail) => xem.subscribeMyInvitations('nguoi-xem@example.com', next, fail), (l) => l.length === 1)
+    await xem.acceptInvitation(mine[0]!)
+
+    const viewerGroups = await first<{ id: string; roles: Record<string, string> }[]>((next, fail) =>
+      xem.subscribeGroups(xemUid, (groups) => next(groups), fail),
+    )
+    expect(viewerGroups.map((g) => g.id)).toEqual([group.id])
+    expect(viewerGroups[0]!.roles).toEqual({ [xemUid]: 'viewer' })
+    const loaded = await loadGroup(xem, group.id)
+    expect(loaded.data.players.find((p) => p.id === binh.id)?.accountId).toBe(xemUid)
+
+    const accounts = await first<GroupAccount[]>((next, fail) => chu.subscribeGroupAccounts(group.id, next, fail), (l) => l.length === 1)
+    expect(accounts[0]).toMatchObject({ uid: xemUid, email: 'nguoi-xem@example.com', playerId: binh.id, invitationId: invited.id })
+    expect(await first<Invitation[]>((next, fail) => xem.subscribeMyInvitations('nguoi-xem@example.com', next, fail))).toEqual([])
+
+    await xem.unlinkAccount(group.id, xemUid)
+    // Máy mới (bộ nhớ đệm trống) để chắc chắn là server từ chối.
+    await expect(loadGroup((await signedInAs('nguoi-xem')).data, group.id)).rejects.toMatchObject({ code: 'permission-denied' })
+    const after = await loadGroup(chu, group.id, ({ data }) => data.players.every((p) => p.id !== binh.id || p.accountId === undefined))
+    expect(after.group.roles).toEqual({})
+    expect(await first<GroupAccount[]>((next, fail) => chu.subscribeGroupAccounts(group.id, next, fail), (l) => l.length === 0)).toEqual([])
+  })
+
+  it('mời vào Nhóm: đồng ý thì có Người chơi mới mang Liên kết; Thủ quỹ Huỷ liên kết được; từ chối thì Lời mời biến mất', async () => {
+    const { data: chu } = await signedInAs('chu-moi-2')
+    const { data: moi, uid: moiUid } = await signedInAs('nguoi-moi')
+    const group = chu.createGroup({ name: 'Nhóm thứ Bảy', opening, myPlayerName: 'Lan' })
+    await group.committed
+    const join = chu.createInvitation({
+      groupId: group.id,
+      groupName: 'Nhóm thứ Bảy',
+      inviterName: 'Lan',
+      email: 'nguoi-moi@example.com',
+      kind: 'join',
+      playerNames: ['Lan'],
+    })
+    await join.committed
+    const [invitation] = await first<Invitation[]>((next, fail) => moi.subscribeMyInvitations('nguoi-moi@example.com', next, fail), (l) => l.length === 1)
+    expect(invitation!.playerNames).toEqual(['Lan'])
+    await moi.acceptInvitation(invitation!, { name: 'Phong', note: 'tay trái' })
+    const loaded = await loadGroup(moi, group.id)
+    expect(loaded.data.players.filter((p) => p.accountId === moiUid).map((p) => [p.name, p.note])).toEqual([['Phong', 'tay trái']])
+
+    await chu.unlinkAccount(group.id, moiUid)
+    await expect(loadGroup((await signedInAs('nguoi-moi')).data, group.id)).rejects.toMatchObject({ code: 'permission-denied' })
+
+    const again = chu.createInvitation({ groupId: group.id, groupName: 'Nhóm thứ Bảy', inviterName: 'Lan', email: 'nguoi-moi@example.com', kind: 'join' })
+    await again.committed
+    await first<Invitation[]>((next, fail) => moi.subscribeMyInvitations('nguoi-moi@example.com', next, fail), (l) => l.length === 1)
+    await moi.declineInvitation(again.id)
+    expect(await first<Invitation[]>((next, fail) => moi.subscribeMyInvitations('nguoi-moi@example.com', next, fail))).toEqual([])
   })
 })

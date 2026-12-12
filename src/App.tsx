@@ -2,8 +2,10 @@ import { Redirect, Route, Switch } from 'wouter'
 import { AuthProvider } from './app/AuthProvider'
 import { useAuthState } from './app/authContext'
 import { GroupsProvider } from './app/GroupsProvider'
+import { MyInvitationsProvider } from './app/InvitationsProvider'
 import { routePatterns } from './app/routes'
 import { GroupShell } from './screens/GroupShell'
+import { AcceptInvitationScreen } from './screens/invitations'
 import { LoginScreen, SplashScreen } from './screens/LoginScreen'
 import { NewGroupScreen } from './screens/NewGroupScreen'
 import { StartScreen } from './screens/StartScreen'
@@ -27,15 +29,18 @@ function Root() {
   if (user === undefined) return <SplashScreen />
   if (user === null) return <LoginScreen />
   return (
-    <GroupsProvider key={user.uid} ownerId={user.uid}>
-      <Switch>
-        <Route path="/" component={StartScreen} />
-        <Route path={routePatterns.newGroup} component={NewGroupScreen} />
-        <Route path={routePatterns.group} component={GroupShell} />
-        <Route>
-          <Redirect to="/" replace />
-        </Route>
-      </Switch>
+    <GroupsProvider key={user.uid} uid={user.uid}>
+      <MyInvitationsProvider email={user.email}>
+        <Switch>
+          <Route path="/" component={StartScreen} />
+          <Route path={routePatterns.newGroup} component={NewGroupScreen} />
+          <Route path={routePatterns.invitation} component={AcceptInvitationScreen} />
+          <Route path={routePatterns.group} component={GroupShell} />
+          <Route>
+            <Redirect to="/" replace />
+          </Route>
+        </Switch>
+      </MyInvitationsProvider>
     </GroupsProvider>
   )
 }

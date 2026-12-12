@@ -1,17 +1,48 @@
 rules_version = '2';
 
-// Chỉ chủ Nhóm (uid bằng `ownerId`) đọc và ghi Nhóm cùng mọi subcollection (ADR 0001, spec #1).
-// `roles` để sẵn cho Người xem sau này, hiện chưa cấp quyền gì.
-// Liên kết (`accountId` của Người chơi): chỉ chủ Nhóm ghi được, và chỉ gán được uid của chính mình.
+// Hai vai trò (GLOSSARY: Tài khoản và quyền; ADR 0010):
+// - Thủ quỹ (uid bằng `ownerId`): đọc và ghi Nhóm cùng mọi subcollection.
+// - Người xem (`roles[uid] == 'viewer'`): đọc Nhóm và mọi subcollection sổ, không ghi được gì; ngoại lệ là
+//   đồng ý Lời mời (một batch) và tự Huỷ liên kết.
+// `accounts/{uid}` (email của Người xem) chỉ Thủ quỹ và chính người đó đọc được.
+// Liên kết (`accountId` của Người chơi): Thủ quỹ chỉ gán được uid của chính mình; Người xem chỉ gán uid của mình
+// khi đồng ý Lời mời.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
       return request.auth != null;
     }
 
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function groupPath(groupId) {
+      return /databases/$(database)/documents/groups/$(groupId);
+    }
+
     function ownsGroup(groupId) {
-      return signedIn()
-        && get(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+      return signedIn() && get(groupPath(groupId)).data.ownerId == uid();
+    }
+
+    // Nhóm (dữ liệu) có Người xem `who` không. Nhóm cũ có thể chưa có `roles`.
+    function isViewer(data, who) {
+      return who in data.get('roles', {}) && data.roles[who] == 'viewer';
+    }
+
+    // Thủ quỹ hoặc Người xem của Nhóm: đọc được toàn bộ sổ (ADR 0010).
+    function inGroup(groupId) {
+      let group = get(groupPath(groupId)).data;
+      return signedIn() && (group.ownerId == uid() || isViewer(group, uid()));
+    }
+
+    // Email Google đã xác minh của người đang đăng nhập, viết thường.
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function emailVerified() {
+      return request.auth.token.get('email_verified', false) == true;
     }
 
     // QR Quỹ (ADR 0009): không có, hoặc là chuỗi thanh toán dưới 1000 ký tự (mã thật khoảng 200 ký tự).
@@ -32,44 +63,188 @@ service cloud.firestore {
     // Như `ownsGroup` nhưng đọc Nhóm sau khi ghi xong: tạo Nhóm ghi luôn Người chơi của Thủ quỹ trong
     // cùng batch, lúc đó tài liệu Nhóm chưa có trước khi ghi. Chỉ dùng được trong luật ghi.
     function ownsGroupAfter(groupId) {
-      return signedIn()
-        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+      return signedIn() && getAfter(groupPath(groupId)).data.ownerId == uid();
     }
 
-    // Liên kết sau khi ghi: không có, là uid của chính người ghi, hoặc giữ nguyên Liên kết đang có (sửa tên,
-    // ghi chú của Người chơi đã Liên kết). Bỏ Liên kết thì được.
+    // Liên kết do Thủ quỹ ghi: sau khi ghi không có, là uid của chính Thủ quỹ, hoặc giữ nguyên Liên kết đang có
+    // (sửa tên, ghi chú của Người chơi đã Liên kết). Bỏ Liên kết (Huỷ liên kết) thì được.
     function validLink() {
       let after = request.resource.data;
       return !('accountId' in after)
-        || after.accountId == request.auth.uid
+        || after.accountId == uid()
         || (resource != null && 'accountId' in resource.data && after.accountId == resource.data.accountId);
     }
 
+    // ---------- Đồng ý Lời mời ----------
+    // Một batch gồm: Lời mời `pending` → `accepted`, `roles.<uid> = 'viewer'`, tạo `accounts/<uid>` (ghi id Lời mời),
+    // Liên kết Người chơi trong Lời mời hoặc tạo Người chơi mới. Mọi tài liệu trong batch đều kiểm tra lại Lời mời
+    // qua `accounts/<uid>` sau khi ghi: Lời mời trước đó đang chờ, đúng email đã xác minh, đúng Nhóm, và sau khi
+    // ghi là `accepted` bởi chính người này.
+    function invitationPath(invitationId) {
+      return /databases/$(database)/documents/invitations/$(invitationId);
+    }
+
+    function myAccountAfter(groupId) {
+      return getAfter(/databases/$(database)/documents/groups/$(groupId)/accounts/$(uid()));
+    }
+
+    function acceptingInvitation(groupId, invitationId) {
+      let before = get(invitationPath(invitationId)).data;
+      let after = getAfter(invitationPath(invitationId)).data;
+      return signedIn() && emailVerified()
+        && before.status == 'pending'
+        && before.groupId == groupId
+        && before.email == myEmail()
+        && after.status == 'accepted'
+        && after.responderId == uid();
+    }
+
+    // Lời mời (trước khi ghi) mà batch đồng ý này dựa vào.
+    function acceptedInvitation(groupId) {
+      return get(invitationPath(myAccountAfter(groupId).data.invitationId)).data;
+    }
+
+    function accepting(groupId) {
+      return acceptingInvitation(groupId, myAccountAfter(groupId).data.invitationId);
+    }
+
     match /groups/{groupId} {
-      allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
-      // Chỉ tạo Nhóm cho chính mình.
+      // Truy vấn danh sách Nhóm theo `ownerId == uid` hoặc `roles.<uid> == 'viewer'` cũng theo luật này.
+      allow read: if signedIn() && (resource.data.ownerId == uid() || isViewer(resource.data, uid()));
+      allow delete: if signedIn() && resource.data.ownerId == uid();
+      // Chỉ tạo Nhóm cho chính mình, chưa có Người xem nào.
       allow create: if signedIn()
-        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == uid()
+        && request.resource.data.get('roles', {}).size() == 0
         && validGroup(request.resource.data);
-      // Không đổi được `ownerId`. Chủ Nhóm ghi và xoá được `deletedAt` (Xoá Nhóm, Khôi phục).
+      // Thủ quỹ: không đổi được `ownerId`; ghi và xoá được `deletedAt` (Xoá Nhóm, Khôi phục); trong `roles` chỉ
+      // được bỏ Người xem (Huỷ liên kết), không tự thêm ai.
       allow update: if signedIn()
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.ownerId == uid()
         && request.resource.data.ownerId == resource.data.ownerId
-        && validGroup(request.resource.data);
+        && validGroup(request.resource.data)
+        && rolesDiff().addedKeys().size() == 0
+        && rolesDiff().changedKeys().size() == 0;
+      // Người được mời đồng ý: chỉ thêm đúng `roles.<uid của mình>`.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roles'])
+        && rolesDiff().addedKeys() == [uid()].toSet()
+        && rolesDiff().affectedKeys() == [uid()].toSet()
+        && request.resource.data.roles[uid()] == 'viewer'
+        && accepting(groupId);
+      // Người xem tự Huỷ liên kết: chỉ bỏ đúng `roles.<uid của mình>`.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roles'])
+        && rolesDiff().removedKeys() == [uid()].toSet()
+        && rolesDiff().affectedKeys() == [uid()].toSet();
+
+      function rolesDiff() {
+        return request.resource.data.get('roles', {}).diff(resource.data.get('roles', {}));
+      }
 
       // Danh bạ. Người chơi đang Liên kết thì không xoá được.
       match /players/{playerId} {
-        allow read: if ownsGroup(groupId);
+        allow read: if inGroup(groupId);
         allow create: if ownsGroupAfter(groupId) && validLink();
         allow update: if ownsGroup(groupId) && validLink();
         allow delete: if ownsGroup(groupId) && !('accountId' in resource.data);
+
+        // Đồng ý Lời mời Liên kết: chỉ gán `accountId` của mình cho đúng Người chơi trong Lời mời (chưa Liên kết).
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountId'])
+          && !('accountId' in resource.data)
+          && request.resource.data.accountId == uid()
+          && accepting(groupId)
+          && acceptedInvitation(groupId).kind == 'link'
+          && acceptedInvitation(groupId).playerId == playerId;
+        // Đồng ý Lời mời vào Nhóm: tạo một Người chơi mới mang `accountId` của mình, đúng Người chơi ghi trong
+        // `accounts/<uid>`.
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['name', 'note', 'accountId', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.accountId == uid()
+          && accepting(groupId)
+          && acceptedInvitation(groupId).kind == 'join'
+          && myAccountAfter(groupId).data.playerId == playerId;
+        // Người xem tự Huỷ liên kết: chỉ bỏ `accountId` của chính mình.
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accountId'])
+          && resource.data.accountId == uid()
+          && !('accountId' in request.resource.data);
+      }
+
+      // Tài khoản đang vào Nhóm (Người xem): email, Người chơi Liên kết, Lời mời đã đồng ý.
+      match /accounts/{accountId} {
+        allow read: if signedIn() && (accountId == uid() || ownsGroup(groupId));
+        // Chỉ tạo khi đồng ý Lời mời: tài liệu của chính mình, đúng email; Người chơi là Người chơi trong Lời mời
+        // Liên kết, hoặc một Người chơi mới (sau khi ghi) mang `accountId` của mình.
+        allow create: if signedIn()
+          && accountId == uid()
+          && request.resource.data.keys().hasOnly(['email', 'playerId', 'invitationId', 'joinedAt'])
+          && request.resource.data.email == myEmail()
+          && acceptingInvitation(groupId, request.resource.data.invitationId)
+          && (get(invitationPath(request.resource.data.invitationId)).data.kind == 'join'
+            || get(invitationPath(request.resource.data.invitationId)).data.playerId == request.resource.data.playerId)
+          && getAfter(/databases/$(database)/documents/groups/$(groupId)/players/$(request.resource.data.playerId)).data.accountId == uid();
+        // Huỷ liên kết: Thủ quỹ gỡ được bất kỳ ai, Người xem chỉ gỡ được chính mình.
+        allow delete: if signedIn() && (accountId == uid() || ownsGroup(groupId));
       }
 
       match /{collection}/{recordId} {
-        allow read, write: if ownsGroup(groupId)
+        allow read: if inGroup(groupId)
+          && collection in ['memberships', 'monthlyFees', 'sessions',
+                            'shuttlePurchases', 'otherTransactions', 'adjustments'];
+        allow write: if ownsGroup(groupId)
           && collection in ['memberships', 'monthlyFees', 'sessions',
                             'shuttlePurchases', 'otherTransactions', 'adjustments'];
       }
+    }
+
+    // Lời mời: collection gốc để người được mời đọc được khi chưa vào Nhóm.
+    match /invitations/{invitationId} {
+      function isInviter() {
+        return signedIn() && resource.data.inviterId == uid();
+      }
+
+      // Người được mời: đăng nhập bằng đúng email trong Lời mời (đã xác minh).
+      function isInvitee() {
+        return signedIn() && emailVerified() && resource.data.email == myEmail();
+      }
+
+      function changes(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+
+      function statusChange(from, to) {
+        return resource.data.status == from && request.resource.data.status == to;
+      }
+
+      // Truy vấn theo `inviterId == uid` (Thủ quỹ) hoặc `email == <email của mình>` (người được mời).
+      allow read: if isInviter() || isInvitee();
+      // Thủ quỹ mời vào Nhóm của mình; Lời mời Liên kết kèm Người chơi.
+      allow create: if signedIn()
+        && request.resource.data.inviterId == uid()
+        && ownsGroup(request.resource.data.groupId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email is string
+        && request.resource.data.email == request.resource.data.email.lower()
+        && request.resource.data.email.matches('^[^@ ]+@[^@ ]+$')
+        && (request.resource.data.kind == 'join'
+          || (request.resource.data.kind == 'link' && request.resource.data.playerId is string));
+      // Thủ quỹ huỷ Lời mời đang chờ, hoặc Huỷ liên kết Người xem đã đồng ý.
+      allow update: if isInviter()
+        && changes(['status', 'respondedAt'])
+        && (statusChange('pending', 'cancelled') || statusChange('accepted', 'removed'));
+      // Người được mời từ chối; đồng ý (chỉ cùng batch vào Nhóm: `accounts/<uid>` ghi id Lời mời này); Người xem tự
+      // Huỷ liên kết.
+      allow update: if isInvitee()
+        && changes(['status', 'respondedAt', 'responderId', 'responderName'])
+        && (statusChange('pending', 'declined')
+          || (statusChange('pending', 'accepted')
+            && request.resource.data.responderId == uid()
+            && getAfter(/databases/$(database)/documents/groups/$(resource.data.groupId)/accounts/$(uid())).data.invitationId == invitationId)
+          || (statusChange('accepted', 'unlinked') && resource.data.responderId == uid()));
     }
   }
 }

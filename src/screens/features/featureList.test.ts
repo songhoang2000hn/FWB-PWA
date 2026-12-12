@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PINNED, FEATURES, MAX_PINNED, normalizePinned, parsePinned, pinnedFeatures, togglePinned } from './featureList'
+import { DEFAULT_PINNED, FEATURES, MAX_PINNED, normalizePinned, parsePinned, pinnedFeatures, togglePinned, visibleFeatures } from './featureList'
 
 describe('ghim lối tắt Tổng quan', () => {
   const defaults = ['fundQr', 'roster', 'otherTransactions']
@@ -40,5 +40,17 @@ describe('ghim lối tắt Tổng quan', () => {
 
   it('lối tắt theo thứ tự danh sách', () => {
     expect(pinnedFeatures(['otherTransactions', 'fundQr', 'groupSettings']).map((f) => f.short)).toEqual(['Sửa Nhóm', 'QR Quỹ', 'Giao dịch'])
+  })
+})
+
+describe('tính năng theo vai trò', () => {
+  it('Người xem chỉ thấy Danh bạ, Sổ, Công nợ, QR Quỹ và Giao dịch khác', () => {
+    expect(visibleFeatures(false).map((f) => f.id)).toEqual(['fundQr', 'roster', 'ledger', 'debts', 'otherTransactions'])
+    expect(visibleFeatures(true).map((f) => f.id)).toContain('accounts')
+  })
+
+  it('Người xem không thấy chip lối tắt của tính năng chỉ dành cho Thủ quỹ', () => {
+    expect(pinnedFeatures(['groupSettings', 'roster', 'cashCount'], false).map((f) => f.id)).toEqual(['roster'])
+    expect(pinnedFeatures(['groupSettings', 'roster', 'cashCount']).map((f) => f.id)).toEqual(['groupSettings', 'roster', 'cashCount'])
   })
 })

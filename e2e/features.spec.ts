@@ -33,6 +33,7 @@ test('ghim, bỏ ghim lối tắt Tổng quan; tối đa 4 mục; "Tất cả" m
     /^Công nợ/,
     /^Giao dịch khác/,
     /^Kiểm quỹ/,
+    /^Tài khoản liên kết/,
   ])
   const pin = (title: string) => page.getByRole('button', { name: `Ghim ${title} lên Tổng quan` })
   await expect(pin('Danh bạ')).toHaveAttribute('aria-pressed', 'true')

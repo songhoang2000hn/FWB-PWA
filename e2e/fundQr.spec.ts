@@ -1,6 +1,6 @@
 // QR Quỹ (issue #45, ADR 0009): đọc ảnh QR trên máy, chỉ lưu chuỗi thanh toán, vẽ lại QR.
 import { expect, test, type Page } from '@playwright/test'
-import { fundBalance, openFeature, openTab, shortcutStrip, signIn, todayInVietnam } from './support/app.ts'
+import { fundBalance, openFeature, openTab, shortcutStrip, signIn, todayInVietnam, openFirstGroupForm } from './support/app.ts'
 import { createGoogleAccount, readGroup, seedGroup, seedPlayer, seedSession, uniqueUser } from './support/emulators.ts'
 import { FAKE_PAYMENT_PAYLOAD, imageWithoutQr, qrImage } from './support/qrImages.ts'
 
@@ -144,7 +144,7 @@ test('QR Quỹ trong form Sửa Nhóm: tải lên, lưu; xoá trong form rồi l
 test('tạo Nhóm kèm QR Quỹ', async ({ page }) => {
   await page.goto('/')
   await signIn(page, uniqueUser())
-  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+  await openFirstGroupForm(page)
   await page.getByLabel('Tên Nhóm').fill(nhom.name)
   await page.getByLabel('Tải ảnh QR lên (không bắt buộc)').setInputFiles(qrImage(FAKE_PAYMENT_PAYLOAD))
   await expect(page.getByRole('img', { name: 'QR Quỹ đã chọn' })).toBeVisible()
