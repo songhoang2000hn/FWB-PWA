@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useLocation, useParams } from 'wouter'
+import { useCurrentUser } from '../../app/authContext'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { isPlayerReferenced, membershipStatus, playerHistory, type Membership, type Player } from '../../domain'
 import {
   Button,
   ConfirmDelete,
+  Icon,
   IconButton,
   ListRow,
   OptionRow,
@@ -28,8 +30,9 @@ import { PlayerFormSheet } from './PlayerFormSheet'
 import { playTimeText } from '../sessions/sessionText'
 import { debtItemText, membershipRange, membershipStatusText, participantStatusText } from './rosterText'
 import { useRosterWrites } from './rosterWrites'
+import { useMyPlayer } from './myPlayer'
 
-/** Chi tiết một Người chơi: tư cách, Công nợ, Kỳ thành viên, Buổi chơi, Phí tháng (user story 26). */
+/** Chi tiết một Người chơi: tư cách, Tài khoản Liên kết, Công nợ, Kỳ thành viên, Buổi chơi, Phí tháng (user story 26). */
 export function PlayerScreen() {
   const { playerId } = useParams<{ playerId: string }>()
   const { group, data } = useCurrentGroup()
@@ -62,6 +65,8 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
   const status = membershipStatus(data.memberships, player.id, month)
   const history = playerHistory(data, ledger, player.id)
   const referenced = isPlayerReferenced(data, player.id)
+  const user = useCurrentUser()
+  const isMine = player.accountId === user.uid
   const hasOpenMembership = status.kind === 'member' || status.kind === 'upcoming'
 
   return (
@@ -92,6 +97,8 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
             </Button>
           )}
         </div>
+
+        <AccountPanel player={player} />
 
         <Panel
           icon="alert"
@@ -180,7 +187,16 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         </Panel>
 
         <div style={{ marginTop: 24 }}>
-          {referenced ? (
+          {isMine ? (
+            <OptionRow
+              icon="trash"
+              title="Xoá Người chơi"
+              subtitle="Không xoá được Người chơi của Thủ quỹ."
+              danger
+              disabled
+              trailing={null}
+            />
+          ) : referenced ? (
             <p className="note">
               Không xoá được Người chơi đã có trong Kỳ thành viên, Buổi chơi hoặc Phí tháng. Muốn thôi là Thành viên cố
               định thì dùng Rời nhóm; lịch sử được giữ nguyên.
@@ -211,6 +227,66 @@ function PlayerDetail({ player, back }: { player: Player; back: string }) {
         onCancel={() => setConfirmingDelete(false)}
       />
     </Screen>
+  )
+}
+
+/**
+ * Khối Tài khoản: Liên kết của Người chơi này. Người chơi của Thủ quỹ thì hiện "Tài khoản của bạn" kèm
+ * email, không Huỷ liên kết được. Người chơi chưa Liên kết thì Thủ quỹ chưa có Liên kết trong Nhóm bấm
+ * "Đây là tôi" để tự Liên kết.
+ */
+function AccountPanel({ player }: { player: Player }) {
+  const user = useCurrentUser()
+  const myPlayer = useMyPlayer()
+  const writes = useRosterWrites()
+  const toast = useToast()
+  const linked = player.accountId !== undefined
+  const mine = player.accountId === user.uid
+
+  return (
+    <Panel
+      icon="users"
+      title="Tài khoản"
+      label="Khối Tài khoản"
+      aside={
+        linked && (
+          <span className="link-mark-inline" role="img" aria-label="Đã Liên kết">
+            <Icon name="link" />
+          </span>
+        )
+      }
+    >
+      {mine ? (
+        <div className="list-row">
+          <span className="round-icon" aria-hidden="true">
+            <Icon name="link" />
+          </span>
+          <div className="grow">
+            <b>Tài khoản của bạn</b>
+            <small>{user.email}</small>
+          </div>
+          <Tag tone="good">Thủ quỹ</Tag>
+        </div>
+      ) : linked ? (
+        <p className="panel-note">Đã Liên kết với một Tài khoản khác.</p>
+      ) : (
+        <>
+          <p className="panel-note">Chưa có Tài khoản nào Liên kết với {player.name}.</p>
+          {!myPlayer && (
+            <Button
+              full
+              icon="link"
+              onClick={() => {
+                writes.linkMe(player.id)
+                toast(`Đã Liên kết bạn với ${player.name}`)
+              }}
+            >
+              Đây là tôi
+            </Button>
+          )}
+        </>
+      )}
+    </Panel>
   )
 }
 

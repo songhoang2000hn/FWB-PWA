@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
+import { useCurrentUser } from '../../app/authContext'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
@@ -29,6 +30,7 @@ import { membershipStatusText } from './rosterText'
  */
 export function RosterScreen() {
   const { group, data, today } = useCurrentGroup()
+  const { uid } = useCurrentUser()
   const month = today.slice(0, 7)
   const [, navigate] = useLocation()
   const [query, setQuery] = useState('')
@@ -65,7 +67,7 @@ export function RosterScreen() {
         </SectionTitle>
         <div role="list" aria-label="Thành viên cố định">
           {shownMembers.map(({ player, status }) => (
-            <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
+            <PlayerRow key={player.id} player={player} status={status} me={player.accountId === uid} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
         {membersCut && list.loader && <MoreLoader {...list.loader} />}
@@ -74,7 +76,7 @@ export function RosterScreen() {
         <SectionTitle>Người chơi khác ({others.length})</SectionTitle>
         <div role="list" aria-label="Người chơi khác">
           {shownOthers.map(({ player, status }) => (
-            <PlayerRow key={player.id} player={player} status={status} onOpen={open} onActions={setActionsFor} />
+            <PlayerRow key={player.id} player={player} status={status} me={player.accountId === uid} onOpen={open} onActions={setActionsFor} />
           ))}
         </div>
         {!membersCut && list.loader && <MoreLoader {...list.loader} />}
@@ -109,14 +111,20 @@ const TAGS: Record<MembershipStatus['kind'], { tone: 'member' | 'guest' | 'neutr
   guest: { tone: 'guest', label: 'Khách' },
 }
 
+/**
+ * Một dòng Danh bạ. Người chơi đã Liên kết có icon Liên kết trên avatar; dòng của chính mình (Liên kết với
+ * Tài khoản đang đăng nhập) có thêm tag "Bạn".
+ */
 function PlayerRow({
   player,
   status,
+  me,
   onOpen,
   onActions,
 }: {
   player: Player
   status: MembershipStatus
+  me: boolean
   onOpen: (player: Player) => void
   onActions: (playerId: string) => void
 }) {
@@ -124,9 +132,15 @@ function PlayerRow({
   const hasActions = status.kind === 'member' || status.kind === 'upcoming'
   return (
     <div role="listitem" className="list-row row-link">
-      <Initials name={player.name} />
+      <Initials name={player.name} linked={player.accountId !== undefined} />
       <button type="button" className="row-button" onClick={() => onOpen(player)}>
         <b>{player.name}</b> <Tag tone={tag.tone}>{tag.label}</Tag>
+        {me && (
+          <>
+            {' '}
+            <Tag>Bạn</Tag>
+          </>
+        )}
         <small>
           {membershipStatusText(status)}
           {player.note ? ` · ${player.note}` : ''}

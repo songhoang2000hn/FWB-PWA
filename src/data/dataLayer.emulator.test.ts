@@ -56,7 +56,7 @@ describe('Lớp dữ liệu', () => {
   beforeAll(async () => {
     ;({ data: thuQuy, uid: thuQuyUid } = await signedInAs('thu-quy'))
     before = Date.now()
-    const group = thuQuy.createGroup({ name: 'Cầu lông tối thứ Ba', opening })
+    const group = thuQuy.createGroup({ name: 'Cầu lông tối thứ Ba', opening, myPlayerName: 'Hoàng' })
     groupId = group.id
     await group.committed
 
@@ -86,7 +86,10 @@ describe('Lớp dữ liệu', () => {
     await thuQuy.markMonthlyFeePaid(groupId, '2026-02', an.id, '2026-02-02')
     after = Date.now()
 
+    const { data: loaded } = await loadGroup(thuQuy, groupId)
     ids = {
+      // Người chơi của Thủ quỹ, tạo cùng batch với Nhóm.
+      me: loaded.players.find((p) => p.accountId === thuQuyUid)!.id,
       an: an.id,
       binh: binh.id,
       membership: membership.id,
@@ -107,6 +110,7 @@ describe('Lớp dữ liệu', () => {
       players: byId([
         { id: ids.an, createdAt, name: 'An', note: 'Tay trái' },
         { id: ids.binh, createdAt, name: 'Bình' },
+        { id: ids.me, createdAt, name: 'Hoàng', accountId: thuQuyUid },
       ]),
       memberships: [{ id: ids.membership, createdAt, playerId: ids.an, startMonth: '2026-01', endMonth: null }],
       monthlyFees: [
@@ -216,8 +220,15 @@ describe('Lớp dữ liệu', () => {
     expect(seen.at(-1)).toBe(2)
   })
 
+  it('tạo Nhóm thì Danh bạ có sẵn Người chơi của Thủ quỹ: Liên kết với Tài khoản, là Khách', async () => {
+    const { data } = await loadGroup(thuQuy, groupId)
+    const mine = data.players.filter((p) => p.accountId === thuQuyUid)
+    expect(mine.map((p) => p.name)).toEqual(['Hoàng'])
+    expect(data.memberships.some((m) => m.playerId === mine[0]!.id)).toBe(false)
+  })
+
   it('danh sách Nhóm chỉ gồm Nhóm của mình, sắp theo thời điểm tạo', async () => {
-    const second = thuQuy.createGroup({ name: 'Cuối tuần', opening, fundQr: '000201010212' })
+    const second = thuQuy.createGroup({ name: 'Cuối tuần', opening, fundQr: '000201010212', myPlayerName: 'Hoàng' })
     await second.committed
     const groups = await new Promise<{ id: string; fundQr?: string }[]>((resolve, reject) => {
       const stop = thuQuy.subscribeGroups(thuQuyUid, (list) => (stop(), resolve(list)), reject)

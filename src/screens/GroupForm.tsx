@@ -8,10 +8,16 @@ export interface GroupFormValues {
   opening: Opening
   /** QR Quỹ (chuỗi thanh toán); không có là Nhóm chưa có QR Quỹ. */
   fundQr?: string
+  /**
+   * Chỉ khi tạo Nhóm: tên của Thủ quỹ trong Danh bạ (Người chơi Liên kết với Tài khoản của mình). Có trong
+   * `initial` thì form hiện ô "Tên của bạn trong Danh bạ" (bắt buộc).
+   */
+  myPlayerName?: string
 }
 
 interface Draft {
   name: string
+  myPlayerName: string | undefined
   date: string
   balance: Vnd | null
   shuttleCount: number
@@ -24,6 +30,7 @@ type Errors = Partial<Record<keyof Draft, string>>
 function validate(draft: Draft): Errors {
   const errors: Errors = {}
   if (!draft.name.trim()) errors.name = 'Nhập tên Nhóm.'
+  if (draft.myPlayerName !== undefined && !draft.myPlayerName.trim()) errors.myPlayerName = 'Nhập tên của bạn.'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) errors.date = 'Chọn ngày Mở sổ.'
   if (draft.balance === null) errors.balance = 'Nhập Số dư mở sổ (0 nếu Quỹ chưa có tiền).'
   if (draft.shuttleCount > 0 && draft.shuttleValue === null) errors.shuttleValue = 'Nhập tổng giá trị số cầu đang có.'
@@ -39,9 +46,17 @@ export interface GroupFormProps {
   onSubmit: (values: GroupFormValues) => void
 }
 
-/** Form tên Nhóm, QR Quỹ (không bắt buộc) và Mở sổ, dùng cho cả tạo Nhóm và sửa Nhóm. */
+/**
+ * Form tên Nhóm, QR Quỹ (không bắt buộc) và Mở sổ, dùng cho cả tạo Nhóm và sửa Nhóm. Khi tạo Nhóm có thêm
+ * tên của Thủ quỹ trong Danh bạ (`initial.myPlayerName`).
+ */
 export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupFormProps) {
-  const [draft, setDraft] = useState<Draft>({ name: initial.name, ...initial.opening, fundQr: initial.fundQr })
+  const [draft, setDraft] = useState<Draft>({
+    name: initial.name,
+    myPlayerName: initial.myPlayerName,
+    ...initial.opening,
+    fundQr: initial.fundQr,
+  })
   const [showErrors, setShowErrors] = useState(false)
   const errors = showErrors ? validate(draft) : {}
   const set = <K extends keyof Draft>(key: K) => (value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
@@ -61,6 +76,7 @@ export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupF
         shuttleValue: draft.shuttleCount > 0 ? (draft.shuttleValue ?? 0) : 0,
       },
       fundQr: draft.fundQr,
+      myPlayerName: draft.myPlayerName?.trim().replace(/\s+/g, ' '),
     })
   }
 
@@ -75,6 +91,17 @@ export function GroupForm({ initial, submitLabel, submitting, onSubmit }: GroupF
         autoComplete="off"
         maxLength={80}
       />
+      {draft.myPlayerName !== undefined && (
+        <TextField
+          label="Tên của bạn trong Danh bạ"
+          hint="Bạn được thêm vào Danh bạ (là Khách) và Liên kết với tài khoản này."
+          value={draft.myPlayerName}
+          onChange={set('myPlayerName')}
+          error={errors.myPlayerName}
+          autoComplete="off"
+          maxLength={80}
+        />
+      )}
       <SectionTitle>QR Quỹ</SectionTitle>
       <FundQrField value={draft.fundQr} onChange={set('fundQr')} />
       <SectionTitle>Mở sổ</SectionTitle>

@@ -1,4 +1,5 @@
-// Security Rules (firestore.rules) trên Firestore emulator: chỉ chủ Nhóm đọc/ghi Nhóm và mọi subcollection.
+// Security Rules (firestore.rules) trên Firestore emulator: chỉ chủ Nhóm đọc/ghi Nhóm và mọi subcollection;
+// Liên kết (`accountId` của Người chơi) chỉ gán được uid của chính chủ Nhóm.
 import {
   assertFails,
   assertSucceeds,
@@ -17,6 +18,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Firestore,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
@@ -119,6 +121,58 @@ describe('Security Rules — chủ Nhóm', () => {
 
   it('không ghi được vào subcollection lạ', async () => {
     await assertFails(setDoc(doc(asOwner(), 'groups/g1/balances/x'), { amount: 1 }))
+  })
+})
+
+describe('Security Rules — Liên kết (accountId của Người chơi)', () => {
+  it('chủ Nhóm gán accountId là uid của mình thì được, cả khi thêm mới lẫn khi sửa', async () => {
+    const db = asOwner()
+    await assertSucceeds(setDoc(doc(db, 'groups/g1/players/p2'), { name: 'Chủ', accountId: 'chu', createdAt: 1 }))
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1/players/p1'), { accountId: 'chu' }))
+  })
+
+  it('chủ Nhóm gán accountId là uid người khác thì bị chặn', async () => {
+    const db = asOwner()
+    await assertFails(setDoc(doc(db, 'groups/g1/players/p2'), { name: 'Bình', accountId: 'khac', createdAt: 1 }))
+    await assertFails(updateDoc(doc(db, 'groups/g1/players/p1'), { accountId: 'khac' }))
+  })
+
+  it('chủ Nhóm sửa tên Người chơi đã Liên kết với Tài khoản khác thì giữ nguyên Liên kết được', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore() as unknown as Firestore, 'groups/g1/players/p3'), { ...player, accountId: 'nguoi-xem' })
+    })
+    const db = asOwner()
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1/players/p3'), { name: 'An Nguyễn' }))
+    await assertFails(updateDoc(doc(db, 'groups/g1/players/p3'), { accountId: 'khac' }))
+  })
+
+  it('tạo Nhóm kèm Người chơi của chủ Nhóm trong cùng một batch', async () => {
+    const db = asOwner()
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'groups/g7'), group)
+    batch.set(doc(db, 'groups/g7/players/me'), { name: 'Chủ', accountId: 'chu', createdAt: 1 })
+    await assertSucceeds(batch.commit())
+  })
+
+  it('không xoá được Người chơi đang Liên kết; chưa Liên kết thì xoá được', async () => {
+    const db = asOwner()
+    await assertSucceeds(updateDoc(doc(db, 'groups/g1/players/p1'), { accountId: 'chu' }))
+    await assertFails(deleteDoc(doc(db, 'groups/g1/players/p1')))
+    await assertSucceeds(setDoc(doc(db, 'groups/g1/players/p2'), player))
+    await assertSucceeds(deleteDoc(doc(db, 'groups/g1/players/p2')))
+  })
+
+  it('người ngoài Nhóm không ghi được accountId, kể cả uid của chính mình', async () => {
+    const db = asOther()
+    await assertFails(updateDoc(doc(db, 'groups/g1/players/p1'), { accountId: 'khac' }))
+    await assertFails(setDoc(doc(db, 'groups/g1/players/p2'), { name: 'Khác', accountId: 'khac', createdAt: 1 }))
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'groups/g1/players/p2'), { name: 'Khác', accountId: 'khac', createdAt: 1 })
+    await assertFails(batch.commit())
+  })
+
+  it('chưa đăng nhập thì không ghi được Người chơi', async () => {
+    await assertFails(setDoc(doc(asGuest(), 'groups/g1/players/p2'), { name: 'Khách', accountId: 'chu', createdAt: 1 }))
   })
 })
 

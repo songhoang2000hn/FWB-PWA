@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
+import { useCurrentUser } from '../app/authContext'
 import { useGroups } from '../app/groupsContext'
 import { paths } from '../app/routes'
 import { dataLayer, type Created } from '../data'
@@ -12,13 +13,14 @@ const COMMIT_WAIT_MS = 5000
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Tạo Nhóm kèm Mở sổ. Khi Thủ quỹ chưa có Nhóm đang dùng nào, đây là màn hình đầu tiên sau đăng nhập; nếu
+ * Tạo Nhóm kèm Mở sổ; Thủ quỹ được thêm vào Danh bạ (là Khách) và Liên kết luôn với Người chơi đó. Khi Thủ quỹ chưa có Nhóm đang dùng nào, đây là màn hình đầu tiên sau đăng nhập; nếu
  * khi đó còn Nhóm đã xoá thì hiện kèm để Khôi phục (màn Các Nhóm cần một Nhóm đang mở mới vào được).
  */
 export function NewGroupScreen() {
   const [, navigate] = useLocation()
   const toast = useToast()
   const groups = useGroups()
+  const user = useCurrentUser()
   const lists = groups.status === 'ready' ? splitGroups(groups.groups) : null
   const firstGroup = lists !== null && lists.active.length === 0
   const deleted = firstGroup ? lists.deleted : []
@@ -28,7 +30,7 @@ export function NewGroupScreen() {
   async function create(values: GroupFormValues) {
     let created: Created
     try {
-      created = dataLayer.createGroup(values)
+      created = dataLayer.createGroup({ ...values, myPlayerName: values.myPlayerName ?? user.displayName ?? '' })
     } catch {
       toast('Không tạo được Nhóm. Thử lại sau.')
       return
@@ -56,7 +58,11 @@ export function NewGroupScreen() {
         <p className="pad note">Mỗi Nhóm có Quỹ, Kho cầu và Danh bạ riêng. Bạn có thể tạo thêm Nhóm sau.</p>
       )}
       <GroupForm
-        initial={{ name: '', opening: { date: todayInVietnam(), balance: 0, shuttleCount: 0, shuttleValue: 0 } }}
+        initial={{
+          name: '',
+          myPlayerName: user.displayName ?? '',
+          opening: { date: todayInVietnam(), balance: 0, shuttleCount: 0, shuttleValue: 0 },
+        }}
         submitLabel="Tạo Nhóm"
         submitting={creating}
         onSubmit={create}

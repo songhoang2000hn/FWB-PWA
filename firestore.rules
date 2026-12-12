@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Chỉ chủ Nhóm (uid bằng `ownerId`) đọc và ghi Nhóm cùng mọi subcollection (ADR 0001, spec #1).
-// `roles` để sẵn cho người xem sau này, hiện chưa cấp quyền gì.
+// `roles` để sẵn cho Người xem sau này, hiện chưa cấp quyền gì.
+// Liên kết (`accountId` của Người chơi): chỉ chủ Nhóm ghi được, và chỉ gán được uid của chính mình.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -28,6 +29,22 @@ service cloud.firestore {
       return validFundQr(data) && validDeletedAt(data);
     }
 
+    // Như `ownsGroup` nhưng đọc Nhóm sau khi ghi xong: tạo Nhóm ghi luôn Người chơi của Thủ quỹ trong
+    // cùng batch, lúc đó tài liệu Nhóm chưa có trước khi ghi. Chỉ dùng được trong luật ghi.
+    function ownsGroupAfter(groupId) {
+      return signedIn()
+        && getAfter(/databases/$(database)/documents/groups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
+    // Liên kết sau khi ghi: không có, là uid của chính người ghi, hoặc giữ nguyên Liên kết đang có (sửa tên,
+    // ghi chú của Người chơi đã Liên kết). Bỏ Liên kết thì được.
+    function validLink() {
+      let after = request.resource.data;
+      return !('accountId' in after)
+        || after.accountId == request.auth.uid
+        || (resource != null && 'accountId' in resource.data && after.accountId == resource.data.accountId);
+    }
+
     match /groups/{groupId} {
       allow read, delete: if signedIn() && resource.data.ownerId == request.auth.uid;
       // Chỉ tạo Nhóm cho chính mình.
@@ -40,9 +57,17 @@ service cloud.firestore {
         && request.resource.data.ownerId == resource.data.ownerId
         && validGroup(request.resource.data);
 
+      // Danh bạ. Người chơi đang Liên kết thì không xoá được.
+      match /players/{playerId} {
+        allow read: if ownsGroup(groupId);
+        allow create: if ownsGroupAfter(groupId) && validLink();
+        allow update: if ownsGroup(groupId) && validLink();
+        allow delete: if ownsGroup(groupId) && !('accountId' in resource.data);
+      }
+
       match /{collection}/{recordId} {
         allow read, write: if ownsGroup(groupId)
-          && collection in ['players', 'memberships', 'monthlyFees', 'sessions',
+          && collection in ['memberships', 'monthlyFees', 'sessions',
                             'shuttlePurchases', 'otherTransactions', 'adjustments'];
       }
     }

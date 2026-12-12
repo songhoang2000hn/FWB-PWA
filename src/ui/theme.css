@@ -1851,6 +1851,10 @@ dialog.sheet:focus {
   padding: 0 14px;
 }
 
+.panel-body > .btn:last-child {
+  margin-bottom: 14px;
+}
+
 .panel-note {
   padding: var(--space-3) 0;
   color: var(--mute);
@@ -1938,6 +1942,93 @@ dialog.sheet:focus {
   color: var(--warn);
 }
 
+/* Người chơi đã Liên kết: icon Liên kết nhỏ đè lên góc avatar (kiểu B trong prototype nhánh `prototype/account-linking`). */
+.avatar-linked {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.link-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--link);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.link-mark svg.icon {
+  width: 13px;
+  height: 13px;
+}
+
+.link-mark-inline {
+  display: inline-grid;
+  place-items: center;
+  color: var(--link);
+}
+
+.link-mark-inline svg.icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Gợi ý Liên kết trên Tổng quan (Nhóm cũ, Thủ quỹ chưa có Người chơi của mình). */
+.link-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-1) var(--space-4) var(--space-3);
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.link-banner > svg.icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.link-banner b,
+.link-banner small {
+  display: block;
+}
+
+.link-banner small {
+  font-size: 13px;
+  opacity: 0.85;
+  margin: 2px 0 10px;
+}
+
+.link-banner .icon-button {
+  color: inherit;
+  margin: -10px -10px 0 0;
+}
+
+/* Khối Tài khoản ở chi tiết Người chơi: ô tròn chứa icon Liên kết. */
+.round-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--panel);
+  color: var(--link);
+}
+
+.round-icon svg.icon {
+  width: 18px;
+  height: 18px;
+}
+
 /* ---------- Sheet chọn nhiều ---------- */
 .pick-box {
   width: 24px;
@@ -1958,7 +2049,12 @@ dialog.sheet:focus {
   stroke-width: 3;
 }
 
-.pick-row[aria-pressed='true'] .pick-box {
+.pick-box.radio {
+  border-radius: 50%;
+}
+
+.pick-row[aria-pressed='true'] .pick-box,
+.pick-row[aria-checked='true'] .pick-box {
   background: var(--good);
   border-color: var(--good);
   color: #fff;
