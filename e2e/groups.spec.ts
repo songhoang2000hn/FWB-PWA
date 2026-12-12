@@ -198,3 +198,26 @@ test('màn Các Nhóm: Nhóm đang xem đầu tiên, hiện dần khi cuộn, t�
   await expect(page.getByText('Đã chuyển sang Sân Ánh Dương')).toBeVisible()
   await expect(fundBalance(page)).toHaveText('300.000đ')
 })
+
+test('sheet Chọn Nhóm: nút "Tất cả" mở màn Các Nhóm', async ({ page }) => {
+  const user = uniqueUser()
+  const uid = await createGoogleAccount(user)
+  const groupId = await seedGroup(uid, toiThuBa)
+  await seedGroup(uid, sangChuNhat)
+  // Mở app thì vào Nhóm đang dùng đầu tiên theo A–Z.
+  await page.goto('/')
+  await signIn(page, user)
+  await expect(fundBalance(page)).toHaveText('500.000đ')
+
+  await page.getByRole('button', groupButton(toiThuBa.name)).click()
+  const sheet = page.getByRole('dialog', { name: 'Chọn Nhóm' })
+  // "Tất cả" đứng bên trái "Tạo Nhóm mới".
+  const all = sheet.getByRole('button', { name: 'Tất cả' })
+  const create = sheet.getByRole('button', { name: 'Tạo Nhóm mới' })
+  expect((await all.boundingBox())!.x).toBeLessThan((await create.boundingBox())!.x)
+  await all.click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('heading', { level: 1, name: 'Các Nhóm' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/groups/${groupId}/groups$`))
+  await expect(page.getByRole('list', { name: 'Các Nhóm' }).getByRole('listitem')).toHaveCount(2)
+})

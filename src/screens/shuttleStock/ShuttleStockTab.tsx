@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter'
 import { useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import type { ShuttleStockEntry, YearMonth } from '../../domain'
+import { SHUTTLES_PER_TUBE, type ShuttleStockEntry, type YearMonth } from '../../domain'
 import {
   Button,
   Dock,
@@ -41,8 +41,10 @@ export function ShuttleStockTab() {
         <div className="figure" data-testid="shuttle-count">
           {formatNumber(count)} quả
         </div>
-        <div className="label" data-testid="shuttle-summary">
-          {formatTubes(count)} · {averageCostLabel(averageCost)}
+        {/* Chưa đủ một Ống cầu (hoặc Kho cầu âm) thì phần quy đổi chỉ lặp lại số quả ở trên, nên bỏ. */}
+        <div className="label hero-sub" data-testid="shuttle-summary">
+          {count >= SHUTTLES_PER_TUBE && `${formatTubes(count)} · `}
+          {averageCostLabel(averageCost)}
         </div>
       </section>
       <div className="pad">

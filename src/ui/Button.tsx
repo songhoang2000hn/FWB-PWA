@@ -14,7 +14,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * Nút chữ. `primary` cho thao tác chính của màn hình, `danger` cho xoá/đăng xuất, `cancel` cho nút Huỷ
+ * Nút chữ (có thể chỉ có icon, khi đó cần `aria-label`). `primary` cho thao tác chính của màn hình, `danger` cho xoá/đăng xuất, `cancel` cho nút Huỷ
  * (chữ đỏ trên nền nhạt, để nhận ra ngay là thao tác bỏ đi).
  */
 export function Button({
@@ -29,7 +29,9 @@ export function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
-  const classes = ['btn', variant !== 'default' && variant, size === 'sm' && 'sm', full && 'full', className]
+  // Chỉ có icon (không có chữ): nút vuông, tên cho trình đọc màn hình lấy từ `aria-label`.
+  const iconOnly = icon && (children === undefined || children === null || children === false)
+  const classes = ['btn', variant !== 'default' && variant, size === 'sm' && 'sm', full && 'full', iconOnly && 'icon-only', className]
   return (
     <button type={type} className={classes.filter(Boolean).join(' ')} disabled={disabled || busy} {...rest}>
       {busy ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}

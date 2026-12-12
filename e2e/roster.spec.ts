@@ -57,6 +57,7 @@ test('Danh bạ: thêm Người chơi, thêm Thành viên cố định, sửa t�
   await sheet.getByRole('button', { name: 'Tháng trước' }).click()
   await sheet.getByLabel('Tên Người chơi').fill('Văn Hoàng')
   await sheet.getByRole('button', { name: /Thêm “Văn Hoàng”/ }).click()
+  await sheet.getByRole('button', { name: 'Thêm 1 người' }).click()
   await expect(sheet).toBeHidden()
   await expect(membersList(page).getByRole('listitem').filter({ hasText: 'Văn Hoàng' })).toContainText(`Từ ${monthText(month)}`)
 

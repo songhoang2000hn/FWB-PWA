@@ -44,6 +44,7 @@ test.describe('smoke', () => {
     await memberSheet.getByRole('button', { name: 'Tháng trước' }).click()
     await memberSheet.getByLabel('Tên Người chơi').fill('An')
     await memberSheet.getByRole('button', { name: /Thêm “An”/ }).click()
+    await memberSheet.getByRole('button', { name: 'Thêm 1 người' }).click()
     await expect(memberSheet).toBeHidden()
     await expect(page.getByRole('list', { name: 'Thành viên cố định' }).getByRole('listitem').filter({ hasText: 'An' })).toContainText(
       `Từ ${monthText(month)}`,
