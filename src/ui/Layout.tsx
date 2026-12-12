@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { IconButton } from './Button'
 import { useGoBack } from './history'
 import { Icon, type IconName } from './Icon'
+import { useTopBarExtra } from './topBarExtra'
 
 /**
  * Khung một màn hình: cột điện thoại, chừa chỗ cho thanh tab (`withTabs`) và thanh thao tác dưới
@@ -26,15 +27,17 @@ export interface TopBarProps {
   actions?: ReactNode
 }
 
-/** Header dính trên cùng, tiêu đề là `<h1>` của màn hình. */
+/** Header dính trên cùng, tiêu đề là `<h1>` của màn hình. Cuối header là `TopBarExtraContext` (chuông Thông báo). */
 export function TopBar({ title, backTo, onBack, actions }: TopBarProps) {
   const goBack = useGoBack()
+  const extra = useTopBarExtra()
   const back = onBack ?? (backTo !== undefined ? () => goBack(backTo) : undefined)
   return (
     <header className={back ? 'topbar has-back' : 'topbar'}>
       {back && <IconButton icon="back" label="Quay lại" onClick={back} />}
       <h1>{title}</h1>
       {actions}
+      {extra}
     </header>
   )
 }

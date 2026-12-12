@@ -201,6 +201,13 @@ service cloud.firestore {
       }
     }
 
+    // Dữ liệu riêng của một Tài khoản (mốc đọc Thông báo `notificationsReadAt`): chỉ chính Tài khoản đó đọc và ghi.
+    match /users/{userId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid()
+        && (!('notificationsReadAt' in request.resource.data) || request.resource.data.notificationsReadAt is timestamp);
+    }
+
     // Lời mời: collection gốc để người được mời đọc được khi chưa vào Nhóm.
     match /invitations/{invitationId} {
       function isInviter() {
@@ -220,7 +227,8 @@ service cloud.firestore {
         return resource.data.status == from && request.resource.data.status == to;
       }
 
-      // Truy vấn theo `inviterId == uid` (Thủ quỹ) hoặc `email == <email của mình>` (người được mời).
+      // Truy vấn theo `inviterId == uid` (Thủ quỹ: Lời mời đang chờ của Nhóm, Lời mời đã được trả lời cho Thông báo)
+      // hoặc `email == <email của mình>` (người được mời).
       allow read: if isInviter() || isInvitee();
       // Thủ quỹ mời vào Nhóm của mình; Lời mời Liên kết kèm Người chơi.
       allow create: if signedIn()

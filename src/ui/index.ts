@@ -75,3 +75,4 @@ export { applyThemePreference, readThemePreference, useThemePreference, type The
 export { readLocal, removeLocal, writeLocal } from './storage'
 export { LIST_BATCH, useIncrementalList } from './incrementalList'
 export { MoreLoader } from './MoreLoader'
+export { TopBarExtraContext, useTopBarExtra } from './topBarExtra'

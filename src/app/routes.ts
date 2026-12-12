@@ -15,6 +15,8 @@ export type GroupTabSegment = (typeof GROUP_TABS)[number]['segment']
 export const paths = {
   home: '/',
   newGroup: '/groups/new',
+  /** Trang Thông báo (ngoài mọi Nhóm: Thông báo gom từ mọi Nhóm). */
+  notifications: '/notifications',
   /** Trang Đồng ý Lời mời (ngoài mọi Nhóm: người được mời chưa vào Nhóm). */
   invitation(invitationId: string): string {
     return `/invitations/${encodeURIComponent(invitationId)}`
@@ -119,6 +121,7 @@ export const paths = {
 /** Mẫu route cho wouter. */
 export const routePatterns = {
   newGroup: '/groups/new',
+  notifications: '/notifications',
   invitation: '/invitations/:invitationId',
   /** Mọi trang trong một Nhóm. */
   group: '/groups/:groupId/*?',

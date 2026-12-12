@@ -111,11 +111,20 @@ describe('Thời điểm gần đây (giờ Việt Nam)', () => {
     expect(formatRelativeTime(now - 59 * 60_000, now)).toBe('59 phút trước')
   })
 
-  it('trong hôm nay ghi giờ phút, hôm qua ghi "Hôm qua", năm nay ghi ngày tháng kèm giờ, năm khác ghi ngày đầy đủ', () => {
+  it('trong hôm nay ghi giờ phút, hôm qua ghi "Hôm qua", năm nay ghi ngày tháng kèm giờ, năm khác thêm năm', () => {
     expect(formatRelativeTime(at('2026-12-12T07:30:00+07:00'), now)).toBe('07:30')
     expect(formatRelativeTime(at('2026-12-11T20:15:00+07:00'), now)).toBe('Hôm qua 20:15')
     expect(formatRelativeTime(at('2026-12-09T18:42:00+07:00'), now)).toBe('09/12 18:42')
-    expect(formatRelativeTime(at('2025-12-09T18:42:00+07:00'), now)).toBe('09/12/2025')
+    expect(formatRelativeTime(at('2025-12-09T18:42:00+07:00'), now)).toBe('09/12/2025 18:42')
+  })
+
+  it('đúng 1 giờ trước là giờ phút; mốc ngày theo giờ Việt Nam, qua năm mới', () => {
+    expect(formatRelativeTime(now - 60 * 60_000, now)).toBe('14:00')
+    // Lúc 00:10 ngày 01/01/2027: tối 31/12 là "Hôm qua", tối 30/12 đã là năm khác.
+    const newYear = at('2027-01-01T00:10:00+07:00')
+    expect(formatRelativeTime(at('2027-01-01T00:05:00+07:00'), newYear)).toBe('5 phút trước')
+    expect(formatRelativeTime(at('2026-12-31T22:00:00+07:00'), newYear)).toBe('Hôm qua 22:00')
+    expect(formatRelativeTime(at('2026-12-30T22:00:00+07:00'), newYear)).toBe('30/12/2026 22:00')
   })
 
   it('ngày theo giờ Việt Nam, kể cả khi giờ UTC còn ở hôm trước', () => {

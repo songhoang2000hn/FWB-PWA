@@ -17,6 +17,7 @@ import {
   formatVnd,
   type IconName,
   Initials,
+  useTopBarExtra,
 } from '../../ui'
 import { GroupButton, GroupSwitcherSheet } from '../GroupSwitcher'
 import { ShortcutStrip } from '../features'
@@ -43,6 +44,7 @@ export function OverviewTab() {
   const [switching, setSwitching] = useState(false)
   const canWrite = useCanWrite()
   const myPlayer = useMyPlayer()
+  const topBarExtra = useTopBarExtra()
 
   const overdue = unsettledPastSessions(ledger)
   const debtTotal = ledger.debts.reduce((sum, d) => sum + d.total, 0)
@@ -59,6 +61,7 @@ export function OverviewTab() {
           <img src="/favicon.svg" alt="FWB" width={32} height={32} />
         </span>
         <GroupButton name={group.name} viewer={!canWrite} onClick={() => setSwitching(true)} />
+        {topBarExtra}
       </header>
       <h1 className="visually-hidden">Tổng quan</h1>
       {canWrite && <SelfLinkBanner />}

@@ -59,24 +59,9 @@ export function InvitationSlider({ invitations }: { invitations: readonly Invita
 
 /**
  * Thẻ một Lời mời: avatar vuông của Nhóm, câu mời; góc dưới bên trái là tên Nhóm và thời gian (icon đồng hồ),
- * bên phải là Từ chối và Đồng ý. Đồng ý mở trang Đồng ý Lời mời.
+ * bên phải là Từ chối và Đồng ý (`InvitationActions`).
  */
 function InvitationCard({ invitation }: { invitation: Invitation }) {
-  const [, navigate] = useLocation()
-  const toast = useToast()
-  const [declining, setDeclining] = useState(false)
-
-  function decline() {
-    setDeclining(true)
-    dataLayer
-      .declineInvitation(invitation.id)
-      .then(() => toast(`Đã từ chối Lời mời của ${invitation.inviterName}`))
-      .catch(() => {
-        setDeclining(false)
-        toast('Không từ chối được. Thử lại sau.')
-      })
-  }
-
   return (
     <div role="listitem" aria-label={`Lời mời vào ${invitation.groupName}`} className="card invite-card">
       <div className="invite-card-top">
@@ -94,13 +79,40 @@ function InvitationCard({ invitation }: { invitation: Invitation }) {
             {formatRelativeTime(invitation.createdAt)}
           </span>
         </span>
-        <Button size="sm" variant="cancel" busy={declining} onClick={decline}>
-          Từ chối
-        </Button>
-        <Button size="sm" variant="primary" onClick={() => navigate(paths.invitation(invitation.id))}>
-          Đồng ý
-        </Button>
+        <InvitationActions invitation={invitation} />
       </div>
     </div>
+  )
+}
+
+/**
+ * Hai nút trả lời một Lời mời đang chờ (thẻ Lời mời, dòng Thông báo): Từ chối (đỏ, toast "Đã từ chối Lời mời của
+ * <Thủ quỹ>") và Đồng ý (mở trang Đồng ý Lời mời).
+ */
+export function InvitationActions({ invitation }: { invitation: Invitation }) {
+  const [, navigate] = useLocation()
+  const toast = useToast()
+  const [declining, setDeclining] = useState(false)
+
+  function decline() {
+    setDeclining(true)
+    dataLayer
+      .declineInvitation(invitation.id)
+      .then(() => toast(`Đã từ chối Lời mời của ${invitation.inviterName}`))
+      .catch(() => {
+        setDeclining(false)
+        toast('Không từ chối được. Thử lại sau.')
+      })
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="cancel" busy={declining} onClick={decline}>
+        Từ chối
+      </Button>
+      <Button size="sm" variant="primary" onClick={() => navigate(paths.invitation(invitation.id))}>
+        Đồng ý
+      </Button>
+    </>
   )
 }
