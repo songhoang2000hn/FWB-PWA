@@ -20,6 +20,14 @@ export function isPlayerReferenced(
   )
 }
 
+/**
+ * Người chơi Liên kết với Tài khoản `accountId` trong Danh bạ của một Nhóm (ví dụ Người chơi của chính
+ * Thủ quỹ); `undefined` khi Tài khoản đó chưa Liên kết. Mỗi Tài khoản có tối đa một Liên kết trong một Nhóm.
+ */
+export function linkedPlayer(players: readonly Player[], accountId: string): Player | undefined {
+  return players.find((p) => p.accountId === accountId)
+}
+
 /** Tên đã chuẩn hoá để so: bỏ khoảng trắng thừa, không phân biệt hoa thường. */
 function nameKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveLedger, isPlayerReferenced, playerHistory, playerNameTaken } from './index'
+import { deriveLedger, isPlayerReferenced, linkedPlayer, playerHistory, playerNameTaken } from './index'
 import { absentNotCounted, aGroup, present } from './testing/groupBuilder'
 
 describe('Người chơi đã được tham chiếu (không xoá được)', () => {
@@ -92,5 +92,23 @@ describe('Lịch sử của một Người chơi', () => {
   it('Người chơi chưa có gì thì mọi phần đều rỗng', () => {
     const empty = playerHistory(group, ledger, 'Không có')
     expect(empty).toEqual({ memberships: [], sessions: [], monthlyFeesPaid: [], debt: null })
+  })
+})
+
+describe('Người chơi Liên kết với một Tài khoản (Người chơi của tôi)', () => {
+  const { players } = aGroup()
+    .player('An', { accountId: 'uid-thu-quy' })
+    .player('Bình', { accountId: 'uid-nguoi-xem' })
+    .player('Cường')
+    .build()
+
+  it('tìm được Người chơi có accountId là uid của mình', () => {
+    expect(linkedPlayer(players, 'uid-thu-quy')?.name).toBe('An')
+    expect(linkedPlayer(players, 'uid-nguoi-xem')?.name).toBe('Bình')
+  })
+
+  it('Tài khoản chưa Liên kết thì không có Người chơi nào', () => {
+    expect(linkedPlayer(players, 'uid-khac')).toBeUndefined()
+    expect(linkedPlayer([], 'uid-thu-quy')).toBeUndefined()
   })
 })

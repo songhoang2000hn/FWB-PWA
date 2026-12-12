@@ -103,10 +103,11 @@ export class GroupBuilder {
   }
 
   /** Thêm Người chơi vào Danh bạ; `id` mặc định là tên. */
-  player(name: string, overrides: RecordOverrides & { note?: string } = {}): this {
+  player(name: string, overrides: RecordOverrides & { note?: string; accountId?: string } = {}): this {
     const record: Player = { ...this.base('player', overrides), name }
     if (overrides.id === undefined) record.id = name
     if (overrides.note !== undefined) record.note = overrides.note
+    if (overrides.accountId !== undefined) record.accountId = overrides.accountId
     this.data.players.push(record)
     return this
   }

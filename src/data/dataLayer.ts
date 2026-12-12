@@ -3,11 +3,15 @@
 //
 // Cấu trúc Firestore:
 //   groups/{groupId}                 { name, ownerId, roles, opening, fundQr?, createdAt, deletedAt? }
-//   groups/{groupId}/players/{id}    Người chơi
+//   groups/{groupId}/players/{id}    Người chơi { name, note?, accountId?, createdAt }
 //   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
 //   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
 // `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
 // `deletedAt` (Xoá Nhóm, xoá mềm) cũng lưu dạng Timestamp do client gán; Khôi phục thì xoá trường này.
+// `accountId` của Người chơi là uid của Tài khoản Liên kết với người đó (GLOSSARY: Liên kết). Trong một Nhóm,
+// mỗi uid Liên kết với nhiều nhất một Người chơi: Security Rules không truy vấn được nên app giữ điều này
+// (chỉ cho Liên kết khi Tài khoản chưa có Người chơi nào, xem `linkedPlayer`). Tạo Nhóm thì ghi luôn Người chơi
+// của Thủ quỹ (là Khách, không có Kỳ thành viên) trong cùng batch với tài liệu Nhóm.
 
 import {
   GoogleAuthProvider,
@@ -29,6 +33,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
   type DocumentReference,
   type DocumentSnapshot,
@@ -130,8 +135,11 @@ export interface DataLayer {
     onNext: (groups: Group[], fromCache: boolean) => void,
     onError?: (error: Error) => void,
   ): Unsubscribe
-  /** Tạo Nhóm kèm Mở sổ (và QR Quỹ nếu có), chủ là người đang đăng nhập. Ném lỗi nếu chưa đăng nhập. */
-  createGroup(input: { name: string; opening: Opening; fundQr?: string }): Created
+  /**
+   * Tạo Nhóm kèm Mở sổ (và QR Quỹ nếu có), chủ là người đang đăng nhập. Cùng một batch, thêm vào Danh bạ
+   * Người chơi `myPlayerName` (là Khách) Liên kết với Tài khoản này. Ném lỗi nếu chưa đăng nhập.
+   */
+  createGroup(input: { name: string; opening: Opening; fundQr?: string; myPlayerName: string }): Created
   /** Sửa tên Nhóm, Mở sổ (thay cả khối Mở sổ) và/hoặc QR Quỹ (`fundQr: null` là xoá QR Quỹ). */
   updateGroup(groupId: string, patch: { name?: string; opening?: Opening; fundQr?: string | null }): Promise<void>
   /** Xoá Nhóm (xoá mềm): ghi `deletedAt`, không đụng tới subcollection nào. Promise xong khi server đã nhận. */
@@ -226,12 +234,15 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
         onError,
       )
     },
-    createGroup({ name, opening, fundQr }) {
+    createGroup({ name, opening, fundQr, myPlayerName }) {
       const ownerId = auth.currentUser?.uid
       if (!ownerId) throw new Error('Cần đăng nhập trước khi tạo Nhóm.')
       const ref = doc(collection(db, 'groups'))
-      const committed = setDoc(ref, withoutUndefined({ name, ownerId, roles: {}, opening, fundQr, createdAt: Timestamp.now() }))
-      return { id: ref.id, committed }
+      const createdAt = Timestamp.now()
+      const batch = writeBatch(db)
+      batch.set(ref, withoutUndefined({ name, ownerId, roles: {}, opening, fundQr, createdAt }))
+      batch.set(doc(recordsRef(ref.id, 'players')), { name: myPlayerName, accountId: ownerId, createdAt })
+      return { id: ref.id, committed: batch.commit() }
     },
     updateGroup(groupId, { fundQr, ...rest }) {
       const qr = fundQr === undefined ? {} : { fundQr: fundQr ?? deleteField() }

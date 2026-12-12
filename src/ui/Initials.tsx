@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import { nameInitials } from './nameInitials'
 
 /** Số màu nền của avatar chữ (lớp `.initials.tone-0` … `.tone-5` trong theme.css). */
@@ -12,6 +13,8 @@ function toneOf(seed: string): number {
 /**
  * Avatar tròn chứa chữ ngắn: viết tắt tên Người chơi (`name`), hoặc chữ cho sẵn (`text`, ví dụ thứ `T6`).
  * Màu nền cố định theo `seed` (mặc định là tên/chữ). Chỉ để trang trí: tên đầy đủ luôn hiện bên cạnh.
+ * `linked`: Người chơi đã Liên kết với một Tài khoản, có icon Liên kết nhỏ đè lên góc dưới bên phải
+ * (icon này có nhãn "Đã Liên kết" cho trình đọc màn hình).
  */
 export function Initials({
   name,
@@ -19,6 +22,7 @@ export function Initials({
   seed,
   tone,
   shape = 'circle',
+  linked,
 }: {
   name?: string
   text?: string
@@ -26,12 +30,22 @@ export function Initials({
   tone?: 'weekday' | 'weekend'
   /** Tròn cho người, vuông bo góc cho ngày (thứ của Buổi chơi). */
   shape?: 'circle' | 'square'
+  linked?: boolean
 }) {
   const label = text ?? nameInitials(name ?? '')
   const toneClass = tone ?? `tone-${toneOf(seed ?? name ?? label)}`
-  return (
+  const avatar = (
     <span className={`initials ${toneClass}${shape === 'square' ? ' square' : ''}`} aria-hidden="true">
       {label}
+    </span>
+  )
+  if (!linked) return avatar
+  return (
+    <span className="avatar-linked">
+      {avatar}
+      <span className="link-mark" role="img" aria-label="Đã Liên kết">
+        <Icon name="link" />
+      </span>
     </span>
   )
 }

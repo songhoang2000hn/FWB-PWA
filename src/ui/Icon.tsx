@@ -132,6 +132,13 @@ const PATHS = {
   upload: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
   /** Khôi phục (mũi tên vòng ngược). */
   restore: <path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" />,
+  /** Liên kết (Tài khoản gắn với Người chơi): hai mắt xích. */
+  link: (
+    <>
+      <path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1" />
+      <path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1" />
+    </>
+  ),
   calendar: (
     <>
       <rect x="3" y="4" width="18" height="17" rx="2" />

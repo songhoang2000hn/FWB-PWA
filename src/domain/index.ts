@@ -33,6 +33,7 @@ export {
 export { shareMessage } from './shareMessage'
 export {
   isPlayerReferenced,
+  linkedPlayer,
   playerHistory,
   playerNameTaken,
   type PaidMonthlyFee,

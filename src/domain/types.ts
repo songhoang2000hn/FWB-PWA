@@ -40,6 +40,11 @@ export interface Opening {
 export interface Player extends SourceRecord {
   name: string
   note?: string
+  /**
+   * Liên kết: uid của Tài khoản gắn với Người chơi này; không có là chưa Liên kết. Trong một Nhóm, mỗi uid
+   * Liên kết với nhiều nhất một Người chơi (`linkedPlayer`).
+   */
+  accountId?: string
 }
 
 /** Kỳ thành viên: khoảng tháng liên tục, tính cả tháng bắt đầu và tháng kết thúc. */

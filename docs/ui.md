@@ -1,6 +1,6 @@
 # Quy ước giao diện
 
-Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test thủ công (issue #28, PR #29, #30, #32; spec #40; issue #57). Prototype trên nhánh `prototype/ui` là điểm xuất phát, prototype trên nhánh `prototype/qr-time-groups` cho đợt #40; khi khác nhau thì tài liệu này đúng hơn. Thành phần dùng chung nằm ở `src/ui/`, màn hình chỉ import từ đó.
+Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test thủ công (issue #28, PR #29, #30, #32; spec #40; issue #57; spec #62). Prototype trên nhánh `prototype/ui` là điểm xuất phát, prototype trên nhánh `prototype/qr-time-groups` cho đợt #40, nhánh `prototype/account-linking` cho đợt #62; khi khác nhau thì tài liệu này đúng hơn. Thành phần dùng chung nằm ở `src/ui/`, màn hình chỉ import từ đó.
 
 ## Điều hướng
 
@@ -67,6 +67,18 @@ Các quy ước giao diện đã chốt với Thủ quỹ qua các lần test th
 - **Thanh trạng thái của PWA** (`meta theme-color`): xanh thương hiệu `#002D5C` ở chế độ sáng, trùng màu nền `#0b1726` ở chế độ tối. Màu theo lựa chọn Giao diện (sáng, tối, theo hệ thống), xem `src/ui/theme.ts`. Màn chờ khi mở PWA (`background_color` của manifest) dùng nền tối `#0b1726`, vì manifest chỉ nhận một màu, không theo sáng/tối. `index.html` đặt sẵn nền theo `prefers-color-scheme` để không chớp trắng trước khi CSS tải xong.
 - **Màn chờ** (`SplashScreen`, khi đang đọc phiên đăng nhập hoặc tải danh sách Nhóm): logo 108px như màn Đăng nhập, dưới là chữ "Friends with Badminton". Logo nảy lên xuống như quả cầu được tâng, bóng mờ bên dưới co lại khi logo lên cao (kiểu A trong prototype nhánh `prototype/qr-time-groups`); khi bật Giảm chuyển động thì logo chỉ nhấp nháy nhẹ. Spinner lớn "Đang tải sổ của Nhóm" trong `GroupShell` giữ nguyên. Tên đầy đủ của PWA trong manifest cũng là "Friends with Badminton", tên ngắn vẫn là "FWB".
 - **Trạng thái trống** (`Empty`): icon khay trống trong ô tròn và lời nhắn, dùng cho mọi danh sách chưa có dữ liệu hoặc không tìm thấy; trong sheet thì nhỏ hơn. Trong một `Panel` thì chỉ ghi một dòng chữ.
+
+## Tài khoản và Liên kết
+
+Mỗi Tài khoản vào được Nhóm có đúng một Liên kết với một Người chơi trong Danh bạ (`GLOSSARY.md`). Người chơi lưu Liên kết ở trường `accountId`; tìm Người chơi của mình bằng `linkedPlayer` (domain) hoặc `useMyPlayer` (`src/screens/roster`).
+
+- **Icon Liên kết trên avatar** (kiểu B trong prototype nhánh `prototype/account-linking`): Người chơi đã Liên kết có icon mắt xích nhỏ trong vòng tròn nền trắng, đè lên góc dưới bên phải avatar (`Initials linked`). Icon có nhãn "Đã Liên kết" cho trình đọc màn hình (avatar vẫn `aria-hidden`). Dùng ở Danh bạ và sheet "Bạn là ai trong Danh bạ?".
+- **Tag "Bạn"** (`Tag` màu trung tính) đứng sau nhãn Cố định/Khách ở dòng Danh bạ của chính mình (Người chơi Liên kết với Tài khoản đang đăng nhập).
+- **Tạo Nhóm**: form có thêm ô bắt buộc "Tên của bạn trong Danh bạ" ngay dưới Tên Nhóm, điền sẵn tên Google, sửa được, chú thích "Bạn được thêm vào Danh bạ (là Khách) và Liên kết với tài khoản này." Người chơi này được ghi cùng batch với Nhóm, không có Kỳ thành viên. Form Sửa Nhóm không có ô này.
+- **Gợi ý Liên kết ở Nhóm cũ** (Thủ quỹ chưa có Người chơi Liên kết trong Nhóm): đầu Tổng quan, trên thẻ Số dư Quỹ, là khối nền xanh nhạt (`.link-banner`): icon Liên kết, "Bạn là ai trong Danh bạ?", một dòng giải thích, nút nhỏ "Chọn trong Danh bạ", nút X ("Ẩn gợi ý Liên kết") ở góc. Nút X ẩn gợi ý của Nhóm đó trên máy này (localStorage `fwb.selfLinkHidden.<groupId>`). Liên kết xong thì gợi ý tự biến mất.
+- **Sheet "Bạn là ai trong Danh bạ?"**: ô tìm "Tìm tên", danh sách Người chơi chọn một (radio, ô chọn tròn bên phải, hiện dần như mọi danh sách dài). Người chơi đã Liên kết với Tài khoản khác bị khoá, dòng phụ "Đã Liên kết người khác". Dòng cuối "Thêm “<tên>” vào Danh bạ" thêm Người chơi mới (là Khách); chọn dòng này thì hiện ô "Tên của bạn trong Danh bạ" điền sẵn tên Google, sửa được, trùng tên người có sẵn thì báo lỗi. Nút "Liên kết" ở đáy, khoá khi chưa chọn; xong thì toast "Đã Liên kết bạn với <tên>".
+- **Chi tiết Người chơi, khối Tài khoản** (`Panel`, ngay dưới thẻ tư cách): Người chơi của Thủ quỹ thì có icon Liên kết ở góc đầu khối, dòng "Tài khoản của bạn" kèm email và tag "Thủ quỹ", không có Huỷ liên kết. Người chơi chưa Liên kết thì ghi "Chưa có Tài khoản nào Liên kết với <tên>."; nếu Thủ quỹ chưa có Liên kết trong Nhóm thì có thêm nút "Đây là tôi" để tự Liên kết.
+- **Không xoá được Người chơi của Thủ quỹ**: dòng Xoá Người chơi bị khoá (mờ), dòng phụ "Không xoá được Người chơi của Thủ quỹ." Security Rules cũng chặn xoá Người chơi đang Liên kết.
 
 ## QR Quỹ
 
