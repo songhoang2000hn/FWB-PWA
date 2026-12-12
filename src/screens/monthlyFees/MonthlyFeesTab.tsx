@@ -428,7 +428,6 @@ function PaymentSheet({
           <OptionRow
             icon="trash"
             title="Xoá Kỳ thành viên"
-            subtitle="Khi thêm nhầm. Muốn giữ lịch sử thì dùng Rời nhóm"
             danger
             trailing={null}
             onClick={onDeleteMembership}

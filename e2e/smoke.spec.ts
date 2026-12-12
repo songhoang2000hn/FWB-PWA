@@ -74,7 +74,7 @@ test.describe('smoke', () => {
     await guestSheet.getByRole('button', { name: 'Thêm 1 người' }).click()
     await expect(guestSheet).toBeHidden()
     await expect(page.getByRole('list', { name: 'Người tham gia' }).getByRole('listitem')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+    await page.getByRole('button', { name: 'Lưu', exact: true }).click()
 
     // Chốt cầu 4 quả theo Giá bình quân 22.500đ: (200.000 + 4 × 22.500) / 2 người = 145.000đ mỗi người.
     await page.getByRole('button', { name: 'Chốt cầu' }).click()
