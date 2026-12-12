@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   appendThousand,
   formatDate,
+  formatDateOf,
   formatDayMonth,
   formatMonth,
   formatNumber,
+  formatRelativeTime,
   formatSignedVnd,
   formatTubes,
   formatVnd,
@@ -95,5 +97,28 @@ describe('Định dạng số quả quy ra Ống cầu', () => {
 
   it('Kho cầu âm: hiện số quả còn thiếu', () => {
     expect(formatTubes(-14)).toBe('thiếu 14 quả')
+  })
+})
+
+describe('Thời điểm gần đây (giờ Việt Nam)', () => {
+  // 12/12/2026 15:00 giờ Việt Nam.
+  const now = Date.UTC(2026, 11, 12, 8, 0)
+  const at = (iso: string) => Date.parse(iso)
+
+  it('dưới 1 phút là "Vừa xong", dưới 1 giờ ghi số phút', () => {
+    expect(formatRelativeTime(now - 20_000, now)).toBe('Vừa xong')
+    expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5 phút trước')
+    expect(formatRelativeTime(now - 59 * 60_000, now)).toBe('59 phút trước')
+  })
+
+  it('trong hôm nay ghi giờ phút, hôm qua ghi "Hôm qua", năm nay ghi ngày tháng kèm giờ, năm khác ghi ngày đầy đủ', () => {
+    expect(formatRelativeTime(at('2026-12-12T07:30:00+07:00'), now)).toBe('07:30')
+    expect(formatRelativeTime(at('2026-12-11T20:15:00+07:00'), now)).toBe('Hôm qua 20:15')
+    expect(formatRelativeTime(at('2026-12-09T18:42:00+07:00'), now)).toBe('09/12 18:42')
+    expect(formatRelativeTime(at('2025-12-09T18:42:00+07:00'), now)).toBe('09/12/2025')
+  })
+
+  it('ngày theo giờ Việt Nam, kể cả khi giờ UTC còn ở hôm trước', () => {
+    expect(formatDateOf(at('2026-12-11T18:00:00Z'))).toBe('12/12/2026')
   })
 })

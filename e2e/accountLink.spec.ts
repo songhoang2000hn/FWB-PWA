@@ -1,7 +1,7 @@
 // Liên kết của Thủ quỹ (issue #63): Người chơi của chính mình trong Danh bạ, icon Liên kết và tag "Bạn",
 // gợi ý "Bạn là ai trong Danh bạ?" ở Nhóm cũ, nút "Đây là tôi".
 import { expect, test, type Page } from '@playwright/test'
-import { createGroupViaForm, fundBalance, openRoster, signIn } from './support/app.ts'
+import { createGroupViaForm, fundBalance, openRoster, signIn, openFirstGroupForm } from './support/app.ts'
 import { createGoogleAccount, listRecords, seedGroup, seedPlayer, uniqueUser } from './support/emulators.ts'
 
 const nhom = {
@@ -29,7 +29,7 @@ test('tạo Nhóm mới thì Danh bạ có Người chơi của Thủ quỹ, kè
   const user = uniqueUser()
   await page.goto('/')
   await signIn(page, user)
-  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+  await openFirstGroupForm(page)
 
   // Ô tên trong Danh bạ điền sẵn tên Google, sửa được, bắt buộc.
   const myName = page.getByLabel('Tên của bạn trong Danh bạ')

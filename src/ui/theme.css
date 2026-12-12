@@ -2486,3 +2486,267 @@ dialog.sheet.closing::backdrop {
   vertical-align: -2px;
   margin-right: 3px;
 }
+
+/* ---------- Lời mời và Người xem (issue #64, prototype nhánh `prototype/account-linking`) ---------- */
+/* Đang có Lời mời Liên kết chờ trả lời: icon đồng hồ cát mờ ở chỗ icon Liên kết. */
+.link-mark.pending,
+.link-mark-inline.pending {
+  color: var(--mute);
+  opacity: 0.75;
+}
+
+.round-icon.mute {
+  color: var(--mute);
+}
+
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 4px 0 14px;
+}
+
+.panel-body > .btn + .btn {
+  margin-top: var(--space-2);
+}
+
+.status-chip.static {
+  padding: 0 10px;
+}
+
+.block-note {
+  margin: var(--space-3) 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.card.soft {
+  background: var(--panel);
+  border-color: transparent;
+}
+
+/* Màn bắt đầu: email của mình để gửi Thủ quỹ. */
+.email-hint p {
+  margin: 0 0 10px;
+}
+
+.email-hint-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.email-hint-row b {
+  overflow-wrap: anywhere;
+}
+
+/* Thẻ Lời mời trượt ngang (kiểu A): mỗi thẻ rộng khoảng 88%, chấm bên dưới cho biết đang ở thẻ nào. */
+.invite-slider {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+  scroll-padding: 0 var(--space-4);
+  scrollbar-width: none;
+}
+
+.invite-slider::-webkit-scrollbar {
+  display: none;
+}
+
+.invite-slide {
+  flex: 0 0 88%;
+  scroll-snap-align: start;
+  display: flex;
+}
+
+.invite-slide > .card {
+  margin: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.invite-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.invite-card-top p {
+  margin: 2px 0 0;
+}
+
+.invite-card-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.invite-meta {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+  min-width: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.invite-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.invite-meta svg.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.slider-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.slider-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--line);
+  transition: width var(--motion-fast, 0.2s), background var(--motion-fast, 0.2s);
+}
+
+.slider-dots span.on {
+  width: 18px;
+  background: var(--sky);
+}
+
+/* Trang Đồng ý Lời mời (kiểu B): khung Nhóm, các bước, quyền của Người xem. */
+.invite-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 4px var(--space-4) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--sky);
+  color: #fff;
+}
+
+.invite-hero b {
+  display: block;
+  font-size: 18px;
+}
+
+.invite-hero small {
+  opacity: 0.85;
+}
+
+.invite-steps {
+  display: flex;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 14px var(--space-4) 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--mute);
+  counter-reset: step;
+}
+
+.invite-steps li {
+  flex: 1;
+  padding-top: 6px;
+  border-top: 3px solid var(--line);
+  counter-increment: step;
+}
+
+.invite-steps li::before {
+  content: counter(step) '. ';
+}
+
+.invite-steps li.on {
+  border-color: var(--sky);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.invite-body {
+  padding-top: 14px;
+}
+
+.invite-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.invite-player b,
+.invite-player small {
+  display: block;
+}
+
+.invite-player small {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.invite-perms {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.invite-perms li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.invite-perms svg.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Tin nhắn mời soạn sẵn (bước "Chia sẻ qua Zalo"). */
+.quote {
+  margin: 0 0 var(--space-3);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  font-size: 14px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Khối "Tôi" ở đầu Tổng quan (kiểu A). */
+.overview-section.me {
+  border-color: color-mix(in srgb, var(--sky) 45%, var(--line));
+}
+
+.overview-section.me > header {
+  background: var(--skysoft);
+  color: var(--skysoft-ink);
+}
+
+.overview-section.me > header .initials {
+  width: 32px;
+  height: 32px;
+  font-size: 12px;
+}
+
+.overview-section.me .body > .btn {
+  margin: 10px 0 8px;
+}

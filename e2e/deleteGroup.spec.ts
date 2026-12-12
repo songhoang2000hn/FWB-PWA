@@ -102,7 +102,7 @@ test('Xoá Nhóm thì Nhóm biến khỏi danh sách và app chuyển sang Nhóm
   await expect(page.getByRole('button', { name: /^An/ })).toBeVisible()
 })
 
-test('xoá Nhóm duy nhất thì về màn tạo Nhóm, Khôi phục được ngay ở đó', async ({ page }) => {
+test('xoá Nhóm duy nhất thì về màn bắt đầu, Khôi phục được ngay ở đó', async ({ page }) => {
   const user = uniqueUser()
   const uid = await createGoogleAccount(user)
   const groupId = await seedGroup(uid, toiThuBa)
@@ -113,10 +113,13 @@ test('xoá Nhóm duy nhất thì về màn tạo Nhóm, Khôi phục được ng
   await expect(fundBalance(page)).toHaveText('500.000đ')
 
   await deleteCurrentGroup(page, toiThuBa.name)
-  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhóm của bạn' })).toBeVisible()
   await expect(page.getByText(`Đã xoá ${toiThuBa.name}`)).toBeVisible()
+  // Tải lại khi server đã nhận Xoá Nhóm (tải lại ngay thì lần ghi có thể chưa kịp lưu).
+  await expect.poll(async () => typeof (await readGroup(groupId)).deletedAt).toBe('string')
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhóm của bạn' })).toBeVisible()
+  await expect(page.getByText('Bạn chưa vào Nhóm nào.')).toBeVisible()
 
   const deleted = page.getByRole('list', { name: 'Nhóm đã xoá' })
   await deleted.getByRole('listitem', { name: toiThuBa.name }).getByRole('button', { name: 'Khôi phục' }).click()

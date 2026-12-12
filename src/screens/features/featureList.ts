@@ -11,9 +11,14 @@ export interface Feature {
   title: string
   /** Nhãn ngắn trên chip lối tắt của Tổng quan. */
   short: string
-  /** Dòng phụ trên trang Tính năng; có thể theo dữ liệu của Nhóm (ví dụ QR Quỹ: Đã có / Chưa có). */
-  subtitle: string | ((group: Group) => string)
+  /**
+   * Dòng phụ trên trang Tính năng; có thể theo dữ liệu của Nhóm (ví dụ QR Quỹ: Đã có / Chưa có) và theo việc
+   * Tài khoản có ghi được không (Thủ quỹ hay Người xem).
+   */
+  subtitle: string | ((group: Group, canWrite: boolean) => string)
   path: (groupId: string) => string
+  /** Chỉ Thủ quỹ thấy (trang sửa hoặc ghi: Sửa Nhóm, Kiểm quỹ, Tài khoản liên kết); Người xem không thấy. */
+  treasurerOnly?: boolean
 }
 
 /** Id của QR Quỹ: chip lối tắt của nó mở thẳng QR toàn màn hình khi Nhóm đã có QR. */
@@ -28,13 +33,21 @@ export const FEATURES: readonly Feature[] = [
     short: 'Sửa Nhóm',
     subtitle: 'Tên Nhóm, ngày Mở sổ, Số dư mở sổ, cầu ban đầu',
     path: paths.groupSettings,
+    treasurerOnly: true,
   },
   {
     id: FUND_QR_FEATURE,
     icon: 'qr',
     title: 'QR Quỹ',
     short: 'QR Quỹ',
-    subtitle: (group) => (group.fundQr ? 'Đã có · xem, đổi hoặc xoá' : 'Chưa có · tải ảnh QR chuyển khoản lên'),
+    subtitle: (group, canWrite) =>
+      canWrite
+        ? group.fundQr
+          ? 'Đã có · xem, đổi hoặc xoá'
+          : 'Chưa có · tải ảnh QR chuyển khoản lên'
+        : group.fundQr
+          ? 'Đã có · quét để chuyển tiền vào Quỹ'
+          : 'Chưa có',
     path: paths.fundQr,
   },
   { id: 'roster', icon: 'users', title: 'Danh bạ', short: 'Danh bạ', subtitle: 'Thành viên cố định và Khách', path: paths.roster },
@@ -48,7 +61,24 @@ export const FEATURES: readonly Feature[] = [
     subtitle: 'Mua lưới, tài trợ…',
     path: paths.otherTransactions,
   },
-  { id: 'cashCount', icon: 'cash', title: 'Kiểm quỹ', short: 'Kiểm quỹ', subtitle: 'Đối chiếu tiền mặt thực tế', path: paths.cashCount },
+  {
+    id: 'cashCount',
+    icon: 'cash',
+    title: 'Kiểm quỹ',
+    short: 'Kiểm quỹ',
+    subtitle: 'Đối chiếu tiền mặt thực tế',
+    path: paths.cashCount,
+    treasurerOnly: true,
+  },
+  {
+    id: 'accounts',
+    icon: 'link',
+    title: 'Tài khoản liên kết',
+    short: 'Tài khoản',
+    subtitle: 'Ai đang vào Nhóm, Lời mời đang chờ, mời người mới',
+    path: paths.accounts,
+    treasurerOnly: true,
+  },
 ]
 
 /** Số lối tắt ghim được tối đa trên Tổng quan (chưa kể chip "Tất cả"). */
@@ -58,8 +88,13 @@ export const MAX_PINNED = 4
 export const DEFAULT_PINNED: readonly string[] = ['roster', 'otherTransactions', FUND_QR_FEATURE]
 
 /** Dòng phụ của một tính năng với Nhóm đang mở. */
-export function featureSubtitle(feature: Feature, group: Group): string {
-  return typeof feature.subtitle === 'string' ? feature.subtitle : feature.subtitle(group)
+export function featureSubtitle(feature: Feature, group: Group, canWrite = true): string {
+  return typeof feature.subtitle === 'string' ? feature.subtitle : feature.subtitle(group, canWrite)
+}
+
+/** Các tính năng Tài khoản thấy được: Người xem (`canWrite` sai) không thấy tính năng chỉ dành cho Thủ quỹ. */
+export function visibleFeatures(canWrite: boolean): Feature[] {
+  return FEATURES.filter((feature) => canWrite || !feature.treasurerOnly)
 }
 
 /**
@@ -90,7 +125,7 @@ export function togglePinned(pinned: readonly string[], id: string): { pinned: s
   return { pinned: normalizePinned([...pinned, id]), full: false }
 }
 
-/** Các tính năng đang ghim, theo thứ tự của danh sách. */
-export function pinnedFeatures(pinned: readonly string[]): Feature[] {
-  return FEATURES.filter((feature) => pinned.includes(feature.id))
+/** Các tính năng đang ghim, theo thứ tự của danh sách; Người xem (`canWrite` sai) không thấy mục chỉ của Thủ quỹ. */
+export function pinnedFeatures(pinned: readonly string[], canWrite = true): Feature[] {
+  return visibleFeatures(canWrite).filter((feature) => pinned.includes(feature.id))
 }

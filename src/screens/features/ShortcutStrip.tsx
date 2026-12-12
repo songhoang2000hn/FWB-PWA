@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { Icon } from '../../ui'
 import { FundQrFullscreen } from '../fundQr'
@@ -9,10 +9,12 @@ import { usePinnedFeatures } from './usePinnedFeatures'
 
 /**
  * Dải chip lối tắt cuộn ngang dưới thẻ Số dư Quỹ: các mục đang ghim, cuối cùng luôn là "Tất cả".
- * Chip QR Quỹ mở thẳng QR toàn màn hình khi Nhóm đã có QR; chưa có thì mở màn QR Quỹ để tải lên.
+ * Chip QR Quỹ mở thẳng QR toàn màn hình khi Nhóm đã có QR; chưa có thì mở màn QR Quỹ để tải lên. Người xem không
+ * thấy chip của tính năng chỉ dành cho Thủ quỹ.
  */
 export function ShortcutStrip() {
   const { group } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const [, navigate] = useLocation()
   const [pinned] = usePinnedFeatures()
   const [showingQr, setShowingQr] = useState(false)
@@ -25,7 +27,7 @@ export function ShortcutStrip() {
   return (
     <>
       <nav className="shortcut-strip" aria-label="Lối tắt">
-        {pinnedFeatures(pinned).map((feature) => (
+        {pinnedFeatures(pinned, canWrite).map((feature) => (
           <button key={feature.id} type="button" onClick={() => open(feature)}>
             <Icon name={feature.icon} />
             {feature.short}

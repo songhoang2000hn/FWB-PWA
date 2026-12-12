@@ -1,8 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react'
 import { useLocation } from 'wouter'
+import { useCurrentUser } from '../../app/authContext'
 import { useGroups } from '../../app/groupsContext'
 import { paths } from '../../app/routes'
 import type { Group } from '../../data'
+import { groupRole } from '../../domain'
 import { Empty, Icon, Initials, MoreLoader, SearchInput, Spinner, Tag, formatDate, useIncrementalList, useToast } from '../../ui'
 import { filterGroups, splitGroups, visibleGroups } from './groupList'
 
@@ -45,6 +47,7 @@ export function GroupPicker({
 }: GroupPickerProps) {
   const [, navigate] = useLocation()
   const toast = useToast()
+  const { uid } = useCurrentUser()
   const [query, setQuery] = useState('')
   const rows = renderRow ? filterGroups(groups, query) : visibleGroups(groups, currentGroupId, query)
   const list = useIncrementalList(rows, `${resetKey}\n${query.trim().toLocaleLowerCase('vi')}`)
@@ -68,7 +71,13 @@ export function GroupPicker({
           renderRow ? (
             <Fragment key={group.id}>{renderRow(group)}</Fragment>
           ) : (
-            <GroupRow key={group.id} group={group} current={group.id === currentGroupId} onPick={pick} />
+            <GroupRow
+              key={group.id}
+              group={group}
+              current={group.id === currentGroupId}
+              viewer={groupRole(group, uid) === 'viewer'}
+              onPick={pick}
+            />
           ),
         )}
       </div>
@@ -78,13 +87,32 @@ export function GroupPicker({
   )
 }
 
-/** Một dòng Nhóm: avatar vuông chữ viết tắt tên, tên, ngày Mở sổ; Nhóm đang xem có tag thay mũi tên. */
-function GroupRow({ group, current, onPick }: { group: Group; current: boolean; onPick: (group: Group) => void }) {
+/**
+ * Một dòng Nhóm: avatar vuông chữ viết tắt tên, tên (Nhóm mình là Người xem có tag "Người xem"), ngày Mở sổ; Nhóm
+ * đang xem có tag thay mũi tên.
+ */
+function GroupRow({
+  group,
+  current,
+  viewer,
+  onPick,
+}: {
+  group: Group
+  current: boolean
+  viewer: boolean
+  onPick: (group: Group) => void
+}) {
   return (
     <div role="listitem" className="list-row row-link">
       <Initials name={group.name} shape="square" />
       <button type="button" className="row-button" onClick={() => onPick(group)}>
         <b>{group.name}</b>
+        {viewer && (
+          <>
+            {' '}
+            <Tag tone="member">Người xem</Tag>
+          </>
+        )}
         <small className="group-opening">
           <Icon name="book" />
           Mở sổ {formatDate(group.opening.date)}

@@ -2,7 +2,7 @@
 // tính bằng `deriveLedger` (memo hoá). UI chỉ hiển thị các con số này, không tự tính (ADR 0001).
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { dataLayer, type Group } from '../data'
-import { deriveLedger, todayInVietnam, type GroupData, type IsoDate, type LedgerState } from '../domain'
+import { canWrite, deriveLedger, todayInVietnam, type GroupData, type GroupRole, type IsoDate, type LedgerState } from '../domain'
 
 /** Một Nhóm đã tải: tài liệu Nhóm, dữ liệu gốc và trạng thái sổ tính đến hôm nay. */
 export interface GroupLedger {
@@ -70,15 +70,29 @@ export function useToday(): IsoDate {
   return today
 }
 
+/** Nhóm đang mở kèm vai trò của Tài khoản đang đăng nhập trong Nhóm đó. */
+export interface CurrentGroup extends GroupLedger {
+  /** Thủ quỹ ghi được sổ; Người xem chỉ xem (ADR 0010). Màn hình ẩn mọi thao tác ghi khi `!canWrite(role)`. */
+  role: GroupRole
+}
+
 /** Nhóm đang mở, do khung Nhóm (`GroupShell`) cung cấp cho các tab và trang con. */
-export const CurrentGroupContext = createContext<GroupLedger | null>(null)
+export const CurrentGroupContext = createContext<CurrentGroup | null>(null)
 
 /**
- * Nhóm đang mở: `{ group, data, ledger, today }`. Dùng trong mọi màn hình bên trong khung Nhóm
+ * Nhóm đang mở: `{ group, data, ledger, today, role }`. Dùng trong mọi màn hình bên trong khung Nhóm
  * (`/groups/:groupId/...`); khung đã lo trạng thái đang tải và lỗi.
  */
-export function useCurrentGroup(): GroupLedger {
+export function useCurrentGroup(): CurrentGroup {
   const value = useContext(CurrentGroupContext)
   if (!value) throw new Error('useCurrentGroup chỉ dùng được bên trong khung Nhóm.')
   return value
+}
+
+/**
+ * Tài khoản đang đăng nhập ghi được sổ của Nhóm đang mở không (chỉ Thủ quỹ). Mọi nút thêm, sửa, xoá, đánh dấu
+ * đã trả… dựa vào đây để ẩn với Người xem, không tự so `ownerId`.
+ */
+export function useCanWrite(): boolean {
+  return canWrite(useCurrentGroup().role)
 }

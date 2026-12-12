@@ -1,5 +1,5 @@
 import { useLocation, useSearch } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { compareSessions, type Session, type SessionResult, type YearMonth } from '../../domain'
 import {
@@ -24,6 +24,7 @@ const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 /** Tab Buổi chơi: danh sách theo tháng, mới nhất trước (cùng ngày theo giờ bắt đầu), nhãn Chưa chốt cầu (user story 54). */
 export function SessionsTab() {
   const { group, data, ledger, today } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const [, navigate] = useLocation()
   const requested = new URLSearchParams(useSearch()).get('month')
   const month: YearMonth = requested && MONTH_PATTERN.test(requested) ? requested : today.slice(0, 7)
@@ -51,11 +52,13 @@ export function SessionsTab() {
         {list.loader && <MoreLoader {...list.loader} />}
         {sessions.length === 0 && <Empty>Tháng này chưa có Buổi chơi nào.</Empty>}
       </div>
-      <Dock aboveTabs>
-        <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newSession(group.id))}>
-          Thêm Buổi chơi
-        </Button>
-      </Dock>
+      {canWrite && (
+        <Dock aboveTabs>
+          <Button full variant="primary" icon="plus" onClick={() => navigate(paths.newSession(group.id))}>
+            Thêm Buổi chơi
+          </Button>
+        </Dock>
+      )}
     </>
   )
 }

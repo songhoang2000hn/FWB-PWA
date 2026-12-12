@@ -15,6 +15,10 @@ export type GroupTabSegment = (typeof GROUP_TABS)[number]['segment']
 export const paths = {
   home: '/',
   newGroup: '/groups/new',
+  /** Trang Đồng ý Lời mời (ngoài mọi Nhóm: người được mời chưa vào Nhóm). */
+  invitation(invitationId: string): string {
+    return `/invitations/${encodeURIComponent(invitationId)}`
+  },
   /** Trang trong một Nhóm: `group(id)` là Tổng quan, `group(id, 'sessions')` là tab Buổi chơi... */
   group(groupId: string, ...segments: string[]): string {
     return ['/groups', encodeURIComponent(groupId), ...segments.filter(Boolean)].join('/')
@@ -30,6 +34,10 @@ export const paths = {
   /** Sửa Nhóm (tên) và Mở sổ. */
   groupSettings(groupId: string): string {
     return paths.group(groupId, 'settings')
+  },
+  /** Tài khoản liên kết (chỉ Thủ quỹ): ai đang vào Nhóm, Lời mời đang chờ, mời vào Nhóm. */
+  accounts(groupId: string): string {
+    return paths.group(groupId, 'accounts')
   },
   /** QR Quỹ của Nhóm: xem, đổi, xoá QR. */
   fundQr(groupId: string): string {
@@ -111,6 +119,7 @@ export const paths = {
 /** Mẫu route cho wouter. */
 export const routePatterns = {
   newGroup: '/groups/new',
+  invitation: '/invitations/:invitationId',
   /** Mọi trang trong một Nhóm. */
   group: '/groups/:groupId/*?',
 } as const

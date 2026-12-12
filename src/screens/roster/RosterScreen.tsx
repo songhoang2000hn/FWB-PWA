@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
 import { useCurrentUser } from '../../app/authContext'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useGroupAccess } from '../../app/invitationsContext'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
-import { membershipStatus, type MembershipStatus, type Player } from '../../domain'
+import { membershipStatus, pendingInvitationOf, type MembershipStatus, type Player } from '../../domain'
 import {
   Button,
   Dock,
@@ -26,11 +27,14 @@ import { membershipStatusText } from './rosterText'
 
 /**
  * Danh bạ: Thành viên cố định của tháng hiện tại và những người còn lại (user story 25); thêm
- * Người chơi, thêm Thành viên cố định, Rời nhóm.
+ * Người chơi, thêm Thành viên cố định, Rời nhóm. Người xem chỉ xem (không có Dock, không có nút …).
  */
 export function RosterScreen() {
   const { group, data, today } = useCurrentGroup()
   const { uid } = useCurrentUser()
+  const canWrite = useCanWrite()
+  // Lời mời đang chờ chỉ Thủ quỹ đọc được: Người xem nhận danh sách rỗng nên không thấy icon đồng hồ cát.
+  const { invitations } = useGroupAccess()
   const month = today.slice(0, 7)
   const [, navigate] = useLocation()
   const [query, setQuery] = useState('')
@@ -67,7 +71,15 @@ export function RosterScreen() {
         </SectionTitle>
         <div role="list" aria-label="Thành viên cố định">
           {shownMembers.map(({ player, status }) => (
-            <PlayerRow key={player.id} player={player} status={status} me={player.accountId === uid} onOpen={open} onActions={setActionsFor} />
+            <PlayerRow
+              key={player.id}
+              player={player}
+              status={status}
+              me={player.accountId === uid}
+              invited={pendingInvitationOf(invitations, player.id) !== undefined}
+              onOpen={open}
+              onActions={canWrite ? setActionsFor : undefined}
+            />
           ))}
         </div>
         {membersCut && list.loader && <MoreLoader {...list.loader} />}
@@ -76,21 +88,31 @@ export function RosterScreen() {
         <SectionTitle>Người chơi khác ({others.length})</SectionTitle>
         <div role="list" aria-label="Người chơi khác">
           {shownOthers.map(({ player, status }) => (
-            <PlayerRow key={player.id} player={player} status={status} me={player.accountId === uid} onOpen={open} onActions={setActionsFor} />
+            <PlayerRow
+              key={player.id}
+              player={player}
+              status={status}
+              me={player.accountId === uid}
+              invited={pendingInvitationOf(invitations, player.id) !== undefined}
+              onOpen={open}
+              onActions={canWrite ? setActionsFor : undefined}
+            />
           ))}
         </div>
         {!membersCut && list.loader && <MoreLoader {...list.loader} />}
         {others.length === 0 && <Empty>{q ? 'Không có ai tên như vậy.' : 'Chưa có Khách nào trong Danh bạ.'}</Empty>}
       </div>
 
-      <Dock>
-        <Button full icon="plus" aria-label="Thêm Người chơi giao lưu" onClick={() => setAddingPlayer(true)}>
-          Giao lưu
-        </Button>
-        <Button full variant="primary" icon="plus" aria-label="Thêm Thành viên cố định" onClick={() => setAddingMember(true)}>
-          Cố định
-        </Button>
-      </Dock>
+      {canWrite && (
+        <Dock>
+          <Button full icon="plus" aria-label="Thêm Người chơi giao lưu" onClick={() => setAddingPlayer(true)}>
+            Giao lưu
+          </Button>
+          <Button full variant="primary" icon="plus" aria-label="Thêm Thành viên cố định" onClick={() => setAddingMember(true)}>
+            Cố định
+          </Button>
+        </Dock>
+      )}
 
       <PlayerFormSheet
         open={addingPlayer}
@@ -112,27 +134,30 @@ const TAGS: Record<MembershipStatus['kind'], { tone: 'member' | 'guest' | 'neutr
 }
 
 /**
- * Một dòng Danh bạ. Người chơi đã Liên kết có icon Liên kết trên avatar; dòng của chính mình (Liên kết với
- * Tài khoản đang đăng nhập) có thêm tag "Bạn".
+ * Một dòng Danh bạ. Người chơi đã Liên kết có icon Liên kết trên avatar, đang có Lời mời chờ thì icon đồng hồ cát mờ
+ * (chỉ Thủ quỹ thấy); dòng của chính mình (Liên kết với Tài khoản đang đăng nhập) có thêm tag "Bạn".
  */
 function PlayerRow({
   player,
   status,
   me,
+  invited,
   onOpen,
   onActions,
 }: {
   player: Player
   status: MembershipStatus
   me: boolean
+  invited: boolean
   onOpen: (player: Player) => void
-  onActions: (playerId: string) => void
+  /** Không có (Người xem) thì không có nút …. */
+  onActions?: (playerId: string) => void
 }) {
   const tag = TAGS[status.kind]
-  const hasActions = status.kind === 'member' || status.kind === 'upcoming'
+  const hasActions = onActions && (status.kind === 'member' || status.kind === 'upcoming')
   return (
     <div role="listitem" className="list-row row-link">
-      <Initials name={player.name} linked={player.accountId !== undefined} />
+      <Initials name={player.name} linked={player.accountId !== undefined} pending={invited} />
       <button type="button" className="row-button" onClick={() => onOpen(player)}>
         <b>{player.name}</b> <Tag tone={tag.tone}>{tag.label}</Tag>
         {me && (

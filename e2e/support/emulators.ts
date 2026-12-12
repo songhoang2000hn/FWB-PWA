@@ -280,3 +280,91 @@ export async function readGroup(groupId: string): Promise<Record<string, unknown
   const { fields = {} } = (await response.json()) as { fields?: Record<string, Record<string, unknown>> }
   return fromFirestoreFields(fields)
 }
+
+const DOCUMENTS = `${FIRESTORE_EMULATOR}/v1/projects/${PROJECT_ID}/databases/(default)/documents`
+
+/** Ghi thẳng một tài liệu (đường dẫn tính từ gốc `documents`), bỏ qua Security Rules; `createdAt` là bây giờ. */
+async function seedDocument(collectionPath: string, fields: Record<string, unknown>, id?: string): Promise<string> {
+  const base = `${DOCUMENTS}/${collectionPath}`
+  const response = await call(id ? `${base}?documentId=${encodeURIComponent(id)}` : base, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...OWNER },
+    body: JSON.stringify({ fields: { ...toFirestoreFields(fields), createdAt: { timestampValue: new Date().toISOString() } } }),
+  })
+  const { name: path } = (await response.json()) as { name: string }
+  return path.split('/').pop()!
+}
+
+/** Một Lời mời (issue #64) như app ghi: `kind` link kèm Người chơi, join thì không. */
+export interface SeedInvitation {
+  groupId: string
+  groupName: string
+  inviterId: string
+  inviterName: string
+  email: string
+  kind: 'link' | 'join'
+  playerId?: string
+  playerName?: string
+  playerNames?: string[]
+  status?: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'unlinked' | 'removed'
+  responderId?: string
+}
+
+/** Tạo thẳng một Lời mời (mặc định đang chờ); trả về id. */
+export function seedInvitation(input: SeedInvitation): Promise<string> {
+  return seedDocument('invitations', { ...input, status: input.status ?? 'pending' })
+}
+
+/**
+ * Cho Tài khoản `uid` (email `email`) vào Nhóm làm Người xem Liên kết với Người chơi `playerId`, như vừa đồng ý một
+ * Lời mời Liên kết: Lời mời `accepted`, `roles.<uid>`, `accounts/<uid>`, `accountId` của Người chơi.
+ */
+export async function seedViewer(
+  group: { id: string; name: string; ownerId: string },
+  viewer: { uid: string; email: string },
+  player: { id: string; name: string },
+): Promise<void> {
+  const invitationId = await seedInvitation({
+    groupId: group.id,
+    groupName: group.name,
+    inviterId: group.ownerId,
+    inviterName: 'Thủ quỹ',
+    email: viewer.email,
+    kind: 'link',
+    playerId: player.id,
+    playerName: player.name,
+    status: 'accepted',
+    responderId: viewer.uid,
+  })
+  await call(`${DOCUMENTS}/groups/${group.id}?updateMask.fieldPaths=${encodeURIComponent(`roles.\`${viewer.uid}\``)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...OWNER },
+    body: JSON.stringify({ fields: { roles: { mapValue: { fields: { [viewer.uid]: { stringValue: 'viewer' } } } } } }),
+  })
+  await call(`${DOCUMENTS}/groups/${group.id}/players/${player.id}?updateMask.fieldPaths=accountId`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...OWNER },
+    body: JSON.stringify({ fields: { accountId: { stringValue: viewer.uid } } }),
+  })
+  await call(`${DOCUMENTS}/groups/${group.id}/accounts?documentId=${viewer.uid}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...OWNER },
+    body: JSON.stringify({
+      fields: {
+        email: { stringValue: viewer.email },
+        playerId: { stringValue: player.id },
+        invitationId: { stringValue: invitationId },
+        joinedAt: { timestampValue: new Date().toISOString() },
+      },
+    }),
+  })
+}
+
+/** Đọc thẳng các Lời mời gửi tới `email` trên server, bỏ qua Security Rules. */
+export async function listInvitations(email: string): Promise<StoredRecord[]> {
+  const response = await call(`${DOCUMENTS}/invitations?pageSize=300`, { headers: OWNER })
+  const { documents = [] } = (await response.json()) as { documents?: { name: string; fields?: Record<string, Record<string, unknown>> }[] }
+  return documents
+    .map((doc) => ({ id: doc.name.split('/').pop()!, fields: fromFirestoreFields(doc.fields ?? {}) }))
+    .filter((record) => record.fields.email === email)
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import { dataLayer } from '../../data'
 import { Button, ConfirmSheet, Empty, FileButton, QrCode, Screen, TopBar, useToast } from '../../ui'
@@ -9,10 +9,11 @@ import { useFundQrImage } from './useFundQrImage'
 
 /**
  * Màn QR Quỹ (`/groups/:id/qr`): xem QR Quỹ của Nhóm, mở toàn màn hình, đổi hoặc xoá QR; Nhóm chưa có
- * QR thì chọn ảnh QR để tải lên. Thay đổi lưu ngay, không cần bấm Lưu.
+ * QR thì chọn ảnh QR để tải lên. Thay đổi lưu ngay, không cần bấm Lưu. Người xem chỉ xem và mở toàn màn hình.
  */
 export function FundQrScreen() {
   const { group } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const toast = useToast()
   const [fullscreen, setFullscreen] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -44,6 +45,7 @@ export function FundQrScreen() {
             <Button full icon="qr" onClick={() => setFullscreen(true)}>
               Mở toàn màn hình
             </Button>
+            {canWrite && (
             <div className="button-row">
               <FileButton icon="upload" accept="image/*" busy={image.reading} onFile={image.read}>
                 Đổi QR
@@ -52,13 +54,20 @@ export function FundQrScreen() {
                 Xoá QR
               </Button>
             </div>
+            )}
           </>
         ) : (
           <>
-            <Empty icon="qr">Nhóm chưa có QR Quỹ. Tải ảnh QR chuyển khoản (ngân hàng, MoMo…) để Người chơi quét trả tiền.</Empty>
-            <FileButton variant="primary" full icon="upload" accept="image/*" busy={image.reading} onFile={image.read}>
-              Chọn ảnh QR
-            </FileButton>
+            {canWrite ? (
+              <>
+                <Empty icon="qr">Nhóm chưa có QR Quỹ. Tải ảnh QR chuyển khoản (ngân hàng, MoMo…) để Người chơi quét trả tiền.</Empty>
+                <FileButton variant="primary" full icon="upload" accept="image/*" busy={image.reading} onFile={image.read}>
+                  Chọn ảnh QR
+                </FileButton>
+              </>
+            ) : (
+              <Empty icon="qr">Nhóm chưa có QR Quỹ.</Empty>
+            )}
           </>
         )}
         {image.error && (
@@ -66,10 +75,12 @@ export function FundQrScreen() {
             {image.error}
           </p>
         )}
+        {canWrite && (
         <p className="note qr-note">
           Ảnh chụp màn hình QR từ app ngân hàng hoặc ví là được. App đọc mã trong ảnh và vẽ lại QR, nên logo trên ảnh gốc sẽ
           không còn.
         </p>
+        )}
       </div>
       <FundQrFullscreen open={fullscreen} onClose={() => setFullscreen(false)} />
       <ConfirmSheet

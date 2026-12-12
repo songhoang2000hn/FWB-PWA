@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import type { DebtItem, IsoDate, PlayerDebt } from '../../domain'
 import {
@@ -42,6 +42,7 @@ function itemKey(item: DebtItem): string {
  */
 export function DebtsScreen() {
   const { group, data, ledger, today } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const [, navigate] = useLocation()
   const collect = useCollectDebts()
   const toast = useToast()
@@ -96,15 +97,19 @@ export function DebtsScreen() {
                     {debtItemText(item, ledger.sessions)}
                     <small>{formatVnd(item.amount)}</small>
                   </button>
-                  <Button size="sm" onClick={() => collectOne(item)}>
-                    Đã thu
-                  </Button>
+                  {canWrite && (
+                    <Button size="sm" onClick={() => collectOne(item)}>
+                      Đã thu
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>
-            <Button full variant="primary" onClick={() => setCollectingAllOf(debt.playerId)}>
-              Thu hết {formatVnd(debt.total)}
-            </Button>
+            {canWrite && (
+              <Button full variant="primary" onClick={() => setCollectingAllOf(debt.playerId)}>
+                Thu hết {formatVnd(debt.total)}
+              </Button>
+            )}
           </section>
         ))}
         {list.loader && <MoreLoader {...list.loader} />}

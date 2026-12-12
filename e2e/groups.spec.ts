@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createGroupViaForm, fundBalance, openFeature, openGroups, openTab, signIn } from './support/app.ts'
+import { createGroupViaForm, fundBalance, openFeature, openGroups, openTab, signIn, openFirstGroupForm } from './support/app.ts'
 import { createGoogleAccount, seedGroup, uniqueUser } from './support/emulators.ts'
 
 const toiThuBa = {
@@ -17,8 +17,8 @@ test('đăng nhập, tạo hai Nhóm kèm Mở sổ, chuyển qua lại, tải l
   await page.goto('/')
   await signIn(page, uniqueUser())
 
-  // Chưa có Nhóm nào: vào thẳng màn hình tạo Nhóm đầu tiên.
-  await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+  // Chưa có Nhóm nào: màn bắt đầu, bấm Tạo Nhóm để tạo Nhóm đầu tiên.
+  await openFirstGroupForm(page)
   await createGroupViaForm(page, toiThuBa)
   await expect(fundBalance(page)).toHaveText('500.000đ')
   const firstUrl = page.url()

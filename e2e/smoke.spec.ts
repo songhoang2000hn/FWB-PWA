@@ -12,6 +12,7 @@ import {
   openGroups,
   openTab,
   shuttleStock,
+  openFirstGroupForm,
   signIn,
 } from './support/app.ts'
 import { createGoogleAccount, listRecords, seedGroup, uniqueUser } from './support/emulators.ts'
@@ -25,10 +26,10 @@ test.describe('smoke', () => {
   }) => {
     const month = currentMonthInVietnam()
 
-    // Đăng nhập lần đầu: chưa có Nhóm nào nên vào thẳng màn hình tạo Nhóm.
+    // Đăng nhập lần đầu: chưa có Nhóm nào nên ở màn bắt đầu, bấm Tạo Nhóm.
     await page.goto('/')
     await signIn(page, uniqueUser())
-    await expect(page.getByRole('heading', { name: 'Tạo Nhóm đầu tiên' })).toBeVisible()
+    await openFirstGroupForm(page)
 
     // Tạo Nhóm và Mở sổ đầu tháng này: Số dư 1.000.000đ, 12 quả trị giá 240.000đ (Giá bình quân 20.000đ/quả).
     await createGroupViaForm(page, {

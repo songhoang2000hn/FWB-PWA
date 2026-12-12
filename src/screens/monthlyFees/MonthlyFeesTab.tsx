@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useSearch } from 'wouter'
-import { useCurrentGroup } from '../../app/groupLedger'
+import { useCanWrite, useCurrentGroup } from '../../app/groupLedger'
 import { paths } from '../../app/routes'
 import {
   effectiveMonthlyFee,
@@ -19,6 +19,7 @@ import {
   Dock,
   Icon,
   IconButton,
+  ListRow,
   LinkButton,
   MoneyField,
   MonthField,
@@ -56,6 +57,7 @@ function monthInSentence(month: YearMonth): string {
  */
 export function MonthlyFeesTab() {
   const { group, data, ledger, today } = useCurrentGroup()
+  const canWrite = useCanWrite()
   const [, navigate] = useLocation()
   const writes = useMonthlyFeeWrites()
   const toast = useToast()
@@ -137,14 +139,21 @@ export function MonthlyFeesTab() {
           onChange={(m) => navigate(paths.monthlyFees(group.id, m), { replace: true })}
         />
 
-        <FeeAmount
-          key={`${month}:${state.fee}:${record?.amount ?? ''}`}
-          month={month}
-          fee={state.fee}
-          ownAmount={record?.amount ?? null}
-          previousFee={month > openingMonth ? effectiveMonthlyFee(data.monthlyFees, previousMonth(month)) : null}
-          hasPaid={paidCount > 0}
-        />
+        {canWrite ? (
+          <FeeAmount
+            key={`${month}:${state.fee}:${record?.amount ?? ''}`}
+            month={month}
+            fee={state.fee}
+            ownAmount={record?.amount ?? null}
+            previousFee={month > openingMonth ? effectiveMonthlyFee(data.monthlyFees, previousMonth(month)) : null}
+            hasPaid={paidCount > 0}
+          />
+        ) : (
+          <ListRow
+            title="Mức Phí tháng này"
+            trailing={<span className="amount" data-testid="monthly-fee-amount">{state.fee === null ? 'Chưa có mức' : formatVnd(state.fee)}</span>}
+          />
+        )}
 
         <SectionTitle>
           Thành viên cố định · {formatMonth(month)} ({state.members.length})
@@ -163,18 +172,24 @@ export function MonthlyFeesTab() {
                 <b>{nameOf(playerId)}</b> <Tag tone="member">Cố định</Tag>
                 <small>{memberSubtitle(paidOn, leaveAfter(playerId), withoutFee.has(playerId))}</small>
               </button>
-              <IconButton icon="more" label={`Thao tác với ${nameOf(playerId)}`} onClick={() => setSheetFor(playerId)} />
-              <Toggle
-                label={`${nameOf(playerId)}: đã đóng`}
-                pressed={paidOn !== null}
-                disabled={paidOn === null && state.fee === null}
-                onChange={(paid) => setPaid(playerId, paid)}
-              />
+              {canWrite ? (
+                <>
+                  <IconButton icon="more" label={`Thao tác với ${nameOf(playerId)}`} onClick={() => setSheetFor(playerId)} />
+                  <Toggle
+                    label={`${nameOf(playerId)}: đã đóng`}
+                    pressed={paidOn !== null}
+                    disabled={paidOn === null && state.fee === null}
+                    onChange={(paid) => setPaid(playerId, paid)}
+                  />
+                </>
+              ) : (
+                <Tag tone={paidOn !== null ? 'good' : 'warn'}>{paidOn !== null ? 'Đã đóng' : 'Chưa đóng'}</Tag>
+              )}
             </div>
           ))}
         </div>
         {state.members.length === 0 && <Empty>Tháng này chưa có Thành viên cố định.</Empty>}
-        {state.fee === null && state.members.length > 0 && (
+        {canWrite && state.fee === null && state.members.length > 0 && (
           <p className="note">Đặt mức Phí tháng trước khi đánh dấu đã đóng.</p>
         )}
 
@@ -189,7 +204,7 @@ export function MonthlyFeesTab() {
                     <small>Bắt đầu đóng Phí tháng từ {monthInSentence(status.membership.startMonth)}</small>
                   )}
                 </button>
-                <IconButton icon="more" label={`Thao tác với ${player.name}`} onClick={() => setActionsFor(player.id)} />
+                {canWrite && <IconButton icon="more" label={`Thao tác với ${player.name}`} onClick={() => setActionsFor(player.id)} />}
               </div>
             ))}
           </div>
@@ -206,7 +221,7 @@ export function MonthlyFeesTab() {
                 {state.fee === null
                   ? 'Tháng chưa có mức nên khoản này chưa tính vào Quỹ.'
                   : 'Khoản đã đóng vẫn được tính vào Quỹ.'}{' '}
-                Bỏ đánh dấu nếu ghi nhầm.
+                {canWrite && 'Bỏ đánh dấu nếu ghi nhầm.'}
               </span>
             </p>
             <div role="list" aria-label="Đã đóng nhưng không phải Thành viên cố định">
@@ -217,9 +232,11 @@ export function MonthlyFeesTab() {
                     <b>{nameOf(playerId)}</b>
                     {record?.paidOn[playerId] && <small>Đóng ngày {formatDate(record.paidOn[playerId])}</small>}
                   </button>
-                  <Button size="sm" variant="cancel" onClick={() => setPaid(playerId, false)}>
-                    Bỏ đánh dấu
-                  </Button>
+                  {canWrite && (
+                    <Button size="sm" variant="cancel" onClick={() => setPaid(playerId, false)}>
+                      Bỏ đánh dấu
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>
@@ -227,11 +244,13 @@ export function MonthlyFeesTab() {
         )}
       </div>
 
-      <Dock aboveTabs>
-        <Button full variant="primary" icon="plus" onClick={() => setAddingMember(true)}>
-          Thêm Thành viên cố định
-        </Button>
-      </Dock>
+      {canWrite && (
+        <Dock aboveTabs>
+          <Button full variant="primary" icon="plus" onClick={() => setAddingMember(true)}>
+            Thêm Thành viên cố định
+          </Button>
+        </Dock>
+      )}
 
       {sheetMember && (
         <PaymentSheet

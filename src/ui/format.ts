@@ -82,3 +82,43 @@ export function appendThousand(value: Vnd | null): Vnd | null {
   const next = value * 1000
   return String(next).length > MAX_MONEY_DIGITS ? value : next
 }
+
+/** Giờ Việt Nam (UTC+7, không đổi giờ theo mùa). */
+const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000
+
+/** Ngày và giờ theo giờ Việt Nam của một thời điểm (mili giây). */
+function vietnamParts(ms: number) {
+  const d = new Date(ms + VIETNAM_OFFSET_MS)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return {
+    date: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`,
+    year: d.getUTCFullYear(),
+    time: `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`,
+  }
+}
+
+/**
+ * Thời điểm gần đây, kiểu tin nhắn: dưới 1 phút "Vừa xong", dưới 1 giờ "5 phút trước", trong hôm nay "14:30",
+ * hôm qua "Hôm qua 20:15", năm nay "09/12 18:42", năm khác "09/12/2025". Theo giờ Việt Nam.
+ */
+export function formatRelativeTime(ms: number, now: number = Date.now()): string {
+  const minutes = Math.floor((now - ms) / 60_000)
+  if (minutes < 1) return 'Vừa xong'
+  if (minutes < 60) return `${minutes} phút trước`
+  const at = vietnamParts(ms)
+  const today = vietnamParts(now)
+  if (at.date === today.date) return at.time
+  if (at.date === vietnamParts(now - 24 * 60 * 60 * 1000).date) return `Hôm qua ${at.time}`
+  if (at.year === today.year) return `${formatDayMonth(at.date)} ${at.time}`
+  return formatDate(at.date)
+}
+
+/** Ngày đầy đủ theo giờ Việt Nam của một thời điểm (mili giây): `11/12/2026`. */
+export function formatDateOf(ms: number): string {
+  return formatDate(vietnamParts(ms).date)
+}
+
+/** Ngày ngắn theo giờ Việt Nam của một thời điểm (mili giây): `11/12`. */
+export function formatDayMonthOf(ms: number): string {
+  return formatDayMonth(vietnamParts(ms).date)
+}

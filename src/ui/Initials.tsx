@@ -14,7 +14,8 @@ function toneOf(seed: string): number {
  * Avatar tròn chứa chữ ngắn: viết tắt tên Người chơi (`name`), hoặc chữ cho sẵn (`text`, ví dụ thứ `T6`).
  * Màu nền cố định theo `seed` (mặc định là tên/chữ). Chỉ để trang trí: tên đầy đủ luôn hiện bên cạnh.
  * `linked`: Người chơi đã Liên kết với một Tài khoản, có icon Liên kết nhỏ đè lên góc dưới bên phải
- * (icon này có nhãn "Đã Liên kết" cho trình đọc màn hình).
+ * (icon này có nhãn "Đã Liên kết" cho trình đọc màn hình). `pending`: đang có Lời mời Liên kết chờ trả lời, icon
+ * đồng hồ cát mờ ở cùng chỗ (nhãn "Đang mời Liên kết"; chỉ Thủ quỹ thấy).
  */
 export function Initials({
   name,
@@ -23,6 +24,7 @@ export function Initials({
   tone,
   shape = 'circle',
   linked,
+  pending,
 }: {
   name?: string
   text?: string
@@ -31,6 +33,7 @@ export function Initials({
   /** Tròn cho người, vuông bo góc cho ngày (thứ của Buổi chơi). */
   shape?: 'circle' | 'square'
   linked?: boolean
+  pending?: boolean
 }) {
   const label = text ?? nameInitials(name ?? '')
   const toneClass = tone ?? `tone-${toneOf(seed ?? name ?? label)}`
@@ -39,13 +42,19 @@ export function Initials({
       {label}
     </span>
   )
-  if (!linked) return avatar
+  if (!linked && !pending) return avatar
   return (
     <span className="avatar-linked">
       {avatar}
-      <span className="link-mark" role="img" aria-label="Đã Liên kết">
-        <Icon name="link" />
-      </span>
+      {linked ? (
+        <span className="link-mark" role="img" aria-label="Đã Liên kết">
+          <Icon name="link" />
+        </span>
+      ) : (
+        <span className="link-mark pending" role="img" aria-label="Đang mời Liên kết">
+          <Icon name="hourglass" />
+        </span>
+      )}
     </span>
   )
 }
