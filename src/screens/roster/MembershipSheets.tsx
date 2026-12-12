@@ -9,7 +9,6 @@ import {
   playerNameTaken,
   type Membership,
   type MembershipCandidate,
-  type Player,
   type YearMonth,
 } from '../../domain'
 import { Button, ConfirmDelete, Icon, LinkButton, MonthField, SearchInput, Segmented, Sheet, usePresence, useToast, Initials, Empty } from '../../ui'
@@ -26,13 +25,17 @@ function useCurrentMonth(): YearMonth {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Chọn một Người chơi trong Danh bạ (hoặc gõ tên người mới) và bắt đầu Kỳ thành viên từ một tháng,
- * mặc định tháng sau (user story 21).
+ * Chọn một hoặc nhiều Người chơi trong Danh bạ (hoặc gõ tên người mới) và bắt đầu Kỳ thành viên cho
+ * họ từ cùng một tháng, mặc định tháng sau (user story 21). Giống sheet Thêm Khách ở form Buổi chơi:
+ * người mới gõ tên chỉ được lưu vào Danh bạ khi bấm Thêm.
  */
 export function AddMemberSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const present = usePresence(open)
   return present ? <AddMember open={open} onClose={onClose} /> : null
 }
+
+/** Một người đã chọn: có sẵn trong Danh bạ (`playerId`) hoặc người mới chỉ có tên. */
+type MemberPick = { playerId: string } | { newName: string }
 
 function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useCurrentGroup()
@@ -41,9 +44,12 @@ function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast()
   const [startMonth, setStartMonth] = useState(nextMonth(month))
   const [query, setQuery] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [picks, setPicks] = useState<MemberPick[]>([])
   const q = query.trim().toLocaleLowerCase('vi')
+  const newName = query.trim().replace(/\s+/g, ' ')
 
+  const pickedIds = new Set(picks.flatMap((p) => ('playerId' in p ? [p.playerId] : [])))
+  const newNames = picks.flatMap((p) => ('newName' in p ? [p.newName] : []))
   // Người chưa là và chưa sắp là Thành viên cố định.
   const candidates = data.players
     .filter((p) => {
@@ -52,74 +58,120 @@ function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
     })
     .filter((p) => !q || p.name.toLocaleLowerCase('vi').includes(q))
     .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
-  const canAddNew = q !== '' && !playerNameTaken(data.players, query)
+  const canAddNew =
+    q !== '' &&
+    !playerNameTaken(data.players, query) &&
+    !newNames.some((name) => name.toLocaleLowerCase('vi') === newName.toLocaleLowerCase('vi'))
 
-  function done(name: string) {
-    toast(`${name} là Thành viên cố định từ ${monthInSentence(startMonth)}`)
+  // Kiểm tra chồng lấn từng người đã chọn trong Danh bạ với tháng bắt đầu chung.
+  const problems = data.players
+    .filter((p) => pickedIds.has(p.id))
+    .flatMap((player) => {
+      const problem = membershipProblem(data.memberships, { playerId: player.id, startMonth, endMonth: null })
+      return problem ? [`${player.name}: ${membershipProblemText(problem)}`] : []
+    })
+
+  function togglePlayer(playerId: string) {
+    setPicks((current) =>
+      current.some((p) => 'playerId' in p && p.playerId === playerId)
+        ? current.filter((p) => !('playerId' in p && p.playerId === playerId))
+        : [...current, { playerId }],
+    )
+  }
+
+  function pickNew() {
+    setPicks((current) => [...current, { newName }])
+    setQuery('')
+  }
+
+  function confirm() {
+    if (picks.length === 0 || problems.length > 0) return
+    const names = picks.map((p) => {
+      if ('newName' in p) {
+        writes.startMembership(writes.createPlayer({ name: p.newName }), startMonth)
+        return p.newName
+      }
+      writes.startMembership(p.playerId, startMonth)
+      return data.players.find((player) => player.id === p.playerId)?.name ?? 'Người chơi'
+    })
+    toast(`${names.join(', ')} là Thành viên cố định từ ${monthInSentence(startMonth)}`)
     onClose()
   }
 
-  function pick(player: Player) {
-    const problem = membershipProblem(data.memberships, { playerId: player.id, startMonth, endMonth: null })
-    if (problem) {
-      setError(`${player.name}: ${membershipProblemText(problem)}`)
-      return
-    }
-    writes.startMembership(player.id, startMonth)
-    done(player.name)
-  }
-
-  function addNew() {
-    const name = query.trim().replace(/\s+/g, ' ')
-    const playerId = writes.createPlayer({ name })
-    writes.startMembership(playerId, startMonth)
-    done(name)
-  }
-
   return (
-    <Sheet open={open} title="Thêm Thành viên cố định" onClose={onClose}>
-      <MonthField label="Bắt đầu Kỳ thành viên từ" value={startMonth} onChange={(m) => {
-          setStartMonth(m)
-          setError(null)
-        }} />
+    <Sheet
+      open={open}
+      title="Thêm Thành viên cố định"
+      onClose={onClose}
+      footer={
+        <Button variant="primary" full disabled={picks.length === 0 || problems.length > 0} onClick={confirm}>
+          {picks.length === 0 ? 'Chọn người để thêm' : `Thêm ${picks.length} người`}
+        </Button>
+      }
+    >
+      <MonthField label="Bắt đầu Kỳ thành viên từ" value={startMonth} onChange={setStartMonth} />
       <p className="note">
         Thành viên cố định đóng Phí tháng từ <b>{monthInSentence(startMonth)}</b>. Trước đó vẫn chơi với tư cách Khách.
       </p>
-      {error && (
-        <p className="error-text" role="alert">
-          {error}
+      {problems.map((problem) => (
+        <p key={problem} className="error-text" role="alert">
+          {problem}
         </p>
-      )}
+      ))}
       <SearchInput label="Tên Người chơi" placeholder="Tìm trong Danh bạ hoặc gõ tên mới" value={query} onChange={setQuery} />
       <div role="list" aria-label="Người chơi có thể thêm" style={{ marginTop: 8 }}>
-        {candidates.slice(0, 30).map((p) => (
-          <div role="listitem" key={p.id}>
-            <button type="button" className="option-row" onClick={() => pick(p)}>
-              <Initials name={p.name} />
-              <span className="grow">
-                <b>{p.name}</b>
-                <small className="sub">{membershipStatusText(membershipStatus(data.memberships, p.id, month))}</small>
-              </span>
-              <Icon name="plus" />
-            </button>
+        {newNames.map((name) => (
+          <div role="listitem" key={`new-${name}`}>
+            <PickRow
+              title={name}
+              subtitle="Người mới, lưu vào Danh bạ khi thêm"
+              selected
+              onClick={() => setPicks((current) => current.filter((p) => !('newName' in p && p.newName === name)))}
+            />
           </div>
         ))}
         {canAddNew && (
           <div role="listitem">
-            <button type="button" className="option-row" onClick={addNew}>
+            <button type="button" className="option-row" onClick={pickNew}>
               <span className="grow">
-                <b>Thêm “{query.trim()}”</b>
+                <b>Thêm “{newName}”</b>
                 <small className="sub">Người mới, lưu vào Danh bạ</small>
               </span>
               <Icon name="plus" />
             </button>
           </div>
         )}
-        {candidates.length === 0 && !canAddNew && (
+        {candidates.slice(0, 30).map((p) => (
+          <div role="listitem" key={p.id}>
+            <PickRow
+              title={p.name}
+              subtitle={membershipStatusText(membershipStatus(data.memberships, p.id, month))}
+              selected={pickedIds.has(p.id)}
+              onClick={() => togglePlayer(p.id)}
+            />
+          </div>
+        ))}
+        {candidates.length === 0 && !canAddNew && newNames.length === 0 && (
           <Empty>{q ? 'Không có ai tên như vậy.' : 'Mọi người trong Danh bạ đều đã là Thành viên cố định. Gõ tên để thêm người mới.'}</Empty>
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Một dòng chọn được: bấm để chọn/bỏ chọn, ô đánh dấu ở bên phải (như sheet Thêm Khách). */
+function PickRow({ title, subtitle, selected, onClick }: { title: string; subtitle: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="option-row pick-row" aria-pressed={selected} onClick={onClick}>
+      <Initials name={title} />
+      <span className="grow">
+        <b>{title}</b>
+        <small className="sub">{subtitle}</small>
+      </span>
+      <span className="pick-box" aria-hidden="true">
+        {selected && <Icon name="check" />}
+      </span>
+    </button>
   )
 }
 
@@ -368,18 +420,48 @@ function MembershipForm({ open, playerId, membership, onClose }: MembershipFormS
         )}
       </Sheet>
       {membership && (
-        <ConfirmDelete
+        <ConfirmDeleteMembership
           open={confirmingDelete}
-          what={`Kỳ thành viên ${membershipRange(membership).toLowerCase()}`}
-          consequence={`Chỉ xoá khi ghi nhầm. Muốn ${name} thôi là Thành viên cố định thì dùng Rời nhóm để giữ lịch sử. Phí tháng, Phần chia và Công nợ sẽ được tính lại.`}
-          onConfirm={() => {
-            writes.removeMembership(membership.id)
-            toast('Đã xoá Kỳ thành viên')
-            onClose()
-          }}
+          name={name}
+          membership={membership}
+          onDeleted={onClose}
           onCancel={() => setConfirmingDelete(false)}
         />
       )}
     </>
+  )
+}
+
+/**
+ * Hỏi lại trước khi xoá hẳn một Kỳ thành viên (khi thêm hoặc ghi nhầm), dùng ở Sửa Kỳ thành viên và
+ * menu `…` của Thành viên cố định trong Phí tháng. Muốn giữ lịch sử thì dùng Rời nhóm.
+ */
+export function ConfirmDeleteMembership({
+  open,
+  name,
+  membership,
+  onDeleted,
+  onCancel,
+}: {
+  open: boolean
+  name: string
+  membership: Membership
+  onDeleted: () => void
+  onCancel: () => void
+}) {
+  const writes = useRosterWrites()
+  const toast = useToast()
+  return (
+    <ConfirmDelete
+      open={open}
+      what={`Kỳ thành viên ${membershipRange(membership).toLowerCase()}`}
+      consequence={`Chỉ xoá khi ghi nhầm. Muốn ${name} thôi là Thành viên cố định thì dùng Rời nhóm để giữ lịch sử. Phí tháng, Phần chia và Công nợ sẽ được tính lại.`}
+      onConfirm={() => {
+        writes.removeMembership(membership.id)
+        toast('Đã xoá Kỳ thành viên')
+        onDeleted()
+      }}
+      onCancel={onCancel}
+    />
   )
 }

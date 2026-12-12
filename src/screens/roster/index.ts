@@ -3,6 +3,12 @@
 export { RosterScreen } from './RosterScreen'
 export { PlayerScreen } from './PlayerScreen'
 export { PlayerFormSheet, type PlayerFormSheetProps } from './PlayerFormSheet'
-export { AddMemberSheet, MembershipActionsSheet, MembershipFormSheet, type MembershipFormSheetProps } from './MembershipSheets'
+export {
+  AddMemberSheet,
+  ConfirmDeleteMembership,
+  MembershipActionsSheet,
+  MembershipFormSheet,
+  type MembershipFormSheetProps,
+} from './MembershipSheets'
 export { useRosterWrites, type PlayerInput, type RosterWrites } from './rosterWrites'
 export { debtItemText, membershipRange, membershipStatusText, participantStatusText } from './rosterText'

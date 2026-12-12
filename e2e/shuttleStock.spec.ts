@@ -95,7 +95,7 @@ test('Lịch sử Kho cầu: Buổi chơi dùng quá Kho cầu có cảnh báo v
   await openTab(page, 'Kho cầu')
   await expect(shuttleStock(page).count).toHaveText('−5 quả')
   // Giá bình quân sau lần nhập thứ hai: (300.000 + 540.000) / 30 = 28.000đ; Buổi chơi giữ giá đó.
-  await expect(shuttleStock(page).summary).toHaveText('thiếu 5 quả · Giá bình quân 28.000đ/quả')
+  await expect(shuttleStock(page).summary).toHaveText('Giá bình quân 28.000đ/quả')
 
   const history = page.getByRole('region', { name: 'Lịch sử Kho cầu tháng 1/2026' })
   await expect(history.getByRole('button', { name: /^Nhập 1 ống/ }).filter({ hasText: 'Chi 300.000đ' })).toContainText('Còn 12 quả · Giá bình quân 25.000đ/quả')

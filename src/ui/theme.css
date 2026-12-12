@@ -139,8 +139,14 @@ textarea {
   color: inherit;
 }
 
+/*
+ * Bỏ padding mặc định của trình duyệt cho mọi nút. Safari iOS đặt padding ngang 1em (Chrome chỉ 6px):
+ * nút icon 44px hay 36px không đặt padding riêng thì vùng nội dung hẹp hơn icon, icon tràn sang phải,
+ * nên nền khi nhấn/focus trông lệch sang trái so với icon (issue #57). Nút cần khoảng đệm thì tự đặt.
+ */
 button {
   cursor: pointer;
+  padding: 0;
 }
 
 button:disabled {
@@ -384,6 +390,13 @@ svg.icon {
 
 .btn.full {
   width: 100%;
+}
+
+/* Nút chỉ có icon (Sao chép, QR ở thanh dưới chi tiết Buổi chơi): vuông, không giãn. */
+.btn.icon-only {
+  width: 48px;
+  padding: 0;
+  flex: none;
 }
 
 .btn:disabled {
@@ -1363,9 +1376,29 @@ dialog.sheet:focus {
   margin-bottom: 10px;
 }
 
-.participant-card .head b {
+/* Tên và nhãn Cố định/Khách chiếm phần giữa; thùng rác và nút thêm Chi phí riêng ở mép phải. */
+.participant-card .head .name {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.participant-card .head .name b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.participant-card .head .name .tag {
+  flex: none;
+}
+
+/* Hai nút icon đứng sát nhau ở mép phải. */
+.participant-card .head .icon-button + .icon-button {
+  margin-left: calc(var(--space-2) * -1);
 }
 
 /* Một khoản chi (mô tả + số tiền + nút xoá) trong form Buổi chơi. */
@@ -1627,6 +1660,11 @@ dialog.sheet:focus {
 }
 
 /* Dòng dưới số Phần chia trên khung xanh của chi tiết Buổi chơi: mỗi mục có icon đứng trước. */
+/* Dòng nhỏ dưới số quả của Kho cầu (Giá bình quân). */
+.hero .hero-sub {
+  margin-top: 2px;
+}
+
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
@@ -2163,6 +2201,17 @@ dialog.qr-full .close {
   top: calc(12px + env(safe-area-inset-top, 0px));
   right: 12px;
   color: #10223a;
+}
+
+/* Nền khi nhấn/rê chuột theo nền trắng của QR toàn màn hình, kể cả chế độ tối. */
+dialog.qr-full .close:active {
+  background: #e8edf3;
+}
+
+@media (hover: hover) {
+  dialog.qr-full .close:hover {
+    background: #e8edf3;
+  }
 }
 
 dialog.qr-full .qr-box {

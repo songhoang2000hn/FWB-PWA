@@ -420,9 +420,17 @@ function ParticipantCard({
     <div role="listitem" aria-label={name} className={off ? 'participant-card off' : 'participant-card'}>
       <div className="head">
         <Initials name={name} />
-        <b>{name}</b>
-        <Tag tone={role === 'member' ? 'member' : 'guest'}>{role === 'member' ? 'Cố định' : 'Khách'}</Tag>
+        {/* Nhãn Cố định/Khách đứng sát sau tên; thùng rác rồi nút thêm Chi phí riêng ở mép phải. */}
+        <span className="name">
+          <b>{name}</b>
+          <Tag tone={role === 'member' ? 'member' : 'guest'}>{role === 'member' ? 'Cố định' : 'Khách'}</Tag>
+        </span>
         <IconButton icon="trash" tone="danger" label={`Bỏ ${name} khỏi Buổi chơi`} onClick={onRemove} />
+        <IconButton
+          icon="plus"
+          label={`Thêm Chi phí riêng cho ${name}`}
+          onClick={() => onChange({ personalCosts: [...participant.personalCosts, { id: newCostId(), description: '', amount: null }] })}
+        />
       </div>
       <Segmented
         label={`Trạng thái của ${name}`}
@@ -437,11 +445,6 @@ function ParticipantCard({
         showErrors={showErrors}
         onChange={(personalCosts) => onChange({ personalCosts })}
       />
-      <LinkButton
-        onClick={() => onChange({ personalCosts: [...participant.personalCosts, { id: newCostId(), description: '', amount: null }] })}
-      >
-        + Chi phí riêng
-      </LinkButton>
       {footer && (
         <p className="note" style={{ marginBottom: 0 }}>
           {footer}

@@ -92,9 +92,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
 
   // Nút mở QR Quỹ toàn màn hình, để Người chơi quét trả Phần chia; Nhóm chưa có QR Quỹ thì ẩn.
   const qrButton = group.fundQr && (
-    <Button icon="qr" aria-label="Mở QR Quỹ" onClick={() => setShowingQr(true)}>
-      QR
-    </Button>
+    <Button icon="qr" aria-label="Mở QR Quỹ" onClick={() => setShowingQr(true)} />
   )
 
   return (
@@ -125,7 +123,10 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
           <span>
             <Icon name="shuttlecock" />
             {result.unsettled ? (
-              'chưa nhập số cầu'
+              // Chưa nhập số cầu: chỉ hiện "?", bấm để Chốt cầu.
+              <LinkButton className="on-hero" aria-label="Số cầu: chưa nhập" onClick={() => setSettling(true)}>
+                ?
+              </LinkButton>
             ) : (
               <LinkButton
                 className="on-hero"
@@ -221,9 +222,7 @@ function SessionDetail({ session, result }: { session: Session; result: SessionR
       <Dock>
         {result.unsettled ? (
           <>
-            <Button icon="copy" onClick={copyMessage}>
-              Sao chép
-            </Button>
+            <Button icon="copy" aria-label="Sao chép nội dung" onClick={copyMessage} />
             {qrButton}
             <Button variant="primary" full onClick={() => setSettling(true)}>
               Chốt cầu

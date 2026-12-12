@@ -142,3 +142,67 @@ test('Phí tháng: tháng chưa có mức, người không phải Thành viên c
   await expect(page.getByRole('heading', { level: 1, name: 'An' })).toBeVisible()
   await expect(page.getByTestId('player-debt').first()).toBeVisible()
 })
+
+test('Phí tháng: thêm nhiều Thành viên cố định một lần (người mới chỉ lưu khi bấm Thêm), xoá Kỳ thành viên thêm nhầm từ menu …', async ({
+  page,
+}) => {
+  const month = currentMonthInVietnam()
+  const { user, groupId } = await seedUserWithGroup(month)
+  await seedPlayer(groupId, 'An')
+  await seedPlayer(groupId, 'Bình')
+  await seedPlayer(groupId, 'Chi')
+
+  await page.goto('/')
+  await signIn(page, user)
+  await openTab(page, 'Phí tháng')
+  await expect(page.getByRole('heading', { level: 1, name: 'Phí tháng' })).toBeVisible()
+
+  // Chọn An, Bình trong Danh bạ và gõ tên người mới Dũng; cả ba dùng chung tháng bắt đầu (tháng này).
+  await page.getByRole('button', { name: 'Thêm Thành viên cố định' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Thêm Thành viên cố định' })
+  await expect(sheet.getByRole('button', { name: 'Chọn người để thêm' })).toBeDisabled()
+  await sheet.getByRole('button', { name: 'Tháng trước' }).click()
+  await sheet.getByRole('button', { name: /^An/ }).click()
+  await sheet.getByRole('button', { name: /^Bình/ }).click()
+  await expect(sheet.getByRole('button', { name: /^An/ })).toHaveAttribute('aria-pressed', 'true')
+  await sheet.getByLabel('Tên Người chơi').fill('Dũng')
+  await sheet.getByRole('button', { name: /Thêm “Dũng”/ }).click()
+  await expect(sheet.getByRole('button', { name: /^Dũng/ })).toHaveAttribute('aria-pressed', 'true')
+  // Bỏ chọn Bình.
+  await sheet.getByRole('button', { name: /^Bình/ }).click()
+
+  // Đóng sheet trước khi bấm Thêm thì Dũng không được lưu vào Danh bạ.
+  await sheet.getByRole('button', { name: 'Đóng' }).click()
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Thêm Thành viên cố định' }).click()
+  await expect(sheet.getByRole('button', { name: /^Dũng/ })).toHaveCount(0)
+
+  await sheet.getByRole('button', { name: 'Tháng trước' }).click()
+  await sheet.getByRole('button', { name: /^An/ }).click()
+  await sheet.getByRole('button', { name: /^Chi/ }).click()
+  await sheet.getByLabel('Tên Người chơi').fill('Dũng')
+  await sheet.getByRole('button', { name: /Thêm “Dũng”/ }).click()
+  await sheet.getByRole('button', { name: 'Thêm 3 người' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByText(`An, Chi, Dũng là Thành viên cố định từ ${monthText(month)}`)).toBeVisible()
+  const members = page.getByRole('list', { name: 'Thành viên cố định trong tháng' }).getByRole('listitem')
+  await expect(members).toHaveCount(3)
+  await expect(monthlyFeeRow(page, 'Dũng')).toBeVisible()
+
+  // Chi thêm nhầm: menu … → Xoá Kỳ thành viên, hỏi lại rồi xoá.
+  await monthlyFeeRow(page, 'Chi').getByRole('button', { name: 'Thao tác với Chi' }).click()
+  const menu = page.getByRole('dialog', { name: /^Chi · Phí tháng/ })
+  await menu.getByRole('button', { name: /^Xoá Kỳ thành viên/ }).click()
+  const confirm = page.getByRole('dialog', { name: `Xoá Kỳ thành viên từ ${monthText(month)}?` })
+  await expect(confirm).toContainText('Muốn Chi thôi là Thành viên cố định thì dùng Rời nhóm để giữ lịch sử')
+  await expect(confirm).toContainText('Phí tháng, Phần chia và Công nợ sẽ được tính lại')
+  // Huỷ thì quay lại menu.
+  await confirm.getByRole('button', { name: 'Huỷ' }).click()
+  await expect(menu).toBeVisible()
+  await menu.getByRole('button', { name: /^Xoá Kỳ thành viên/ }).click()
+  await confirm.getByRole('button', { name: 'Xoá', exact: true }).click()
+  await expect(confirm).toBeHidden()
+  await expect(page.getByText('Đã xoá Kỳ thành viên')).toBeVisible()
+  await expect(members).toHaveCount(2)
+  await expect(monthlyFeeRow(page, 'Chi')).toHaveCount(0)
+})

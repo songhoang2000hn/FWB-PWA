@@ -71,7 +71,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await page.getByRole('button', { name: '+ Chi phí chung' }).click()
   await page.getByLabel('Chi phí chung 1: mô tả').fill('Nước')
   await page.getByLabel('Chi phí chung 1: số tiền').fill('60000')
-  await participant(page, 'An').getByRole('button', { name: '+ Chi phí riêng' }).click()
+  await participant(page, 'An').getByRole('button', { name: 'Thêm Chi phí riêng cho An' }).click()
   await page.getByLabel('Chi phí riêng của An 1: mô tả').fill('Cuốn cán')
   await page.getByLabel('Chi phí riêng của An 1: số tiền').fill('20000')
 
@@ -91,8 +91,19 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   await expect(shareLine(page, 'Dũng').getByRole('button', { name: 'Dũng: Đã trả' })).toBeDisabled()
   await expect(page.getByTestId('share-message')).toContainText('(tạm tính, chưa gồm cầu)')
 
+  // Chưa nhập số cầu: khung xanh chỉ hiện "?", bấm vào mở sheet Chốt cầu.
+  await page.getByRole('button', { name: 'Số cầu: chưa nhập' }).click()
+  await expect(page.getByRole('dialog', { name: 'Chốt cầu' })).toBeVisible()
+  await page.getByRole('dialog', { name: 'Chốt cầu' }).getByRole('button', { name: 'Đóng' }).click()
+  await expect(page.getByRole('dialog', { name: 'Chốt cầu' })).toBeHidden()
+
+  // Thanh dưới khi Chưa chốt cầu: nút Sao chép chỉ có icon, vẫn sao chép được.
+  await page.getByRole('button', { name: 'Sao chép nội dung' }).click()
+  await expect(page.getByText('Đã sao chép nội dung')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('(tạm tính, chưa gồm cầu)')
+
   // Chốt cầu 6 quả × 25.000đ: (300.000 + 150.000) / 3 = 150.000đ.
-  await page.getByRole('button', { name: 'Chốt cầu' }).click()
+  await page.getByRole('button', { name: 'Chốt cầu', exact: true }).click()
   sheet = page.getByRole('dialog', { name: 'Chốt cầu' })
   await sheet.getByLabel('Số quả cầu đã dùng').fill('6')
   await expect(sheet.getByTestId('settle-share')).toHaveText('150.000đ')

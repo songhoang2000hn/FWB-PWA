@@ -35,7 +35,7 @@ import {
   Initials,
   Empty,
 } from '../../ui'
-import { AddMemberSheet, MembershipActionsSheet } from '../roster'
+import { AddMemberSheet, ConfirmDeleteMembership, MembershipActionsSheet } from '../roster'
 import { useMonthlyFeeWrites } from './monthlyFeeWrites'
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -62,6 +62,8 @@ export function MonthlyFeesTab() {
   const [addingMember, setAddingMember] = useState(false)
   const [sheetFor, setSheetFor] = useState<string | null>(null)
   const [actionsFor, setActionsFor] = useState<string | null>(null)
+  /** Người đang được hỏi lại trước khi xoá Kỳ thành viên chứa tháng đang xem. */
+  const [deletingFor, setDeletingFor] = useState<string | null>(null)
 
   const currentMonth = today.slice(0, 7)
   const openingMonth = data.opening.date.slice(0, 7)
@@ -116,6 +118,12 @@ export function MonthlyFeesTab() {
   }
 
   const sheetMember = sheetFor ? state.members.find((m) => m.playerId === sheetFor) : undefined
+  /** Kỳ thành viên chứa tháng đang xem của một người, để xoá khi thêm nhầm. */
+  const membershipInMonth = (playerId: string) => {
+    const status = membershipStatus(data.memberships, playerId, month)
+    return status.kind === 'member' ? status.membership : undefined
+  }
+  const deletingMembership = deletingFor ? membershipInMonth(deletingFor) : undefined
 
   return (
     <>
@@ -248,7 +256,27 @@ export function MonthlyFeesTab() {
             setActionsFor(sheetMember.playerId)
             setSheetFor(null)
           }}
+          onDeleteMembership={
+            membershipInMonth(sheetMember.playerId)
+              ? () => {
+                  setDeletingFor(sheetMember.playerId)
+                  setSheetFor(null)
+                }
+              : undefined
+          }
           onClose={() => setSheetFor(null)}
+        />
+      )}
+      {deletingFor && deletingMembership && (
+        <ConfirmDeleteMembership
+          open
+          name={nameOf(deletingFor)}
+          membership={deletingMembership}
+          onDeleted={() => setDeletingFor(null)}
+          onCancel={() => {
+            setSheetFor(deletingFor)
+            setDeletingFor(null)
+          }}
         />
       )}
       <AddMemberSheet open={addingMember} onClose={() => setAddingMember(false)} />
@@ -361,6 +389,7 @@ function PaymentSheet({
   onUnmark,
   onOpenPlayer,
   onMembershipActions,
+  onDeleteMembership,
   onClose,
 }: {
   month: YearMonth
@@ -373,6 +402,8 @@ function PaymentSheet({
   onUnmark: () => void
   onOpenPlayer: () => void
   onMembershipActions: () => void
+  /** Xoá Kỳ thành viên chứa tháng này (khi thêm nhầm); không có thì ẩn. */
+  onDeleteMembership?: () => void
   onClose: () => void
 }) {
   const [date, setDate] = useState<IsoDate>(paidOn ?? today)
@@ -393,6 +424,16 @@ function PaymentSheet({
         {paidOn && <OptionRow icon="close" title="Bỏ đánh dấu đã đóng" danger trailing={null} onClick={onUnmark} />}
         <OptionRow icon="users" title="Xem chi tiết Người chơi" onClick={onOpenPlayer} />
         {hasMembershipActions && <OptionRow icon="edit" title="Kỳ thành viên (Rời nhóm…)" onClick={onMembershipActions} />}
+        {onDeleteMembership && (
+          <OptionRow
+            icon="trash"
+            title="Xoá Kỳ thành viên"
+            subtitle="Khi thêm nhầm. Muốn giữ lịch sử thì dùng Rời nhóm"
+            danger
+            trailing={null}
+            onClick={onDeleteMembership}
+          />
+        )}
       </div>
     </Sheet>
   )
