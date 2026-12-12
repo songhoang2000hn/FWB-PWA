@@ -372,7 +372,7 @@ function SessionForm({ session }: { session?: Session }) {
           </small>
         </div>
         <Button type="submit" form="session-form" variant="primary">
-          Lưu Buổi chơi
+          Lưu
         </Button>
       </Dock>
 

@@ -78,7 +78,7 @@ test('Buổi chơi: tạo có Thành viên cố định và Khách, Phần chia 
   // Mẫu số chia 3 (An, Dũng, Em): (240.000 + 60.000) / 3 = 100.000đ, tạm tính.
   await expect(page.getByTestId('draft-share')).toHaveText('~100.000đ')
   await expect(participant(page, 'Dũng')).toContainText('Phải trả 100.000đ (tạm tính)')
-  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
 
   // Chi tiết: header ghi thứ, ngày kèm Giờ chơi (Buổi chơi trước không có Giờ chơi nên mặc định 18:30–20:30).
   // Phần chia tạm tính, chưa đánh dấu đã trả được.
@@ -198,7 +198,7 @@ test('Buổi chơi: cảnh báo, sửa, xoá, mở từ chi tiết Người chơ
   await expect(page.getByRole('button', { name: 'Nhập số cầu đã dùng' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Tiền sân').fill('150000')
   await page.getByLabel('Số quả cầu đã dùng').fill('0')
-  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
   await expect(page.getByTestId('session-share')).toHaveText('150.000đ')
   await expect(page.getByText('Số quả dùng vượt Kho cầu')).toBeHidden()
 
@@ -236,7 +236,7 @@ test('Buổi chơi: chọn Giờ chơi bằng sheet, báo lỗi khi giờ kết 
   await sheet.getByRole('button', { name: 'Xong · 18:45' }).click()
   await expect(sheet).toBeHidden()
   await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeVisible()
-  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Thêm Buổi chơi' })).toBeVisible()
 
   // Bằng giờ bắt đầu cũng là lỗi.
@@ -252,7 +252,7 @@ test('Buổi chơi: chọn Giờ chơi bằng sheet, báo lỗi khi giờ kết 
   await sheet.getByRole('button', { name: ':15' }).click()
   await sheet.getByRole('button', { name: 'Xong · 21:15' }).click()
   await expect(page.getByText('Giờ kết thúc phải sau giờ bắt đầu.')).toBeHidden()
-  await page.getByRole('button', { name: 'Lưu Buổi chơi' }).click()
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
 
   // Chi tiết: Giờ chơi trên header và trên khung xanh.
   await expect(page.getByRole('heading', { level: 1, name: new RegExp(`${dayMonthText(today)} · 19:00–21:15$`) })).toBeVisible()

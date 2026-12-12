@@ -109,7 +109,7 @@ function AddMember({ open, onClose }: { open: boolean; onClose: () => void }) {
         </Button>
       }
     >
-      <MonthField label="Bắt đầu Kỳ thành viên từ" value={startMonth} onChange={setStartMonth} />
+      <MonthField label="Bắt đầu Kỳ thành viên từ" value={startMonth} onChange={setStartMonth} min={month} />
       <p className="note">
         Thành viên cố định đóng Phí tháng từ <b>{monthInSentence(startMonth)}</b>. Trước đó vẫn chơi với tư cách Khách.
       </p>

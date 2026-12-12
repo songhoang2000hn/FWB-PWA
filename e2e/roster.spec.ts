@@ -55,6 +55,8 @@ test('Danh bạ: thêm Người chơi, thêm Thành viên cố định, sửa t�
   sheet = page.getByRole('dialog', { name: 'Thêm Thành viên cố định' })
   await expect(sheet.getByLabel('Bắt đầu Kỳ thành viên từ')).toHaveText(`T${monthText(nextMonthOf(month)).slice(1)}`)
   await sheet.getByRole('button', { name: 'Tháng trước' }).click()
+  // Không chọn được tháng bắt đầu trong quá khứ: lùi tới tháng này thì nút Tháng trước bị khoá.
+  await expect(sheet.getByRole('button', { name: 'Tháng trước' })).toBeDisabled()
   await sheet.getByLabel('Tên Người chơi').fill('Văn Hoàng')
   await sheet.getByRole('button', { name: /Thêm “Văn Hoàng”/ }).click()
   await sheet.getByRole('button', { name: 'Thêm 1 người' }).click()
