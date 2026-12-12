@@ -37,6 +37,10 @@ export default defineConfig({
           '**/outfit-{latin,latin-ext}-wght-normal-*.woff2',
         ],
         navigateFallback: '/index.html',
+        // Nhận push Thông báo và bấm notification (public/push-sw.js, issue #66). Giữ generateSW thay vì
+        // injectManifest: file này không cần Firebase SDK nên không phải build riêng. Push tắt thì file vẫn nạp
+        // nhưng không bao giờ có push tới.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

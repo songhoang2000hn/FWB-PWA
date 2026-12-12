@@ -1,0 +1,10 @@
+# Cloudflare Worker gửi push Thông báo qua FCM (ADR 0011). Gói Workers Free: 100.000 request mỗi ngày, không cần thẻ.
+name = "fwb-push"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Không phải bí mật. Khoá service account là secret, đặt bằng: npx wrangler secret put SERVICE_ACCOUNT_JSON
+[vars]
+FIREBASE_PROJECT_ID = "fwb-console"
+# Các origin của app được gọi Worker, cách nhau bằng dấu phẩy.
+APP_ORIGIN = "https://fwb-console.web.app,https://fwb-console.firebaseapp.com"

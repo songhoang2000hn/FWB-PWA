@@ -8,7 +8,10 @@
 //                                    người đó đọc được, ADR 0010)
 //   invitations/{id}                 Lời mời { groupId, groupName, inviterId, inviterName, email, kind, playerId?,
 //                                    playerName?, playerNames?, status, createdAt, respondedAt?, responderId?, responderName? }
-//   users/{uid}                      { notificationsReadAt? } (mốc đọc Thông báo; chỉ chính Tài khoản đó đọc, ghi)
+//   users/{uid}                      { notificationsReadAt?, email? } (mốc đọc Thông báo; email viết thường để Worker
+//                                    push tìm người được mời; chỉ chính Tài khoản đó đọc, ghi)
+//   users/{uid}/devices/{token}      thiết bị nhận push { createdAt, userAgent } (id là token FCM)
+// `invitations/{id}.pushedStatus` do Worker push ghi (chống gửi trùng), client không ghi được.
 //   groups/{groupId}/memberships/{id}, monthlyFees/{YYYY-MM}, sessions/{id},
 //   shuttlePurchases/{id}, otherTransactions/{id}, adjustments/{id}
 // `createdAt` lưu dạng Timestamp, đọc ra thành mili giây; do client gán khi tạo, không đổi khi sửa.
@@ -41,6 +44,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  waitForPendingWrites,
   where,
   writeBatch,
   type DocumentData,
@@ -187,6 +191,12 @@ export interface DataLayer {
   subscribeNotificationsReadAt(uid: string, onNext: (readAt: number | null) => void, onError?: (error: Error) => void): Unsubscribe
   /** Ghi mốc đọc Thông báo cuối của Tài khoản `uid` (mili giây). */
   markNotificationsRead(uid: string, readAt: number): Promise<void>
+  /** Lưu email (viết thường) của Tài khoản `uid` vào `users/{uid}`, để Worker push tìm người được mời theo email. */
+  saveAccountEmail(uid: string, email: string): Promise<void>
+  /** Xong khi server đã nhận mọi bản ghi đang chờ trong bộ nhớ đệm (kể cả từ lần mở app trước). */
+  waitForPendingWrites(): Promise<void>
+  /** Lưu thiết bị nhận push của Tài khoản `uid` (`users/{uid}/devices/{token}`). */
+  saveDevice(uid: string, token: string, userAgent: string): Promise<void>
   /** Theo dõi các Người xem đang vào Nhóm (`accounts`); chỉ Thủ quỹ gọi được. */
   subscribeGroupAccounts(groupId: string, onNext: (accounts: GroupAccount[]) => void, onError?: (error: Error) => void): Unsubscribe
   /**
@@ -205,7 +215,7 @@ export interface DataLayer {
   }): Created
   /** Thủ quỹ huỷ một Lời mời đang chờ. */
   cancelInvitation(invitationId: string): Promise<void>
-  /** Người được mời từ chối Lời mời. */
+  /** Người được mời từ chối Lời mời (ghi `responderId` để Worker push biết ai trả lời). */
   declineInvitation(invitationId: string): Promise<void>
   /**
    * Người được mời đồng ý, trong một batch: Lời mời thành `accepted`, `roles.<uid> = 'viewer'`, tạo
@@ -216,9 +226,9 @@ export interface DataLayer {
   /**
    * Huỷ liên kết Người xem `accountUid` khỏi Nhóm, trong một batch: Lời mời đã đồng ý thành `unlinked` (Người xem
    * tự làm) hoặc `removed` (Thủ quỹ làm), bỏ `roles.<uid>`, xoá `accounts/<uid>`, bỏ `accountId` của Người chơi.
-   * Người chơi và lịch sử giữ nguyên. Promise xong khi server đã nhận.
+   * Người chơi và lịch sử giữ nguyên. Promise xong khi server đã nhận, trả về id Lời mời.
    */
-  unlinkAccount(groupId: string, accountUid: string): Promise<void>
+  unlinkAccount(groupId: string, accountUid: string): Promise<string>
 
   players: RecordStore<Player>
   memberships: RecordStore<Membership>
@@ -434,6 +444,15 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
     markNotificationsRead(uid, readAt) {
       return setDoc(doc(db, 'users', uid), { notificationsReadAt: Timestamp.fromMillis(readAt) }, { merge: true })
     },
+    saveAccountEmail(uid, email) {
+      return setDoc(doc(db, 'users', uid), { email: normalizeEmail(email) }, { merge: true })
+    },
+    waitForPendingWrites() {
+      return waitForPendingWrites(db)
+    },
+    saveDevice(uid, token, userAgent) {
+      return setDoc(doc(db, 'users', uid, 'devices', token), { createdAt: Timestamp.now(), userAgent: userAgent.slice(0, 300) })
+    },
     subscribeGroupAccounts(groupId, onNext, onError) {
       return onSnapshot(
         collection(db, 'groups', groupId, 'accounts'),
@@ -462,7 +481,9 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
       return updateDoc(doc(db, 'invitations', invitationId), { status: 'cancelled', respondedAt: Timestamp.now() })
     },
     declineInvitation(invitationId) {
-      return updateDoc(doc(db, 'invitations', invitationId), { status: 'declined', respondedAt: Timestamp.now() })
+      const responderId = auth.currentUser?.uid
+      if (!responderId) return Promise.reject(new Error('Cần đăng nhập trước khi từ chối Lời mời.'))
+      return updateDoc(doc(db, 'invitations', invitationId), { status: 'declined', respondedAt: Timestamp.now(), responderId })
     },
     acceptInvitation(invitation, newPlayer) {
       const user = auth.currentUser
@@ -510,6 +531,7 @@ export function createDataLayer(db: Firestore, auth: Auth): DataLayer {
       const players = await getDocs(query(recordsRef(groupId, 'players'), where('accountId', '==', accountUid)))
       players.docs.forEach((player) => batch.update(player.ref, { accountId: deleteField() }))
       await batch.commit()
+      return account.invitationId
     },
 
     players: recordStore<Player>('players'),

@@ -1,6 +1,7 @@
 // Security Rules (firestore.rules) trên Firestore emulator: chủ Nhóm đọc/ghi Nhóm và mọi subcollection;
 // Liên kết (`accountId` của Người chơi) chỉ gán được uid của chính chủ Nhóm; Người xem chỉ đọc; Lời mời,
-// đồng ý Lời mời và Huỷ liên kết (issue #64); `users/{uid}` (mốc đọc Thông báo, issue #65).
+// đồng ý Lời mời và Huỷ liên kết (issue #64); `users/{uid}` (mốc đọc Thông báo, issue #65); thiết bị nhận push,
+// email của Tài khoản và `pushedStatus` của Lời mời (issue #66).
 import {
   assertFails,
   assertSucceeds,
@@ -504,5 +505,73 @@ describe('Security Rules — Thông báo', () => {
     await assertSucceeds(answered(asOwner(), 'chu'))
     await assertFails(answered(asViewer(), 'chu'))
     await assertFails(answered(asOther(), 'chu'))
+  })
+})
+
+// ---------- Push (issue #66) ----------
+
+describe('Security Rules — push', () => {
+  beforeEach(() =>
+    seedViewerGroup(async (db) => {
+      await setDoc(doc(db, 'users/khac/devices/tok-khac'), { createdAt: Timestamp.now(), userAgent: 'Android' })
+    }),
+  )
+
+  const device = () => ({ createdAt: Timestamp.now(), userAgent: 'Mozilla/5.0' })
+
+  it('chính Tài khoản thêm, đọc, xoá được thiết bị của mình', async () => {
+    const db = asInvitee()
+    await assertSucceeds(setDoc(doc(db, 'users/moi/devices/tok:moi-1'), device()))
+    await assertSucceeds(getDocs(collection(db, 'users/moi/devices')))
+    await assertSucceeds(deleteDoc(doc(db, 'users/moi/devices/tok:moi-1')))
+  })
+
+  it('thiết bị phải có createdAt là thời điểm, không thêm trường lạ', async () => {
+    const db = asInvitee()
+    await assertFails(setDoc(doc(db, 'users/moi/devices/a'), { createdAt: 'hôm nay' }))
+    await assertFails(setDoc(doc(db, 'users/moi/devices/b'), { ...device(), uid: 'khac' }))
+  })
+
+  it('không đọc, ghi, xoá được thiết bị của người khác, kể cả khi chưa đăng nhập', async () => {
+    for (const db of [asOwner(), asInvitee(), asGuest()]) {
+      await assertFails(getDoc(doc(db, 'users/khac/devices/tok-khac')))
+      await assertFails(getDocs(collection(db, 'users/khac/devices')))
+      await assertFails(setDoc(doc(db, 'users/khac/devices/tok-moi'), device()))
+      await assertFails(setDoc(doc(db, 'users/khac/devices/tok-khac'), device()))
+      await assertFails(deleteDoc(doc(db, 'users/khac/devices/tok-khac')))
+    }
+  })
+
+  it('email của Tài khoản chỉ ghi được đúng email đã xác minh của mình, viết thường', async () => {
+    await assertSucceeds(setDoc(doc(asInvitee(), 'users/moi'), { email: 'moi@gmail.com' }, { merge: true }))
+    await assertFails(setDoc(doc(asInvitee(), 'users/moi'), { email: 'khac@gmail.com' }, { merge: true }))
+    await assertFails(setDoc(doc(asInvitee('Moi@Gmail.com'), 'users/moi'), { email: 'Moi@Gmail.com' }, { merge: true }))
+    await assertFails(setDoc(doc(asInvitee('moi@gmail.com', false), 'users/moi'), { email: 'moi@gmail.com' }, { merge: true }))
+    await assertFails(setDoc(doc(asInvitee(), 'users/moi'), { email: 'moi@gmail.com', role: 'admin' }))
+  })
+
+  it('client không tạo được Lời mời có pushedStatus', async () => {
+    await assertFails(setDoc(doc(asOwner(), 'invitations/moi-tao'), { ...pendingLink, email: 'khac@gmail.com', pushedStatus: 'pending' }))
+  })
+
+  it('người mời và người được mời không sửa được pushedStatus, kể cả kèm thao tác hợp lệ', async () => {
+    await assertFails(updateDoc(doc(asOwner(), 'invitations/lien-ket'), { pushedStatus: 'pending' }))
+    await assertFails(updateDoc(doc(asOwner(), 'invitations/lien-ket'), { status: 'cancelled', respondedAt: Timestamp.now(), pushedStatus: 'cancelled' }))
+    await assertFails(updateDoc(doc(asInvitee(), 'invitations/lien-ket'), { pushedStatus: 'declined' }))
+    await assertFails(
+      updateDoc(doc(asInvitee(), 'invitations/lien-ket'), { status: 'declined', respondedAt: Timestamp.now(), pushedStatus: 'declined' }),
+    )
+  })
+
+  it('Lời mời đã có pushedStatus (Worker ghi) vẫn trả lời được bình thường', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore() as unknown as Firestore, 'invitations/lien-ket'), { pushedStatus: 'pending' })
+    })
+    await assertSucceeds(updateDoc(doc(asInvitee(), 'invitations/lien-ket'), { status: 'declined', respondedAt: Timestamp.now(), responderId: 'moi' }))
+  })
+
+  it('từ chối thì responderId (nếu ghi) phải là chính mình', async () => {
+    await assertFails(updateDoc(doc(asInvitee(), 'invitations/lien-ket'), { status: 'declined', respondedAt: Timestamp.now(), responderId: 'chu' }))
+    await assertSucceeds(updateDoc(doc(asInvitee(), 'invitations/vao-nhom'), { status: 'declined', respondedAt: Timestamp.now(), responderId: 'moi' }))
   })
 })

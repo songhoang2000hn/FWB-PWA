@@ -2863,3 +2863,37 @@ dialog.sheet.closing::backdrop {
   background: var(--sky);
   flex: none;
 }
+
+/* Thẻ "Bật thông báo trên máy này" ở đầu trang Thông báo (issue #66, docs/ui.md). */
+.push-card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.push-card-row > svg.icon,
+.push-card-row > .link-mark-inline {
+  flex: none;
+}
+
+.push-card b {
+  display: block;
+}
+
+.push-card .btn {
+  margin-top: 10px;
+}
+
+.push-howto {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.push-howto svg.icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}

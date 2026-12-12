@@ -3,6 +3,7 @@ import { useLocation } from 'wouter'
 import { paths } from '../../app/routes'
 import { dataLayer } from '../../data'
 import type { Invitation } from '../../domain'
+import { notifyInvitation } from '../../push'
 import { Button, Icon, Initials, formatRelativeTime, useToast } from '../../ui'
 
 /** Câu trên thẻ Lời mời: "Tuấn đã mời bạn Liên kết với Người chơi **X**" hoặc "Lan đã mời bạn vào Nhóm". */
@@ -96,8 +97,9 @@ export function InvitationActions({ invitation }: { invitation: Invitation }) {
 
   function decline() {
     setDeclining(true)
-    dataLayer
-      .declineInvitation(invitation.id)
+    const declined = dataLayer.declineInvitation(invitation.id)
+    notifyInvitation(invitation.id, declined)
+    declined
       .then(() => toast(`Đã từ chối Lời mời của ${invitation.inviterName}`))
       .catch(() => {
         setDeclining(false)

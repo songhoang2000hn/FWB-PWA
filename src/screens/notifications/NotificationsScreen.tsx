@@ -4,8 +4,10 @@ import { useNotifications } from '../../app/notificationsContext'
 import { paths } from '../../app/routes'
 import { dataLayer } from '../../data'
 import { isUnread, nextReadAt, type AppNotification, type NotificationKind } from '../../domain'
+import { setAppBadge } from '../../push'
 import { Empty, Icon, MoreLoader, Screen, Segmented, Spinner, TopBar, formatRelativeTime, useIncrementalList, type IconName } from '../../ui'
 import { InvitationActions } from '../invitations'
+import { PushCard } from './PushCard'
 
 type Filter = 'all' | 'invites'
 
@@ -21,7 +23,8 @@ const KIND_ICON: Record<NotificationKind, { icon: IconName; tone: string }> = {
  * Trang Thông báo (`/notifications`, kiểu A trong prototype nhánh `prototype/account-linking`): gom Thông báo của mọi
  * Nhóm, mới nhất trước, hiện dần 20 dòng một lần. Bộ lọc "Tất cả | Lời mời (n)"; "Lời mời" chỉ gồm Lời mời đang chờ
  * mình trả lời. Mở trang là đã đọc: ghi mốc đọc mới (số trên chuông về 0), còn chấm chưa đọc vẫn theo mốc lúc mở
- * trang để biết Thông báo nào mới.
+ * trang để biết Thông báo nào mới. Đầu trang có thẻ "Bật thông báo trên máy này" (push, issue #66); mở trang thì xoá
+ * badge trên icon app.
  */
 export function NotificationsScreen() {
   const user = useCurrentUser()
@@ -30,6 +33,8 @@ export function NotificationsScreen() {
   // Mốc đọc lúc mở trang (trước khi ghi mốc mới).
   const [opened, setOpened] = useState<{ readAt: number | null } | null>(null)
   if (ready && opened === null) setOpened({ readAt })
+
+  useEffect(() => setAppBadge(0), [])
 
   // Đang mở trang thì mọi Thông báo, kể cả Thông báo vừa tới, đều là đã đọc.
   useEffect(() => {
@@ -45,6 +50,7 @@ export function NotificationsScreen() {
     <Screen>
       <TopBar title="Thông báo" backTo={paths.home} />
       <div className="pad">
+        <PushCard />
         {!ready && !error ? (
           <div className="center full-height">
             <Spinner large label="Đang tải Thông báo" />

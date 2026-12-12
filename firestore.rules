@@ -201,11 +201,24 @@ service cloud.firestore {
       }
     }
 
-    // Dữ liệu riêng của một Tài khoản (mốc đọc Thông báo `notificationsReadAt`): chỉ chính Tài khoản đó đọc và ghi.
+    // Dữ liệu riêng của một Tài khoản: mốc đọc Thông báo `notificationsReadAt`, email (viết thường, để Worker push
+    // tìm người được mời theo email, ADR 0011). Chỉ chính Tài khoản đó đọc và ghi; email phải là email của chính mình,
+    // để không ai nhận push Lời mời của email người khác.
     match /users/{userId} {
       allow read, delete: if signedIn() && userId == uid();
       allow create, update: if signedIn() && userId == uid()
-        && (!('notificationsReadAt' in request.resource.data) || request.resource.data.notificationsReadAt is timestamp);
+        && request.resource.data.keys().hasOnly(['notificationsReadAt', 'email'])
+        && (!('notificationsReadAt' in request.resource.data) || request.resource.data.notificationsReadAt is timestamp)
+        && (!('email' in request.resource.data) || (emailVerified() && request.resource.data.email == myEmail()));
+
+      // Thiết bị nhận push (id là token FCM): chỉ chính Tài khoản đó đọc và ghi.
+      match /devices/{token} {
+        allow read, delete: if signedIn() && userId == uid();
+        allow create, update: if signedIn() && userId == uid()
+          && request.resource.data.keys().hasOnly(['createdAt', 'userAgent'])
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.get('userAgent', '') is string;
+      }
     }
 
     // Lời mời: collection gốc để người được mời đọc được khi chưa vào Nhóm.
@@ -231,7 +244,10 @@ service cloud.firestore {
       // hoặc `email == <email của mình>` (người được mời).
       allow read: if isInviter() || isInvitee();
       // Thủ quỹ mời vào Nhóm của mình; Lời mời Liên kết kèm Người chơi.
+      // `pushedStatus` (trạng thái đã gửi push, chống gửi trùng) chỉ Worker ghi bằng service account; client không
+      // tạo và không sửa được (các luật sửa bên dưới chỉ cho đổi đúng danh sách trường).
       allow create: if signedIn()
+        && !('pushedStatus' in request.resource.data)
         && request.resource.data.inviterId == uid()
         && ownsGroup(request.resource.data.groupId)
         && request.resource.data.status == 'pending'
@@ -244,11 +260,12 @@ service cloud.firestore {
       allow update: if isInviter()
         && changes(['status', 'respondedAt'])
         && (statusChange('pending', 'cancelled') || statusChange('accepted', 'removed'));
-      // Người được mời từ chối; đồng ý (chỉ cùng batch vào Nhóm: `accounts/<uid>` ghi id Lời mời này); Người xem tự
-      // Huỷ liên kết.
+      // Người được mời từ chối (ghi `responderId` của mình để Worker biết ai gửi push; bản app cũ không ghi); đồng ý
+      // (chỉ cùng batch vào Nhóm: `accounts/<uid>` ghi id Lời mời này); Người xem tự Huỷ liên kết.
       allow update: if isInvitee()
         && changes(['status', 'respondedAt', 'responderId', 'responderName'])
-        && (statusChange('pending', 'declined')
+        && ((statusChange('pending', 'declined')
+            && (!('responderId' in request.resource.data) || request.resource.data.responderId == uid()))
           || (statusChange('pending', 'accepted')
             && request.resource.data.responderId == uid()
             && getAfter(/databases/$(database)/documents/groups/$(resource.data.groupId)/accounts/$(uid())).data.invitationId == invitationId)
