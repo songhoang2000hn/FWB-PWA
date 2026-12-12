@@ -15,7 +15,7 @@ Việc **Thủ quỹ** cất một **Nhóm** khỏi mọi danh sách; dữ liệ
 Việc đưa một **Nhóm** đã bị **Xoá Nhóm** trở lại như cũ, đủ mọi dữ liệu.
 
 **Thủ quỹ** (Treasurer):
-Người duy nhất ghi chép và xem sổ của một **Nhóm**; một người có thể là Thủ quỹ của nhiều Nhóm.
+Chủ của một **Nhóm** và là người duy nhất ghi chép sổ của Nhóm đó; một người có thể là Thủ quỹ của nhiều Nhóm.
 _Avoid_: Admin, quản lý
 
 **Danh bạ** (Roster):
@@ -39,6 +39,28 @@ _Avoid_: Xoá thành viên
 **Khách** (Guest):
 **Người chơi** tham gia một **Buổi chơi** mà không phải **Thành viên cố định** tại thời điểm đó; trả tiền mặt cho phần chia của mình.
 _Avoid_: Giao lưu, vãng lai. Ngoại lệ đã chốt với Thủ quỹ: nút "Giao lưu" ở Danh bạ (thêm Người chơi chơi với tư cách Khách), đặt cạnh nút "Cố định" cho ngắn gọn. Ở mọi chỗ khác vẫn gọi là Khách.
+
+## Tài khoản và quyền
+
+**Tài khoản** (Account):
+Một người đăng nhập vào app; vào được một **Nhóm** khi là **Thủ quỹ** hoặc **Người xem** của Nhóm đó.
+_Avoid_: User, người dùng. Người có tên trong **Danh bạ** là **Người chơi**, dù có Tài khoản hay không.
+
+**Người xem** (Viewer):
+**Tài khoản** được vào một **Nhóm** để xem toàn bộ sổ mà không ghi chép được gì.
+
+**Liên kết** (Link):
+Sự gắn một **Tài khoản** với một **Người chơi** trong **Danh bạ** của một **Nhóm**. Mọi Tài khoản vào được Nhóm, kể cả **Thủ quỹ**, đều có đúng một Liên kết trong Nhóm đó; mỗi Người chơi có tối đa một Liên kết.
+
+**Lời mời** (Invitation):
+Đề nghị của **Thủ quỹ** cho một email vào **Nhóm** làm **Người xem**, có thể kèm sẵn một **Người chơi** để **Liên kết**; người được mời đồng ý hoặc từ chối.
+
+**Huỷ liên kết** (Unlink):
+Việc bỏ **Liên kết** của một **Người xem**, do **Thủ quỹ** hoặc chính người đó thực hiện; Tài khoản thôi vào được Nhóm, còn **Người chơi** và lịch sử giữ nguyên.
+_Avoid_: Rời nhóm (đã dùng cho **Kỳ thành viên**), xoá thành viên
+
+**Thông báo** (Notification):
+Tin báo cho một **Tài khoản** về **Lời mời**: có Lời mời mới gửi tới mình, hoặc Lời mời mình gửi đã được đồng ý hay từ chối.
 
 ## Tiền
 
